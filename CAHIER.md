@@ -110,3 +110,10 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 ## À trancher
 - Durée d'une journée de jeu et bilan du soir ; gains pendant l'absence ; classement (chiffre d'affaires ou nombre de restaurants) ; ce que rapporte une visite ; nombre de héros ; musique.
 - Ajout à Tabula (entrée `JEUX` dans `app.js` + salon côté serveur).
+
+## Salle, mobilier et rue — suite de la PR nº 1
+
+- La cloison s’ouvre avant la rénovation. Le premier chantier garde la salle d’origine et ouvre la pièce voisine. La rénovation apporte des finitions neuves et un abat-jour blanc dans la cuisine. Les parties déjà agrandies avant cette séparation ont la rénovation incluse.
+- Le passe-plat est un plateau dédié sur le pan gauche du mur de la cuisine, avec quatre places et accès des deux côtés. L’ouverture reste libre. Le panneau se dessine depuis les mêmes coordonnées sur les trois états de salle.
+- Le carnet permet de déplacer, améliorer ou revendre les meubles installés. Les tables occupées attendent la fin du service. Le four est repris contre le modèle précédent. Un placement est validé si les postes et les tables restent accessibles.
+- L’onglet Devanture porte le nom de la pizzeria, trois finitions de panneau, l’ardoise sur pied ou accrochée, les jardinières, les bancs et les réverbères. La terrasse se débloque après rénovation et ses tables sont servies. La pluie reste à l’extérieur.
