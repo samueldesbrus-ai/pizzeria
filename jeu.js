@@ -635,6 +635,26 @@ function maj(dt) {
 
 /* ---------------- dessin ---------------- */
 function obj(n, x, y, l, alpha = 1) { const i = IMG[n]; if (!i) return; if (!l) l = META.objets[n].l; const h = l * i.height / i.width; cx.globalAlpha = alpha; cx.drawImage(i, x - l / 2, y - h, l, h); cx.globalAlpha = 1; }
+// client assis vu de dos : le haut de sa pose de marche « haut », la taille fondue sur le tabouret
+const DOS = {}, DOS_FR = .68;
+function dos(nom) {
+  if (DOS[nom]) return DOS[nom];
+  const m = META.persos[nom], i = IMG[nom]; if (!i || !m || !i.complete) return null;
+  const h = Math.round(m.h * DOS_FR), c = document.createElement('canvas'); c.width = m.w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(i, 0, 4 * m.h, m.w, h, 0, 0, m.w, h);
+  g.globalCompositeOperation = 'destination-out';
+  const d = g.createLinearGradient(0, h - 12, 0, h); d.addColorStop(0, 'rgba(0,0,0,0)'); d.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = d; g.fillRect(0, h - 12, m.w, 12);
+  return (DOS[nom] = c);
+}
+function assisDos(c, ms) {
+  const t = ms / 1000;
+  const pl = c.place, m = META.persos[c.nom], img = dos(c.nom); if (!img) return;
+  const s = 1 / m.d, mange = c.etat === 'mange';
+  const hoche = mange ? Math.max(0, Math.sin(t * 5 + pl.x)) * 3 : Math.sin(t * 1.3 + pl.x) * .8;
+  const assise = pl.table.y - 80;
+  cx.drawImage(img, pl.x - m.ax * s, assise - img.height * s + hoche, img.width * s, img.height * s);
+}
 function perso(nom, x, y, ligne, col) { const m = META.persos[nom], i = IMG[nom]; if (!i || !m) return; const s = 1 / m.d; cx.drawImage(i, col * m.w, ligne * m.h, m.w, m.h, x - m.ax * s, y - m.ay * s, m.w * s, m.h * s); }
 const PAS = [1, 2, 3, 2];
 const cadre = a => a.bouge ? PAS[Math.floor(a.pas * 8) % 4] : 0;
@@ -727,11 +747,11 @@ function dessine(temps) {
     if (m.type === 'table') { L.push({ y: m.y - 60, f: () => obj('n1-table', m.x, m.y) }); continue; }
     L.push({ y: m.y, f: () => { obj(m.type, m.x, m.y); if (m.type === 'ardoise') { texte('PIZZE', m.x, m.y - 72, 15, '#fbf1de', '#2f3a33'); texte('dès 8 F', m.x, m.y - 54, 13, '#fbf1de', '#2f3a33'); } } });
   }
-  for (const t of TABLES) for (const pl of t.places) if (pl.client && pl.client.etat === 'mange') L.push({ y: t.y - 59, f: () => pizzaIcone(cx, (pl.x + t.x) / 2, t.y - 120, 18, pl.client.commande) });
+  for (const t of TABLES) for (const pl of t.places) if (pl.client && pl.client.etat === 'mange') L.push({ y: t.y - 59, f: () => pizzaIcone(cx, t.x + (pl.cote ? 68 : -68), t.y - 132, 16, pl.client.commande) });
   if (porteOuverte > .05 && !a_('cloison')) L.push({ y: 1560, f: () => obj(porteOuverte > .6 ? 'porte-ouverte' : 'porte-entrouverte', PORTE.x, PORTE.y, 150) });
   for (const c of clients) {
     const assis = c.etat === 'attend' || c.etat === 'mange';
-    if (assis) L.push({ y: c.place.table.y - 50, f: () => { perso(c.nom, c.place.x, c.place.y, 8, c.etat === 'mange' ? 2 : c.place.cote); if (c.etat === 'attend') bulle(c.place.x, c.place.y - 150, 1 - c.attente / R.patienceTable, c.commande); } });
+    if (assis) L.push({ y: c.place.table.y - 50, f: () => { assisDos(c, temps); if (c.etat === 'attend') bulle(c.place.x, c.place.table.y - 200, 1 - c.attente / R.patienceTable, c.commande); } });
     else L.push({ y: c.y, f: () => { ombre(c.x, c.y, 26); perso(c.nom, c.x, c.y, c.dir, cadre(c)); if (c.etat === 'fache') texte('Hmpf !', c.x, c.y - 165, 24, '#b8362a'); if (c.etat === 'file') bulle(c.x, c.y - 165, 1 - c.tf / (R.patienceFile * 1.6), null, 'F'); } });
   }
   L.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
