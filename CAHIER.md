@@ -87,6 +87,12 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 ## Parties (5 déc. 2026)
 - 3 emplacements sur la page d'accueil (clés `pizzeria.v3`, `pizzeria.v3.2`, `pizzeria.v3.3`, partie choisie dans `pizzeria.partie`) : résumé, Continuer / Nouvelle partie, effacer en deux touches. Bouton « Parties » dans le carnet pour revenir à l'accueil.
 
+## Zones d'action et passages (5 déc. 2026)
+- Marco travaille dans des zones (`ZONES`, tapis pointillés) : prendre, poser, enfourner, sortir et prendre sur le passe-plat se font en passant ; pétrir et encaisser demandent de s'arrêter. À l'arrêt dans la zone du plan ou du four, il glisse vers l'endroit où ses mains tombent juste. Plus d'aimant à distance (il attrapait Marco en traversant).
+- Zones du plan et du four écartées du passe-plat (postes du plan à x 414 et 478).
+- `PASSAGES` : près d'une ouverture (passe-plat, porte), un déplacement vertical guide Marco vers le milieu ; s'il bute, il glisse jusqu'à l'ouverture.
+- Enfourner immobilise 0,3 s (au lieu de 0,5).
+
 ## Reste à faire
 - Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche.
 - Musiques Gemini (les fichiers reçus étaient des pages de connexion Google).

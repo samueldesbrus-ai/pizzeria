@@ -14,7 +14,7 @@ if (P.has('neuf')) try { localStorage.removeItem(CLE); } catch (e) {}
 
 /* ---------------- réglages ---------------- */
 const R = {
-  vHeros: 320, vClient: 165, brule: 7, encaisser: 1.2, enfourner: .5,
+  vHeros: 320, vClient: 165, brule: 7, encaisser: 1.2, enfourner: .3,
   pourboireMax: 3, patienceTable: 65, patienceFile: 35, repas: 6, arrivee: 15, stockPlan: 3, passe: 4,
 };
 // la carte des pizzas : prix, temps de pâte, temps de four, clientèle
@@ -66,13 +66,22 @@ const slotFile = i => i < 6 ? { x: 300, y: 845 + i * 66 } : { x: 225, y: 845 + (
 const VOIE_FILE = { x0: 190, x1: 350, y0: 790, y1: 1260 };   // couloir de la file d'attente : on n'y pose rien
 // postes : endroits précis où l'on se cale pour travailler
 const POSTES = {
-  plan: [{ x: 385, y: 468, dir: 4 }, { x: 456, y: 468, dir: 4 }],
+  plan: [{ x: 414, y: 468, dir: 4 }, { x: 478, y: 468, dir: 4 }],
   four: [{ x: 172, y: 468, dir: 4 }, { x: 240, y: 468, dir: 4 }],
   caisse: [{ x: 300, y: 702, dir: 0 }],
   passe: [{ x: 353, y: 660, dir: 4 }],   // côté salle du passe-plat : on y prend les pizzas prêtes
 };
 const ZONE_CAISSE = { x0: 195, x1: 405, y0: 678, y1: 745 };   // n'importe où derrière le comptoir, on encaisse
-const dansZoneCaisse = a => a.x > ZONE_CAISSE.x0 && a.x < ZONE_CAISSE.x1 && a.y > ZONE_CAISSE.y0 && a.y < ZONE_CAISSE.y1;
+// zones d'action de Marco : il y travaille dès qu'il y entre (prendre, poser, enfourner, sortir) ; pétrir et encaisser demandent de s'arrêter
+const ZONES = {
+  plan: { x0: 396, x1: 512, y0: 438, y1: 497, dir: 4 },
+  four: { x0: 122, x1: 292, y0: 438, y1: 497, dir: 4 },
+  passe: { x0: 306, x1: 400, y0: 628, y1: 677, dir: 4 },
+  caisse: { ...ZONE_CAISSE, dir: 0 },
+};
+const zoneDe = a => Object.keys(ZONES).find(k => dans(ZONES[k], a.x, a.y)) || null;
+// passages étroits : on guide Marco vers le milieu de l'ouverture pour qu'il ne bute pas sur les bords
+const PASSAGES = [{ x: 353, y0: 440, y1: 660, demi: 30 }, { x: 470, y0: 1470, y1: 1850, demi: 30 }];
 const COMPTOIR_PASSE = { x: 353, y: 482 };
 // murs qu'on traverse : on redessine le mur (pris dans le décor) devant les personnages qui sont derrière, en laissant l'ouverture
 // vide ; on passe ainsi sous le linteau. sol = ligne du pied du mur (clé de tri).
@@ -347,7 +356,7 @@ function travaille(a, dt) {
   if (p === 'plan' && !a.tient) {
     const prend = PLAN.stock.length && (r.prendPate || (a.nom === 'marco' && (!S.pizzaiolo || PLAN.stock.length >= R.stockPlan)));
     if (prend) { a.tient = { k: 'pate', r: PLAN.stock.shift() }; marque('pate'); }
-    else if (r.petrit && PLAN.stock.length < R.stockPlan) {
+    else if (r.petrit && PLAN.stock.length < R.stockPlan && !(a === heros && heros.bouge)) {
       if (!PLAN.recette) PLAN.recette = prochaineRecette() || (a.nom === 'marco' ? carteActive()[0] : null);
       if (!PLAN.recette) return;
       a.travail = 'petrit'; quiPetrit++;
@@ -378,7 +387,7 @@ function travaille(a, dt) {
       const i = FOUR.passe.findIndex(p => voulu.includes(p.r)); if (i >= 0) a.tient = { k: 'pizza', r: FOUR.passe.splice(i, 1)[0].r };
     }
   }
-  if (p === 'caisse' && r.encaisse && FILE[0] && FILE[0].etat === 'file' && (!CAISSE.par || CAISSE.par === a)) {
+  if (p === 'caisse' && r.encaisse && FILE[0] && FILE[0].etat === 'file' && (!CAISSE.par || CAISSE.par === a) && !(a === heros && heros.bouge)) {
     CAISSE.par = a; a.travail = 'encaisse'; FILE[0].t += dt; if (FILE[0].t >= r.encaisser) paye(FILE[0]); return;
   }
   if (CAISSE.par === a) CAISSE.par = null;
@@ -648,17 +657,26 @@ function maj(dt) {
   // Marco : déplacement ; quand on lâche le joystick près d'un poste, il s'y cale
   heros.bouge = false;
   if ((IN.x || IN.y) && heros.travail !== 'enfourne') {
-    const v = R.vHeros * dt; bouge(heros, IN.x * v, IN.y * v); heros.dir = dirDe(IN.x, IN.y); heros.pas += dt; heros.bouge = true; heros.poste = null;
+    const v = R.vHeros * dt, y0 = heros.y, x0 = heros.x; bouge(heros, IN.x * v, IN.y * v);
+    for (const pa of PASSAGES) {   // couloir : on glisse vers le milieu de l'ouverture
+      const ecart = pa.x - heros.x, proche = Math.abs(ecart) < pa.demi + 90 && heros.y > pa.y0 - 50 && heros.y < pa.y1 + 50;
+      if (proche && Math.abs(IN.y) > .35 && Math.abs(ecart) > 2) {
+        const bloque = Math.abs(heros.y - y0) < v * Math.abs(IN.y) * .5;
+        const nx = heros.x + Math.sign(ecart) * Math.min(Math.abs(ecart), v * (bloque ? 1 : .45));
+        if (libre(nx, heros.y)) heros.x = nx;
+        if (bloque && libre(heros.x, heros.y + IN.y * v)) heros.y += IN.y * v;
+      }
+    }
+    heros.dir = dirDe(IN.x, IN.y); heros.pas += dt; heros.bouge = true; heros.poste = zoneDe(heros);
     if (!S.vus.bouge) { S.vus.bouge = 1; indEl.style.opacity = 0; }
-  } else if (heros.travail !== 'enfourne' && dansZoneCaisse(heros)) { heros.poste = 'caisse'; heros.dir = 0; }
-  else if (heros.travail !== 'enfourne') {
-    let best = null, bd = 62;
-    for (const [nom, sps] of Object.entries(POSTES)) for (const sp of sps) { const d = dist(heros, sp); if (d < bd && !occupe(sp, heros)) { bd = d; best = [nom, sp]; } }
-    if (best) {
-      const [nom, sp] = best;
-      if (bd > 3) { const k = Math.min(1, 420 * dt / bd); heros.x += (sp.x - heros.x) * k; heros.y += (sp.y - heros.y) * k; heros.poste = null; }
-      else { heros.x = sp.x; heros.y = sp.y; heros.poste = nom; heros.dir = sp.dir; }
-    } else heros.poste = null;
+  } else if (heros.travail !== 'enfourne') {
+    // arrêté dans une zone : il se tourne vers son poste (et glisse doucement vers l'endroit où les mains tombent sur le plan ou le four)
+    const z = zoneDe(heros); heros.poste = z;
+    if (z) {
+      heros.dir = ZONES[z].dir;
+      const sp = POSTES[z] && POSTES[z].filter(q => !occupe(q, heros)).sort((a, b) => dist(heros, a) - dist(heros, b))[0];
+      if (sp && (z === 'plan' || z === 'four')) { const d = dist(heros, sp); if (d > 1) { const k = Math.min(1, 380 * dt / d); heros.x += (sp.x - heros.x) * k; heros.y += (sp.y - heros.y) * k; } }
+    }
   }
   // côté cuisine du passe-plat : Marco y dépose la pizza cuite pour la serveuse
   if (heros.tient && heros.tient.k === 'pizza' && aUneServeuse() && FOUR.passe.length < R.passe && Math.abs(heros.x - COMPTOIR_PASSE.x) < 70 && heros.y < 500 && heros.y > 440) { FOUR.passe.push({ r: heros.tient.r, t: 0 }); heros.tient = null; son('piece', .2); }
@@ -1068,11 +1086,11 @@ function dessine(temps) {
   if (lw > W) cam.x = (W - lw) / 2; if (lh > H) cam.y = (H - lh) / 2;
   cx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
   const fond = a_('cloison') && IMG['fond-n1b'] ? IMG['fond-n1b'] : IMG['fond-n1']; if (fond) cx.drawImage(fond, 0, 0, W, H);
-  for (const [nom, sps] of Object.entries(POSTES)) for (const sp of sps) if (nom !== 'caisse' && (!occupe(sp, null) || dist(heros, sp) < 3)) marquePoste(sp, heros.poste === nom && dist(heros, sp) < 3, temps);
-  if (!equipe.some(e => e.poste === 'caisse') || heros.poste === 'caisse') {   // la zone de caisse : un tapis pointillé derrière le comptoir
-    const z = ZONE_CAISSE, on = heros.poste === 'caisse';
-    cx.save(); cx.globalAlpha = on ? .9 : .38 + .12 * Math.sin(temps / 300); cx.strokeStyle = '#f2b632'; cx.lineWidth = 4; cx.setLineDash([10, 7]);
-    cx.beginPath(); cx.roundRect(z.x0 + 8, z.y0 + 6, z.x1 - z.x0 - 16, z.y1 - z.y0 - 12, 18); cx.stroke(); cx.restore();
+  for (const [nom, z] of Object.entries(ZONES)) {   // les tapis pointillés : là où Marco travaille
+    if (nom === 'caisse' && equipe.some(e => e.poste === 'caisse') && heros.poste !== 'caisse') continue;
+    const on = heros.poste === nom;
+    cx.save(); cx.globalAlpha = on ? .85 : .3 + .1 * Math.sin(temps / 300); cx.strokeStyle = '#f2b632'; cx.lineWidth = 4; cx.setLineDash([10, 7]);
+    cx.beginPath(); cx.roundRect(z.x0 + 6, z.y0 + 4, z.x1 - z.x0 - 12, z.y1 - z.y0 - 8, 16); cx.stroke(); cx.restore();
   }
   for (const ch of S.chantiers) {
     const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
