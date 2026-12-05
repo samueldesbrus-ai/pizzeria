@@ -20,6 +20,9 @@
   #argent { display: flex; align-items: center; gap: 8px; background: var(--creme); border: 2px solid var(--brun);
     border-radius: 999px; padding: 4px 16px 4px 6px; font-size: 22px; font-weight: bold; box-shadow: 0 3px 0 rgba(0,0,0,.25);
     transition: transform .12s; }
+  #hud .ligne { display: flex; gap: 8px; align-items: center; }
+  #reput { background: var(--creme); border: 2px solid var(--brun); border-radius: 999px; padding: 4px 12px; font-size: 18px;
+    font-weight: bold; color: #b07d12; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
   #argent img { width: 30px; height: 30px; object-fit: contain; }
   #argent.bump { transform: scale(1.15); }
   #objectif { max-width: 88vw; background: rgba(251,241,222,.92); border: 1.5px solid var(--brun); border-radius: 10px;
@@ -36,6 +39,9 @@
   #carte h2 { margin: 0 0 8px; font-size: 22px; }
   #carte canvas { position: static; width: 110px; height: 130px; margin: 0 auto 4px; }
   #carte p { margin: 0 0 14px; font-size: 16px; line-height: 1.35; }
+  #carte .boutons { display: flex; gap: 12px; justify-content: center; }
+  #carte .boutons.choix button { display: flex; flex-direction: column; align-items: center; padding: 6px 16px 10px; border-radius: 16px; background: #fffaf0; color: var(--brun); }
+  #carte .boutons.choix canvas { width: 75px; height: 90px; margin: 0 0 4px; }
   #carte button { font: inherit; font-size: 17px; font-weight: bold; color: var(--creme); background: var(--vert);
     border: 2px solid var(--brun); border-radius: 999px; padding: 8px 26px; cursor: pointer; box-shadow: 0 3px 0 var(--brun); }
   #charge { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--creme);
@@ -45,11 +51,11 @@
 <body>
 <canvas id="jeu"></canvas>
 <div id="hud">
-  <div id="argent"><img src="a/pieces.webp" alt=""><span id="somme">0 F</span></div>
+  <div class="ligne"><div id="argent"><img src="a/pieces.webp" alt=""><span id="somme">0 F</span></div><div id="reput" title="Réputation">★ <span id="rep">1</span></div></div>
   <div id="objectif"></div>
 </div>
 <div id="indice">Glisse le doigt pour déplacer Marco</div>
-<div id="carte"><div class="c"><div class="sur"></div><h2></h2><canvas width="220" height="260"></canvas><p></p><button>C'est parti !</button></div></div>
+<div id="carte"><div class="c"><div class="sur"></div><h2></h2><canvas width="220" height="260"></canvas><p></p><div class="boutons"></div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <script type="module" src="jeu.js"></script>
 </body>

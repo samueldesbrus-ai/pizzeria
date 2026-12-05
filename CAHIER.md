@@ -40,11 +40,18 @@ Cahier de conception complet (recherche, leçons des jeux précédents) : https:
 - `porte.mp3` vient de « New_sfx_node_7 » (identifié par analyse : grincement grave) ; si c'est en fait la pelle du four, inverser.
 - Musiques : générées par Samuel avec Gemini (prompts par niveau de standing, coup de feu, bilan du soir). Le premier envoi était des pages de connexion Google, pas des fichiers audio.
 
-## Nouvelle boucle validée (5 déc. 2026, à coder quand les planches arrivent)
-- Départ dans un boui-boui (standing 1 : terne, pauvre), Marco fait tout : pâte au plan de travail → four (cuit 6 s, brûle si on oublie) → service à table → le client paie à la caisse en sortant.
-- Embauches (3 à 5 min avant la première, choix entre candidats) : pizzaiolo → serveuse (sert et encaisse) → commis (pâte) → caissier → 2e caisse si la file dépasse 3.
-- Matériel à 3 niveaux par poste. Standing en 4 niveaux : boui-boui → trattoria (visuels actuels) → ristorante → grand restaurant. Extensions sur place puis déménagements.
-- Gestion sans scénario : déco et style (clientèle), qualité et prix, recrutement, réputation.
+## Boucle v2 : le boui-boui (5 déc. 2026, en ligne)
+- Planches dans `planches/bb/` (décors N1 et N1 agrandi, objets N1 avec états, standing 3-4, déco, Marco au travail, Enzo/Rosa/Toni/Albert en marche et au travail).
+- Marco fait tout : pétrir au plan (3 s, immobile) → prendre la pâte → enfourner → la pizza cuit 6 s puis brûle 7 s plus tard (barre qui clignote, fumée) → servir à table → le client mange, puis fait la queue à la caisse → encaisser en restant derrière la caisse (1,2 s).
+- Achats sur cases au sol, payés **seulement à l'arrêt** (on ne paie plus en passant) : table, affiche, pizzaiolo (choix Enzo rapide et distrait / Rosa lente et sûre), four ×2, serveuse Giulia (sert et encaisse), photo, commis Toni (pétrit), agrandir (cloison abattue, décor N1b), tables, plante, caissier Albert.
+- La déco et l'agrandissement montent la réputation (★) : clients plus fréquents, meilleurs pourboires.
+- Porte d'entrée animée (sprite N1) avec grincement et clochette ; pas d'animation après l'agrandissement (la porte N1 ne colle pas à la nouvelle façade).
+- Les objets standing 3-4 et le reste de la déco sont importés mais pas encore utilisés (trattoria, ristorante, grand restaurant).
+- Sauvegarde : clé `pizzeria.v2`.
+
+## Reste à faire
+- Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche (critique de passage).
+- Musiques Gemini (les fichiers reçus étaient des pages de connexion Google).
 
 ## Paramètres d'adresse
 - `?neuf` efface la sauvegarde · `?atelier` +500 F · `?pilote` joueur automatique · `?vitesse=4` accéléré.

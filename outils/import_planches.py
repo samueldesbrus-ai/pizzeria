@@ -61,9 +61,9 @@ def sprites(path, cols, rows, mini=400):
     if manque: sys.exit(f'{path} : cases vides {manque}')
     return out
 
-def feuille(nom, frames, haut_monde):
-    """frames : liste de lignes, chaque ligne = liste de (image, ancre_x). Hauteur de référence = 1re image."""
-    ref = frames[0][0][0]; s = haut_monde * D / ref.height
+def feuille(nom, frames, haut_monde, ref=None):
+    """frames : liste de lignes, chaque ligne = liste de (image, ancre_x). Hauteur de référence = 1re image (ou ref)."""
+    ref = ref or frames[0][0][0]; s = haut_monde * D / ref.height
     lignes = [[(f.resize((max(1, round(f.width * s)), max(1, round(f.height * s))), Image.LANCZOS), ax * s) for f, ax in l] for l in frames]
     gauche = max(ax for l in lignes for _, ax in l); droite = max(f.width - ax for l in lignes for f, ax in l)
     cw = int(np.ceil(gauche + droite)) + 6; chh = int(max(f.height for l in lignes for f, _ in l)) + 6
@@ -124,5 +124,52 @@ for r in range(3):
         cell.save(os.path.join(A, n + '.webp'), quality=88, method=6)
         meta['objets'][n] = {'w': cell.width, 'h': cell.height, 'l': LARG[n]}
 Image.open(P('06-pizzeria-9x16.png')).convert('RGB').save(os.path.join(A, 'fond.webp'), quality=86, method=6)
+
+# ---------- boui-boui (planches du 5 déc.) ----------
+B = lambda f: P('bb/' + f)
+er = grille_reg(B('07-Enzo-Rosa-Marche.png'), 8, 8)
+meta['persos']['enzo'] = feuille('enzo', [[er[(r, c)] for c in range(4)] for r in range(8)], 152)
+meta['persos']['rosa'] = feuille('rosa', [[er[(r, c)] for c in range(4, 8)] for r in range(8)], 138)
+ta = sprites(B('08-Toni-Albert-Marche.png'), 8, 8, mini=300)
+meta['persos']['toni'] = feuille('toni', [[ta[(r, c)] for c in range(4)] for r in range(8)], 133)
+meta['persos']['albert'] = feuille('albert', [[ta[(r, c)] for c in range(4, 8)] for r in range(8)], 145)
+mt = sprites(B('06-Marco-Au-Travail.png'), 4, 3, mini=300)
+meta['persos']['marco-travail'] = feuille('marco-travail', [[mt[(r, c)] for c in range(4)] for r in range(3)], HEROS, ref=mt[(2, 0)][0])
+rt = sprites(B('09-Recrues-Au-Travail.png'), 4, 4, mini=300)
+for r, (n, h) in enumerate([('enzo', 152), ('rosa', 138), ('toni', 133), ('albert', 145)]):
+    meta['persos'][n + '-travail'] = feuille(n + '-travail', [[rt[(r, c)] for c in range(4)]], h * 1.04)
+
+def objets(fichier, cols, rows, noms, largeurs, troue=()):
+    im = Image.open(B(fichier)); W, H = im.size; cel = {}
+    for r in range(rows):
+        for c in range(cols):
+            n = noms[r][c]
+            if not n: continue
+            x = detoure(im.crop((c * W // cols, r * H // rows, (c + 1) * W // cols, (r + 1) * H // rows)))
+            x = x.crop(x.getbbox())
+            if n in troue: x = trous(x, mini=50)
+            cel[n] = x
+    for n, x in cel.items():
+        l = largeurs[n]
+        if isinstance(l, str): l = x.width * largeurs[l] / cel[l].width   # même échelle qu'un autre objet
+        x.save(os.path.join(A, n + '.webp'), quality=88, method=6)
+        meta['objets'][n] = {'w': x.width, 'h': x.height, 'l': round(l, 1)}
+
+objets('03-Objets-Niveau-1.png', 4, 4,
+       [['n1-plan', 'n1-plan-pate', 'n1-plan-garnie', 'n1-four'], ['n1-four-allume', 'n1-four-fumee', 'pizza-brulee', 'n1-caisse'],
+        ['n1-table', 'porte', 'porte-entrouverte', 'porte-ouverte'], ['sac-farine', 'etagere', 'ampoule', 'seau']],
+       {'n1-plan': 165, 'n1-plan-pate': 'n1-plan', 'n1-plan-garnie': 'n1-plan', 'n1-four': 165, 'n1-four-allume': 'n1-four',
+        'n1-four-fumee': 'n1-four', 'pizza-brulee': 46, 'n1-caisse': 115, 'n1-table': 190, 'porte': 150,
+        'porte-entrouverte': 'porte', 'porte-ouverte': 'porte', 'sac-farine': 70, 'etagere': 110, 'ampoule': 30, 'seau': 55},
+       troue=('n1-table', 'etagere', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie'))
+objets('04-Standing-Niveaux-3-4.png', 2, 5,
+       [['n3-four', 'n4-four'], ['n3-plan', 'n4-plan'], ['n3-comptoir', 'n4-comptoir'], ['n3-table2', 'n4-table2'], ['n3-table4', 'n4-table4']],
+       {'n3-four': 200, 'n4-four': 200, 'n3-plan': 190, 'n4-plan': 190, 'n3-comptoir': 200, 'n4-comptoir': 200,
+        'n3-table2': 215, 'n4-table2': 215, 'n3-table4': 240, 'n4-table4': 240})
+objets('05-Decoration.png', 4, 2, [['tableau', 'affiche', 'neon', 'plante'], ['lustre', 'guirlande', 'photo', 'drapeau']],
+       {'tableau': 110, 'affiche': 95, 'neon': 110, 'plante': 95, 'lustre': 120, 'guirlande': 160, 'photo': 85, 'drapeau': 55})
+Image.open(B('01-Boui-Boui-Niveau-1.png')).convert('RGB').save(os.path.join(A, 'fond-n1.webp'), quality=86, method=6)
+Image.open(B('02-Boui-Boui-Agrandi.png')).convert('RGB').save(os.path.join(A, 'fond-n1b.webp'), quality=86, method=6)
+
 with open(os.path.join(A, 'sprites.json'), 'w') as f: json.dump(meta, f, indent=1)
 print(json.dumps(meta['persos'], indent=0)[:900])

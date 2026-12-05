@@ -13,10 +13,10 @@ with sync_playwright() as p:
     t0 = time.time(); n = 0; pos = []; bloque = 0
     while time.time() - t0 < DUREE:
         pg.wait_for_timeout(2000)
-        e = pg.evaluate('({a:JEU.S.argent, f:JEU.S.faits, x:JEU.heros.x, y:JEU.heros.y, c:JEU.clients.length, fps:JEU.fps, g: JEU.giulia && [JEU.giulia.x, JEU.giulia.y, JEU.giulia.etat]})')
+        e = pg.evaluate("({a:JEU.S.argent, f:JEU.S.faits, x:JEU.heros.x, y:JEU.heros.y, c:JEU.clients.length, fps:JEU.fps, g: JEU.equipe.map(a=>a.nom+':'+(a.tient||'-')).join(' '), four: JEU.FOUR.dedans.length+'/'+JEU.FOUR.passe, plan: JEU.PLAN.stock, file: JEU.FILE.length, t: JEU.heros.tient})")
         pos.append((e['x'], e['y']))
         if len(pos) > 3 and max(abs(pos[-1][0]-q[0]) + abs(pos[-1][1]-q[1]) for q in pos[-4:]) < 2: bloque += 1
-        print(f"{time.time()-t0:5.0f}s argent {e['a']:7.1f}  cases {e['f']}  clients {e['c']}  héros ({e['x']:.0f},{e['y']:.0f})  giulia {e['g']}  fps {e['fps']:.0f}")
+        print(f"{time.time()-t0:5.0f}s argent {e['a']:6.1f} cases {e['f']} clients {e['c']} file {e['file']} four {e['four']} plan {e['plan']} héros ({e['x']:.0f},{e['y']:.0f}) {e['t']} équipe [{e['g']}] fps {e['fps']:.0f}")
         if n % 5 == 0: pg.screenshot(path=f'{OUT}/t{n:02d}.png')
         n += 1
     pg.screenshot(path=f'{OUT}/fin.png')
