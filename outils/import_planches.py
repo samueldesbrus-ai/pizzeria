@@ -129,7 +129,7 @@ LARG = {'four': 185, 'four-allume': 185, 'plan': 184, 'pizza-crue': 46, 'pizza':
         'table': 215, 'billets': 70, 'pieces': 46, 'case': 190, 'ardoise': 120}
 for r in range(3):
     for c in range(4):
-        n = NOMS[r][c]; cell = detoure_ia(obj.crop((c * W // 4, r * H // 3, (c + 1) * W // 4, (r + 1) * H // 3)))
+        n = NOMS[r][c]; box = (c * W // 4, r * H // 3, (c + 1) * W // 4, (r + 1) * H // 3); cell = detoure(obj.crop(box)) if n == "case" else detoure_ia(obj.crop(box))   # la case (pointillés clairs) disparaît au détourage IA
         cell = cell.crop(cell.getbbox())
         cell.save(os.path.join(A, n + '.webp'), quality=88, method=6)
         meta['objets'][n] = {'w': cell.width, 'h': cell.height, 'l': LARG[n]}

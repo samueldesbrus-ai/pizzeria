@@ -1114,6 +1114,7 @@ function dessine(temps) {
     const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
     obj('case', ch.x, ch.y + 40, 170, pres ? 1 : .85);
     texte(NOM_ITEM[ch.type] || ch.type, ch.x, ch.y - 22, 24); texte(`${Math.ceil(ch.cout - ch.paye)} F`, ch.x, ch.y + 8, 28, ch.paye > 0 ? '#3f6b35' : '#b8362a');
+    if (!pres || heros.bouge) texte(pres ? 'Arrête-toi pour payer' : 'Arrête-toi dessus', ch.x, ch.y + 34, 17, '#4a2a18');
   }
   const L = [];
   const cleFond = fond === IMG['fond-n1b'] ? 'b' : 'a';
