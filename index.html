@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Mamma Mia Calzone</title>
+<meta name="description" content="Pizzeria del Spaghetti de la Mamma Mia Calzone — Paris, 1964. Une pizzeria à faire tourner.">
+<meta property="og:title" content="Pizzeria del Spaghetti de la Mamma Mia Calzone">
+<meta property="og:description" content="Paris, 1964. Marco ouvre sa pizzeria avec trois sous en poche.">
+<meta property="og:image" content="https://samueldesbrus-ai.github.io/pizzeria/a/apercu.jpg">
+<meta name="theme-color" content="#7a2e1f">
+<style>
+  :root { --creme: #fbf1de; --brun: #4a2a18; --rouge: #b8362a; --vert: #3f6b35; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #2b1a10; overflow: hidden; touch-action: none;
+    font-family: "Georgia", "Times New Roman", serif; color: var(--brun); user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 0; right: 0; display: flex; flex-direction: column;
+    align-items: center; gap: 6px; pointer-events: none; }
+  #argent { display: flex; align-items: center; gap: 8px; background: var(--creme); border: 2px solid var(--brun);
+    border-radius: 999px; padding: 4px 16px 4px 6px; font-size: 22px; font-weight: bold; box-shadow: 0 3px 0 rgba(0,0,0,.25);
+    transition: transform .12s; }
+  #argent img { width: 30px; height: 30px; object-fit: contain; }
+  #argent.bump { transform: scale(1.15); }
+  #objectif { max-width: 88vw; background: rgba(251,241,222,.92); border: 1.5px solid var(--brun); border-radius: 10px;
+    padding: 4px 12px; font-size: 14px; font-style: italic; text-align: center; }
+  #objectif:empty { display: none; }
+  #indice { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 28px); left: 0; right: 0; text-align: center;
+    pointer-events: none; font-size: 16px; color: var(--creme); text-shadow: 0 2px 3px #000; transition: opacity .6s; }
+  #carte { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(30,15,5,.55); z-index: 5; }
+  #carte.ouverte { display: flex; }
+  #carte .c { width: min(86vw, 380px); background: var(--creme); border: 3px solid var(--brun); border-radius: 16px;
+    padding: 18px 18px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); text-align: center; position: relative;
+    background-image: repeating-linear-gradient(45deg, rgba(184,54,42,.05) 0 12px, transparent 12px 24px); }
+  #carte .sur { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--rouge); margin-bottom: 2px; }
+  #carte h2 { margin: 0 0 8px; font-size: 22px; }
+  #carte canvas { position: static; width: 110px; height: 130px; margin: 0 auto 4px; }
+  #carte p { margin: 0 0 14px; font-size: 16px; line-height: 1.35; }
+  #carte button { font: inherit; font-size: 17px; font-weight: bold; color: var(--creme); background: var(--vert);
+    border: 2px solid var(--brun); border-radius: 999px; padding: 8px 26px; cursor: pointer; box-shadow: 0 3px 0 var(--brun); }
+  #charge { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--creme);
+    font-size: 20px; font-style: italic; z-index: 9; background: #2b1a10; }
+</style>
+</head>
+<body>
+<canvas id="jeu"></canvas>
+<div id="hud">
+  <div id="argent"><img src="a/pieces.webp" alt=""><span id="somme">0 F</span></div>
+  <div id="objectif"></div>
+</div>
+<div id="indice">Glisse le doigt pour déplacer Marco</div>
+<div id="carte"><div class="c"><div class="sur"></div><h2></h2><canvas width="220" height="260"></canvas><p></p><button>C'est parti !</button></div></div>
+<div id="charge">Mamma mia… on allume le four</div>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>

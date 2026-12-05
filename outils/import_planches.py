@@ -1,0 +1,113 @@
+"""Importe les planches ChatGPT de Samuel (dossier planches/) dans a/, au format du jeu.
+
+Personnages : une feuille par personnage, cases identiques, pieds ancrés en bas au centre,
+même densité pour tous (D pixels par unité du monde). Lignes = 8 directions
+(bas, bas-droite, droite, haut-droite, haut, haut-gauche, gauche, bas-gauche).
+Usage : python3 outils/import_planches.py
+"""
+import json, os, sys
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+RAC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+PL, A = os.path.join(RAC, 'planches'), os.path.join(RAC, 'a')
+D = 1.3          # pixels d'image par unité du monde (le décor fait 1080 × 1920 unités)
+HEROS = 150      # hauteur de Marco dans le monde
+
+def detoure(im, seuil=236):
+    a = np.array(im.convert('RGB')).astype(int)
+    blanc = a.min(axis=2) > seuil
+    lab, _ = ndimage.label(blanc)
+    bord = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    fond = np.isin(lab, list(bord))
+    # liseré : les pixels presque blancs collés au fond deviennent semi-transparents
+    pres = (a.min(axis=2) > 205) & ~fond & ndimage.binary_dilation(fond, iterations=2)
+    alpha = np.where(fond, 0, 255).astype(np.uint8)
+    alpha[pres] = (255 * (255 - a.min(axis=2)[pres]) / 50).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(np.dstack([a.astype(np.uint8), alpha]), 'RGBA')
+
+def sprites(path, cols, rows, mini=400):
+    """Composantes connexes rangées dans leur case. Renvoie {(l,c): (image, ancre_x dans l'image)}."""
+    im = detoure(Image.open(path)); a = np.array(im); m = a[..., 3] > 0
+    lab, _ = ndimage.label(ndimage.binary_dilation(m, iterations=2))
+    W, H = im.size; cw, ch = W / cols, H / rows; cases = {}
+    for k, sl in enumerate(ndimage.find_objects(lab), 1):
+        zone = (lab[sl] == k) & m[sl]
+        if zone.sum() < mini: continue
+        cy, cx = ndimage.center_of_mass(zone)
+        cases.setdefault((int((cy + sl[0].start) // ch), int((cx + sl[1].start) // cw)), []).append((sl, k))
+    out = {}
+    for (r, c), lst in cases.items():
+        y0 = min(s[0].start for s, _ in lst); y1 = max(s[0].stop for s, _ in lst)
+        x0 = min(s[1].start for s, _ in lst); x1 = max(s[1].stop for s, _ in lst)
+        keep = np.isin(lab[y0:y1, x0:x1], [k for _, k in lst]) & m[y0:y1, x0:x1]
+        b = a[y0:y1, x0:x1].copy(); b[..., 3] = np.where(keep, b[..., 3], 0)
+        out[(r, c)] = (Image.fromarray(b), (c + .5) * cw - x0)
+    manque = [(r, c) for r in range(rows) for c in range(cols) if (r, c) not in out]
+    if manque: sys.exit(f'{path} : cases vides {manque}')
+    return out
+
+def feuille(nom, frames, haut_monde):
+    """frames : liste de lignes, chaque ligne = liste de (image, ancre_x). Hauteur de référence = 1re image."""
+    ref = frames[0][0][0]; s = haut_monde * D / ref.height
+    lignes = [[(f.resize((max(1, round(f.width * s)), max(1, round(f.height * s))), Image.LANCZOS), ax * s) for f, ax in l] for l in frames]
+    gauche = max(ax for l in lignes for _, ax in l); droite = max(f.width - ax for l in lignes for f, ax in l)
+    cw = int(np.ceil(gauche + droite)) + 6; chh = int(max(f.height for l in lignes for f, _ in l)) + 6
+    cols = max(len(l) for l in lignes)
+    out = Image.new('RGBA', (cw * cols, chh * len(lignes)))
+    axe = int(np.ceil(gauche)) + 3
+    for r, l in enumerate(lignes):
+        for c, (f, ax) in enumerate(l):
+            out.alpha_composite(f, (int(round(c * cw + axe - ax)), (r + 1) * chh - 3 - f.height))
+    out.save(os.path.join(A, nom + '.webp'), quality=88, method=6)
+    return {'w': cw, 'h': chh, 'ax': axe, 'ay': chh - 3, 'cols': cols, 'rows': len(lignes), 'd': D}
+
+def grille_reg(path, cols, rows):
+    """Planche à grille régulière (Marco) : découpe par case, ancre au centre de la case."""
+    im = Image.open(path); W, H = im.size; cw, ch = W // cols, H // rows; out = {}
+    for r in range(rows):
+        for c in range(cols):
+            cell = detoure(im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))); bb = cell.getbbox()
+            out[(r, c)] = (cell.crop(bb), cw / 2 - bb[0])
+    return out
+
+meta = {'persos': {}, 'objets': {}}
+P = lambda f: os.path.join(PL, f)
+# Marco : marche (4) + porte une pizza (4)
+mm, mp = grille_reg(P('02-marco-marche.png'), 4, 8), grille_reg(P('03-marco-pizza.png'), 4, 8)
+meta['persos']['marco'] = feuille('marco', [[mm[(r, c)] for c in range(4)] + [mp[(r, c)] for c in range(4)] for r in range(8)], HEROS)
+gi = sprites(P('04-giulia.png'), 8, 8)
+meta['persos']['giulia'] = feuille('giulia', [[gi[(r, c)] for c in range(8)] for r in range(8)], HEROS * .9)
+# clients : 8 lignes de marche + une 9e ligne avec les 3 poses assises (droite, gauche, mange)
+assis = sprites(P('10-clients-assis.png'), 3, 7)
+CL = [('ouvrier', '12-clients-ouvrier-dame.png', 0, 0, .97), ('dame', '12-clients-ouvrier-dame.png', 4, 1, .93),
+      ('etudiant', '11-clients-etudiant-beret.png', 0, 2, .95), ('monsieur', '11-clients-etudiant-beret.png', 4, 3, .95),
+      ('jeunehomme', '08-clients-couple.png', 0, 4, .97), ('jeunefemme', '08-clients-couple.png', 4, 5, .92),
+      ('mamie', '09-clients-mamie.png', 0, 6, .86)]
+cache = {}
+for nom, f, off, ra, k in CL:
+    ncol = 4 if 'mamie' in f else 8
+    if f not in cache: cache[f] = sprites(P(f), ncol, 8)
+    sp = cache[f]
+    lignes = [[sp[(r, off + c)] for c in range(4)] for r in range(8)]
+    ref_h = lignes[0][0][0].height
+    # les poses assises sont mises à l'échelle pour faire 80 % de la hauteur debout
+    sa = [assis[(ra, c)] for c in range(3)]
+    t = .80 * ref_h / sa[0][0].height
+    lignes.append([(im.resize((round(im.width * t), round(im.height * t)), Image.LANCZOS), ax * t) for im, ax in sa])
+    meta['persos'][nom] = feuille(nom, lignes, HEROS * k)
+
+# objets : grille 4 × 3, gardés à la résolution d'origine ; « l » = largeur dans le monde
+obj = Image.open(P('07-objets-et-etats.png')); W, H = obj.size
+NOMS = [['four', 'four-allume', 'plan', 'pizza-crue'], ['pizza', 'boite', 'comptoir', 'table'], ['billets', 'pieces', 'case', 'ardoise']]
+LARG = {'four': 185, 'four-allume': 185, 'plan': 184, 'pizza-crue': 46, 'pizza': 46, 'boite': 60, 'comptoir': 190,
+        'table': 215, 'billets': 70, 'pieces': 46, 'case': 190, 'ardoise': 120}
+for r in range(3):
+    for c in range(4):
+        n = NOMS[r][c]; cell = detoure(obj.crop((c * W // 4, r * H // 3, (c + 1) * W // 4, (r + 1) * H // 3)))
+        cell = cell.crop(cell.getbbox()); cell.save(os.path.join(A, n + '.webp'), quality=88, method=6)
+        meta['objets'][n] = {'w': cell.width, 'h': cell.height, 'l': LARG[n]}
+Image.open(P('06-pizzeria-9x16.png')).convert('RGB').save(os.path.join(A, 'fond.webp'), quality=86, method=6)
+with open(os.path.join(A, 'sprites.json'), 'w') as f: json.dump(meta, f, indent=1)
+print(json.dumps(meta['persos'], indent=0)[:900])
