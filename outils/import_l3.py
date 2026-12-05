@@ -76,3 +76,6 @@ grille_obj('34-Decorations-Saison.png', 4, 2, [['sapin', 'fanions', 'couronne', 
 grille_obj('23-Triporteur.png', 2, 2, [['tri-face', 'tri-dos'], ['tri-droite', 'tri-gauche']], {'*': 170})
 with open(os.path.join(A, 'sprites.json'), 'w') as f: json.dump(meta, f, indent=1)
 print('ok')
+# planche 41 (pizzas secrètes), reçue après le lot : 3 × 1
+grille_obj('41-Pizzas-Secretes.png', 3, 1, [['p-montanara', 'p-nerano', 'p-scarpariello']], {'*': 46})
+with open(os.path.join(A, 'sprites.json'), 'w') as f: json.dump(meta, f, indent=1)
