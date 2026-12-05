@@ -87,11 +87,12 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 ## Parties (5 déc. 2026)
 - 3 emplacements sur la page d'accueil (clés `pizzeria.v3`, `pizzeria.v3.2`, `pizzeria.v3.3`, partie choisie dans `pizzeria.partie`) : résumé, Continuer / Nouvelle partie, effacer en deux touches. Bouton « Parties » dans le carnet pour revenir à l'accueil.
 
-## Zones d'action et passages (5 déc. 2026)
-- Marco travaille dans des zones (`ZONES`, tapis pointillés) : prendre, poser, enfourner, sortir et prendre sur le passe-plat se font en passant ; pétrir et encaisser demandent de s'arrêter. À l'arrêt dans la zone du plan ou du four, il glisse vers l'endroit où ses mains tombent juste. Plus d'aimant à distance (il attrapait Marco en traversant).
-- Zones du plan et du four écartées du passe-plat (postes du plan à x 414 et 478).
-- `PASSAGES` : près d'une ouverture (passe-plat, porte), un déplacement vertical guide Marco vers le milieu ; s'il bute, il glisse jusqu'à l'ouverture.
-- Enfourner immobilise 0,3 s (au lieu de 0,5).
+## Zones de contact et passages (5 déc. 2026, revu)
+- Réflexe du joueur : il colle Marco contre le meuble. `ZONES` = bandes de contact devant le plan, le four, la planche du passe-plat (côté cuisine et côté salle) et autour de la caisse. Prendre, poser, enfourner, sortir se font en passant ; pétrir et encaisser marchent à l'arrêt ou en poussant le joystick contre le meuble (`heros.bute`). Plus d'immobilisation pour enfourner.
+- Zones qui se touchent : `zoneDe` choisit selon ce que Marco tient (pizza → planche si serveuse ; pâte → four ; mains vides → caisse si quelqu'un attend, four si une pizza est prête, planche si une pizza attendue y est, sinon plan).
+- Postes du plan et du four collés au meuble (y 414), plus de décalage de dessin pour pétrir.
+- `PASSAGES` : guidage vers le milieu de l'ouverture seulement quand on va vers elle.
+- Effacer la partie en cours coupe la sauvegarde automatique (sinon `pagehide` la recréait).
 
 ## Reste à faire
 - Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche.
