@@ -6,7 +6,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required'])
     pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    pg.goto(f'http://localhost:8765/?neuf&{'' if len(sys.argv) > 5 else 'pilote&'}atelier&vitesse={V}&evt={EVT}'); pg.wait_for_timeout(1500)
+    pg.goto(f'http://localhost:8765/?neuf&direct&{'' if len(sys.argv) > 5 else 'pilote&'}atelier&vitesse={V}&evt={EVT}'); pg.wait_for_timeout(1500)
     if len(sys.argv) > 5: pg.click('#carte button')
     t0 = time.time(); n = 0
     while time.time() - t0 < DUREE:

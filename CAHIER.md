@@ -66,6 +66,13 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - **Lettre de Naples** : 4 recettes secrètes (Montanara, Nerano, Scarpariello, La Mamma Mia en cœur), cachées du carnet jusqu'à la lettre ; les 4 réunies → ★ +0,25.
 - Test : `?evt=chat` (ou critique, touristes, accordeon, pluie, sanssou, lettre) lance l'événement 3 s après le départ ; `python3 outils/test_evt.py <evt> [s] [vitesse] [ms] [nopil]`.
 
+## Lot 3 de planches (5 déc. 2026) — `planches/l3/`, importé par `outils/import_l3.py`
+- Page d'accueil (illustration 04 + titre 05 détouré, bouton qui débloque le son), icônes 192/512/180 et `manifest.json` (icône 01), aperçu WhatsApp `a/apercu.jpg` et vignette Tabula `a/vignette.webp` (planche 03). `?direct` saute l'accueil.
+- Nouveaux clients avec fréquence (`FREQ`) : facteur, supporter, peintre, chanteuse, religieuse, agent, jeunes mariés (arrivent ensemble à une table libre), vedette (rare). Touristes et critique seulement par leurs événements ; inspecteur et livreur importés pour de futurs événements.
+- Chat et accordéoniste en vraies planches ; pizzas dessinées (planche 25) partout où une pizza cuite s'affiche ; 5 nouvelles recettes : Bianca, Funghi, Ortolana, Capricciosa (★ 1,3), Prosciutto (après les travaux).
+- Embauches au choix : serveuse Giulia / Lucia (+2 F par client qu'elle sert) / Paulette (salle plus patiente ×1,2) ; commis Toni / Momo (rapide, blagueur) ; caisse Albert / Josette (lente, +1 F par client). `S.equipe` garde le choix.
+- Planches 10, 11 et 18 (clients assis) dessinées de profil, pas de dos : non utilisées. Sofia, objets d'événements, mobilier trattoria et rue, décors 30-32, carte de Paris, déco de saison, interface, écussons, triporteur, pigeon : importés ou en attente pour la suite.
+
 ## Reste à faire
 - Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche.
 - Musiques Gemini (les fichiers reçus étaient des pages de connexion Google).

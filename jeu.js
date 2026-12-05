@@ -25,13 +25,26 @@ const RECETTES = {
   nerano: { nom: 'Nerano', prix: 15, pate: 3.2, four: 6, cout: 0, secret: 1, desc: 'Courgettes frites et provolone. Le secret de l’oncle Gennaro.' },
   scarpariello: { nom: 'Scarpariello', prix: 13, pate: 2.8, four: 5, cout: 0, secret: 1, desc: 'Tomates cerises et pecorino : la pizza des cordonniers.' },
   mamma: { nom: 'La Mamma Mia', prix: 18, pate: 4, four: 7, cout: 0, secret: 1, desc: 'En forme de cœur. La recette de la Mamma, faite avec amour.' },
+  bianca: { nom: 'Bianca', prix: 11, pate: 2.6, four: 5, cout: 30, desc: 'Sans tomate : huile d’olive, romarin, fleur de sel.' },
+  funghi: { nom: 'Funghi', prix: 12, pate: 3, four: 6, cout: 50, desc: 'Champignons de Paris. Les Parisiens s’y retrouvent.' },
+  ortolana: { nom: 'Ortolana', prix: 14, pate: 3.4, four: 6, cout: 80, desc: 'Légumes grillés du marché. Les dames de la rive gauche adorent.' },
+  capricciosa: { nom: 'Capricciosa', prix: 15, pate: 3.8, four: 7, cout: 110, desc: 'Jambon, champignons, artichauts, olives : un peu de tout.', rep: 1.3 },
+  prosciutto: { nom: 'Prosciutto', prix: 16, pate: 3.2, four: 6, cout: 140, desc: 'Jambon cru et roquette posés à la sortie du four. Chic.', travaux: 1 },
   calzone: { nom: 'Calzone', prix: 16, pate: 4.2, four: 9, cout: 120, desc: 'Pliée en chausson. Longue à cuire, chère, copieuse.', travaux: 1 },
 };
 const GOUTS = {   // recettes préférées de chaque client
   ouvrier: ['marinara', 'margherita', 'diavola'], dame: ['quattro', 'napoletana'], etudiant: ['margherita', 'marinara'],
   monsieur: ['napoletana', 'calzone'], jeunehomme: ['diavola', 'calzone'], jeunefemme: ['margherita', 'quattro'], mamie: ['marinara', 'napoletana'],
+  religieuse: ['margherita', 'bianca'], agent: ['diavola', 'calzone'], peintre: ['ortolana', 'marinara'], chanteuse: ['quattro', 'prosciutto'],
+  marie: ['margherita', 'mamma'], mariee: ['margherita', 'mamma'], supporter: ['diavola', 'calzone'], facteur: ['funghi', 'margherita'],
+  vedette: ['prosciutto', 'quattro'], touriste: ['margherita', 'calzone'], anglaise: ['margherita', 'funghi'], critique: ['napoletana', 'capricciosa'],
+  inspecteur: ['bianca'], livreur: ['marinara', 'capricciosa'],
 };
-const PERSOS_CLIENTS = Object.keys(GOUTS);
+// qui entre par hasard : les plus fréquents d'abord ; les autres n'arrivent que par un événement
+const FREQ = { ouvrier: 1, dame: 1, etudiant: 1, monsieur: 1, jeunehomme: 1, jeunefemme: 1, mamie: 1, facteur: .7, supporter: .6, peintre: .6,
+  chanteuse: .5, religieuse: .5, agent: .5, marie: .35, vedette: .15 };
+const PERSOS_CLIENTS = Object.keys(FREQ);
+const COUPLE = { marie: 'mariee' };
 
 /* ---------------- plan ---------------- */
 const CUISINE = { x0: 105, x1: 530, y0: 410, y1: 495 };
@@ -69,9 +82,9 @@ const CATALOGUE = [
   { id: 'guirlande', cat: 'deco', nom: 'Guirlande d’ampoules', desc: 'L’ambiance des soirs d’été. Réputation +0,3.', prix: () => 50, place: 'mur', img: 'guirlande', rep: .3, max: 1, travaux: 1 },
   { id: 'tableau', cat: 'deco', nom: 'Tableau de la Renaissance', desc: 'Une vraie croûte de maître. Réputation +0,6.', prix: () => 120, place: 'mur', img: 'tableau', rep: .6, max: 1, travaux: 1 },
   { id: 'pizzaiolo', cat: 'equipe', nom: 'Pizzaiolo', desc: 'Tient le four : enfourne et pose les pizzas cuites sur la passe. Tu choisis entre deux candidats.', prix: () => 55, max: 1 },
-  { id: 'giulia', cat: 'equipe', nom: 'Giulia, serveuse', desc: 'Sert les clients, encaisse quand elle a le temps. Rapide, un peu distraite.', prix: () => 80, max: 1 },
-  { id: 'toni', cat: 'equipe', nom: 'Toni, commis', desc: 'Pétrit la pâte toute la journée, un peu lentement.', prix: () => 100, max: 1 },
-  { id: 'albert', cat: 'equipe', nom: 'Monsieur Albert, caissier', desc: 'Tient la caisse et encaisse plus vite que toi.', prix: () => 160, max: 1 },
+  { id: 'giulia', cat: 'equipe', nom: 'Une serveuse', desc: 'Sert les clients, encaisse quand elle a le temps. Trois candidates.', prix: () => 80, max: 1 },
+  { id: 'toni', cat: 'equipe', nom: 'Un commis', desc: 'Pétrit la pâte toute la journée. Deux candidats.', prix: () => 100, max: 1 },
+  { id: 'albert', cat: 'equipe', nom: 'Une caisse', desc: 'Tient la caisse : tu deviens patron. Deux candidats.', prix: () => 160, max: 1 },
   { id: 'four2', cat: 'materiel', nom: 'Four agrandi', desc: 'Deux pizzas à la fois. Deux à surveiller !', prix: () => 60, max: 1 },
   { id: 'cloison', cat: 'travaux', nom: 'Abattre la cloison', desc: 'Racheter la boutique voisine : la salle double de surface.', prix: () => 180, max: 1 },
 ];
@@ -218,7 +231,15 @@ const ROLES = {
   giulia: { sert: 1, sort: 1, encaisse: 1, v: 390, encaisser: 1.4, distrait: .15 },
   toni: { petrit: 1, v: 260, petrir: 1.4 },
   albert: { encaisse: 1, v: 230, encaisser: .9 },
+  lucia: { sert: 1, sort: 1, encaisse: 1, v: 300, encaisser: 1.2, charme: 1 },
+  paulette: { sert: 1, sort: 1, encaisse: 1, v: 350, encaisser: .9, distrait: .1, gouaille: 1 },
+  momo: { petrit: 1, v: 300, petrir: 1.05, distrait: .18 },
+  josette: { encaisse: 1, v: 200, encaisser: 1.15, arrondit: 1 },
 };
+const METIER = { giulia: 'serveuse', lucia: 'serveuse', paulette: 'serveuse', toni: 'commis', momo: 'commis', albert: 'caissier', josette: 'caissier' };
+const metier = a => METIER[a.nom];
+const POSTE_EMB = { giulia: 'serveuse', toni: 'commis', albert: 'caissier' };   // l'article du carnet → le métier
+const CANDIDATS = { serveuse: ['giulia', 'lucia', 'paulette'], commis: ['toni', 'momo'], caissier: ['albert', 'josette'] };
 const role = a => a.role || ROLES[a.nom];
 const acteur = (nom, x, y) => ({ nom, x, y, dir: 0, pas: 0, tient: null, bouge: false, chemin: null, travail: null, tTravail: 0, poste: null, pause: 0, t: 0 });
 const heros = acteur('marco', 300, 760);
@@ -250,16 +271,25 @@ function prochaineRecette() {   // la pâte qu'on prépare : la commande qui man
 function nouveauClient() {
   const places = TABLES.flatMap(t => t.places).filter(p => !p.client);
   const carte = carteActive(); if (!places.length || !carte.length) return;
-  const dispo = PERSOS_CLIENTS.filter(n => IMG[n]); if (!dispo.length) return;
-  const nom = dispo[Math.floor(Math.random() * dispo.length)];
+  const dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => t.places.every(p => !p.client)))); if (!dispo.length) return;
+  let rr = Math.random() * dispo.reduce((a, n) => a + FREQ[n], 0), nom = dispo[0];
+  for (const n of dispo) { rr -= FREQ[n]; if (rr <= 0) { nom = n; break; } }
+  if (EVT && EVT.id === 'touristes' && EVT.t < EVT.dur) nom = Math.random() < .5 ? 'touriste' : 'anglaise';
+  if (EVT && EVT.id === 'critique' && !EVT.client && EVT.t > 8) nom = 'critique';
   const poids = carte.map(k => (GOUTS[nom].includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
   let r = Math.random() * poids.reduce((a, b) => a + b, 0), commande = carte[0];
   for (let i = 0; i < carte.length; i++) { r -= poids[i]; if (r <= 0) { commande = carte[i]; break; } }
-  const pl = places[Math.floor(Math.random() * places.length)];
+  const libres = TABLES.filter(t => t.places.every(p => !p.client));
+  const pl = COUPLE[nom] ? libres[Math.floor(Math.random() * libres.length)].places[0] : places[Math.floor(Math.random() * places.length)];
   const gauche = Math.random() < .5, x0 = gauche ? -40 : W + 40;
   const c = { nom, x: x0, y: 1872, dir: gauche ? 2 : 6, pas: 0, place: pl, etat: 'entre', t: 0, attente: 0, commande };
   pl.client = c; c.chemin = [{ x: PORTE.x, y: 1872 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: pl.x, y: pl.y + 40 }), { x: pl.x, y: pl.y }];
   marqueClient(c); clients.push(c);
+  if (COUPLE[nom]) {   // les jeunes mariés arrivent ensemble, main dans la main
+    const p2 = pl.table.places[1], d = { ...c, nom: COUPLE[nom], x: x0 + (gauche ? -60 : 60), place: p2, commande: Math.random() < .5 ? commande : carte[Math.floor(Math.random() * carte.length)] };
+    p2.client = d; d.chemin = [{ x: PORTE.x, y: 1872 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: p2.x, y: p2.y + 40 }), { x: p2.x, y: p2.y }]; clients.push(d);
+    effets.push({ type: 'texte', txt: 'Vive les mariés !', x: PORTE.x, y: 1700, t: 0 });
+  }
 }
 function versCaisse(c) {
   const pl = c.place; c.etat = 'vers_caisse'; c.t = 0; FILE.push(c);
@@ -330,15 +360,15 @@ function servir(a) {   // on sert depuis n'importe quel côté de la table
   if (!a.tient || a.tient.k !== 'pizza' || !role(a).sert) return;
   for (const c of clients) {
     if (c.etat !== 'attend' || c.commande !== a.tient.r || (c.reserve && c.reserve !== a)) continue;
-    if (dist(a, { x: c.place.table.x, y: c.place.table.y - 50 }) < 165) { a.tient = null; sert(c); return; }
+    if (dist(a, { x: c.place.table.x, y: c.place.table.y - 50 }) < 165) { a.tient = null; sert(c, a); return; }
   }
 }
 const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); } };
-function sert(c) { c.etat = 'mange'; c.t = 0; if (c.reserve) c.reserve.client = null; c.reserve = null; marque('servi'); effets.push({ type: 'eclat', x: c.x, y: c.y - 60, t: 0, petit: 1 }); }
+function sert(c, a) { c.servi = a && a.nom; c.etat = 'mange'; c.t = 0; if (c.reserve) c.reserve.client = null; c.reserve = null; marque('servi'); effets.push({ type: 'eclat', x: c.x, y: c.y - 60, t: 0, petit: 1 }); }
 function paye(c) {
   if (c.sansSou) return payeSansSou(c);
   const rec = RECETTES[c.commande], gout = GOUTS[c.nom].includes(c.commande) ? 2 : 0;
-  const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.touriste ? 4 : 0));
+  const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.touriste ? 4 : 0) + (c.servi === 'lucia' ? 2 : 0) + (equipe.some(e => e.nom === 'josette') ? 1 : 0));
   bilanClient(c, false);
   S.argent += n; son('caisse', .45);
   effets.push({ type: 'texte', txt: `+${n} F`, x: CAISSE.x, y: CAISSE.y - 140, t: 0 });
@@ -365,9 +395,9 @@ const CARTES = {
   deco: { sur: 'Déco', titre: 'La réputation monte', texte: 'Une salle accueillante attire plus de clients, qui laissent de meilleurs pourboires.' },
   ardoise: { sur: 'Dehors', titre: 'L’ardoise attire les passants', texte: 'Les clients arrivent plus souvent. Tu peux sortir sur le trottoir par la porte.' },
   pizzaiolo: { sur: 'Embauche', titre: 'Choisis ton pizzaiolo', texte: 'Il tient le four : il enfourne tes pâtes et pose les pizzas cuites sur la passe. Enzo est rapide mais tête en l’air ; Rosa est plus lente mais ne laisse rien brûler.' },
-  giulia: { sur: 'Embauche', titre: 'Giulia, serveuse', perso: 'giulia', texte: 'Rapide comme une Vespa, un peu distraite. Elle prend les pizzas sur la passe, sert les clients et passe à la caisse quand elle a le temps.' },
-  toni: { sur: 'Embauche', titre: 'Toni, commis', perso: 'toni', texte: 'Il pétrit la pâte toute la journée, un peu lentement. Il prépare d’abord ce que les clients attendent.' },
-  albert: { sur: 'Embauche', titre: 'Monsieur Albert, caissier', perso: 'albert', texte: 'Il tient la caisse. Te voilà patron : tu peux encore donner un coup de main pendant les coups de feu.' },
+  serveuse: { sur: 'Embauche', titre: 'Choisis ta serveuse', texte: 'Elle prend les pizzas sur la passe, sert et encaisse quand elle a le temps. Giulia file comme une Vespa mais rêvasse ; Lucia est lente et élégante, ses clients laissent plus ; Paulette fait rire toute la salle, qui patiente mieux.' },
+  commis: { sur: 'Embauche', titre: 'Choisis ton commis', texte: 'Il pétrit la pâte toute la journée. Toni est lent mais sérieux ; Momo est rapide mais blague avec tout le monde.' },
+  caissier: { sur: 'Embauche', titre: 'Choisis ta caisse', texte: 'Te voilà patron ! Monsieur Albert encaisse vite ; Madame Josette est lente mais arrondit toujours à son avantage (+1 F par client).' },
   recette: { sur: 'Nouvelle pizza', titre: 'La carte s’allonge', texte: 'Chaque client a ses pizzas préférées : plus ta carte lui plaît, plus il revient et laisse de pourboire. Mais chaque recette a son temps de pâte et de four. Tu peux retirer une pizza de la carte quand tu veux.' },
   cloison: { sur: 'Travaux', titre: 'La boutique voisine est à toi', texte: 'La cloison est tombée : la salle double de surface. À toi de l’aménager.' },
   brule: { sur: 'Oh non', titre: 'Pizza brûlée', texte: 'Elle est restée trop longtemps dans le four. On en refait une. Un pizzaiolo t’éviterait ça.' },
@@ -465,7 +495,8 @@ function achete(it, ou) {
   if (it.id === 'pizzaiolo') { fermeCarnet(); son('niveau', .5); carte('pizzaiolo', [
     { txt: 'Enzo', perso: 'enzo', act: () => { S.pizzaiolo = 'enzo'; embauche('enzo'); sauve(); } },
     { txt: 'Rosa', perso: 'rosa', act: () => { S.pizzaiolo = 'rosa'; embauche('rosa'); sauve(); } }], true); }
-  if (['giulia', 'toni', 'albert'].includes(it.id)) { embauche(it.id); son('niveau', .5); fermeCarnet(); carte(it.id); }
+  if (POSTE_EMB[it.id]) { const m = POSTE_EMB[it.id]; fermeCarnet(); son('niveau', .5);
+    carte(m, CANDIDATS[m].map(n => ({ txt: NOM_AFF[n], perso: n, act: () => { S.equipe = S.equipe || {}; S.equipe[m] = n; embauche(n); sauve(); } })), true); }
   if (it.id === 'four2') son('construit', .6);
   if (it.id === 'cloison') { charge('fond-n1b'); rebatir(); son('construit', .7); fermeCarnet(); carte('cloison'); }
   sauve(); if (carnetOuvert) rendCarnet();
@@ -527,10 +558,10 @@ function ia(a, dt) {
   if (a.nom === 'enzo' || a.nom === 'rosa') {
     const pret = FOUR.dedans.some(q => q.t >= RECETTES[q.r].four);
     poste = !a.tient && !pret && FOUR.dedans.length < capFour() && PLAN.stock.length ? 'plan' : 'four';
-  } else if (a.nom === 'toni' || (a.role && a.role.aide)) poste = 'plan';
-  else if (a.nom === 'albert') poste = 'caisse';
-  else if (a.nom === 'giulia') {
-    const albert = equipe.some(e => e.nom === 'albert');
+  } else if (metier(a) === 'commis' || (a.role && a.role.aide)) poste = 'plan';
+  else if (metier(a) === 'caissier') poste = 'caisse';
+  else if (metier(a) === 'serveuse') {
+    const albert = equipe.some(e => metier(e) === 'caissier');
     const dispo = k => FOUR.passe.some(p => p.r === k) || FOUR.dedans.some(q => q.r === k && q.t >= RECETTES[q.r].four);
     if (a.tient && a.tient.k === 'pizza') {
       const cc = clients.find(x => x.etat === 'attend' && x.commande === a.tient.r && (!x.reserve || x.reserve === a));
@@ -561,7 +592,7 @@ function pilote() {
   pilAchat();
   const attend = clients.filter(c => c.etat === 'attend');
   const pret = FOUR.dedans.some(q => q.t >= RECETTES[q.r].four);
-  const caissier = equipe.some(e => e.nom === 'albert');
+  const caissier = equipe.some(e => metier(e) === 'caissier');
   const ch = S.chantiers[0];
   let but;
   if (FILE[0] && FILE[0].etat === 'file' && !caissier) but = POSTES.caisse[0];
@@ -617,7 +648,7 @@ function maj(dt) {
   for (const c of clients) {
     c.t += dt;
     if (c.etat === 'entre') { if (suit(c, R.vClient, dt)) { c.etat = 'attend'; c.t = 0; } }
-    else if (c.etat === 'attend') { c.attente += dt / MOD.patience; if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
+    else if (c.etat === 'attend') { c.attente += dt / (MOD.patience * (equipe.some(e => e.nom === 'paulette') ? 1.2 : 1)); if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
     else if (c.etat === 'mange') { if (c.t > R.repas) versCaisse(c); }
     else if (c.etat === 'vers_caisse') { if (suit(c, R.vClient, dt)) { c.etat = 'file'; c.tf = c.tf || 0; c.dir = 4; } }
     else if (c.etat === 'file') { c.tf += dt; if (c.tf > R.patienceFile * (FILE[0] === c ? 1.6 : 1)) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
@@ -756,7 +787,17 @@ function majChat(dt) {
     } else if (c.t > 20) { c.etat = 'fuit'; c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: W + 60, y: 1885 }]; }
   } else if ((c.etat === 'fuit' || c.etat === 'vole') && fini) c.etat = 'parti';
 }
+function persoMiroir(nom, x, y, ligne, col) { cx.save(); cx.translate(x, y); cx.scale(-1, 1); perso(nom, 0, 0, ligne, col); cx.restore(); }
 function dessineChat(c, ms) {
+  if (IMG.chat) {
+    const f = Math.floor(ms / 110) % 4;
+    ombre(c.x, c.y, 16);
+    if (c.etat === 'guette') perso('chat', c.x, c.y, 8, Math.min(3, Math.floor(c.t / 1.2)) );
+    else if (c.vole) { const g = c.dir >= 5 && c.dir <= 7; (g ? persoMiroir : perso)('chat', c.x, c.y, 9, f); }
+    else perso('chat', c.x, c.y, c.dir || 0, c.bouge ? 1 + f % 3 : 0);
+    if (c.etat === 'guette' && Math.sin(ms / 500) > .6) texte('Miaou', c.x, c.y - 70, 20, '#4a2a18');
+    return;
+  }
   const t = ms / 1000, assis = c.etat === 'guette', d = c.dir === undefined ? 1 : (c.dir >= 1 && c.dir <= 3 ? 1 : c.dir >= 5 && c.dir <= 7 ? -1 : 1);
   cx.save(); cx.translate(c.x, c.y); cx.scale(d * .8, .8);
   ombre(0, 0, 26);
@@ -786,7 +827,7 @@ function majMusicien(dt) {
   const m = musicien; m.t += dt;
   const v = 150;
   if (m.etat === 'arrive') { if (marche(m, { x: 610, y: 1880 }, v, dt)) { m.etat = 'joue_dehors'; m.t = 0; m.dir = 0; musique(true);
-    CARTES.accordeon = { sur: 'Sur le trottoir', titre: 'L’accordéoniste', perso: 'monsieur', texte: 'Un accordéoniste s’installe devant ta porte et attaque une tarentelle. « Une petite part pour l’artiste, patron ? »' };
+    CARTES.accordeon = { sur: 'Sur le trottoir', titre: 'L’accordéoniste', perso: 'accordeoniste', texte: 'Un accordéoniste s’installe devant ta porte et attaque une tarentelle. « Une petite part pour l’artiste, patron ? »' };
     carte('accordeon', [
       { txt: 'Une part (5 F)', act: () => { S.argent = Math.max(0, S.argent - 5); m.etat = 'entre'; m.chemin = [{ x: PORTE.x, y: 1872 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 175, y: 1380 })]; annonce('Il joue pour ta salle : les clients patientent et donnent plus.'); } },
       { txt: 'Pas aujourd’hui', act: () => { m.etat = 'boude'; m.t = 0; musique(false); musique(true, true); MOD.patience = .9; annonce('Il boude… et joue faux exprès.'); } }], true); } }
@@ -797,6 +838,14 @@ function majMusicien(dt) {
   if (m.etat === 'joue' || m.etat === 'joue_dehors' || m.etat === 'boude') { m.bouge = false; if (Math.random() < dt * 2.5) effets.push({ type: 'note', x: m.x + (Math.random() - .5) * 60, y: m.y - 150, t: 0, triste: m.etat === 'boude' }); }
 }
 function dessineMusicien(m) {
+  if (IMG.accordeoniste) {
+    ombre(m.x, m.y, 26);
+    const joue = m.etat === 'joue' || m.etat === 'joue_dehors' || m.etat === 'boude';
+    if (joue) perso('accordeoniste', m.x, m.y, 8, Math.floor(performance.now() / (m.etat === 'boude' ? 420 : 190)) % 4);
+    else perso('accordeoniste', m.x, m.y, m.dir, m.bouge ? cadre(m) : 0);
+    if (m.etat === 'boude') texte('Hmpf…', m.x, m.y - 175, 20, '#6b4a2b');
+    return;
+  }
   ombre(m.x, m.y, 26); perso('monsieur', m.x, m.y, m.dir, m.bouge ? cadre(m) : 0);
   if (m.dir === 0 || m.etat.startsWith('joue') || m.etat === 'boude') {   // l'accordéon, en attendant sa planche
     const s = Math.sin(performance.now() / (m.etat === 'boude' ? 400 : 160)) * 7;
@@ -884,6 +933,8 @@ function anneau(x, y, frac, coul) {
 function texte(t, x, y, taille = 26, couleur = '#4a2a18', contour = '#fbf1de') { cx.font = `bold ${taille}px Georgia, serif`; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.lineWidth = 6; cx.strokeStyle = contour; cx.strokeText(t, x, y); cx.fillStyle = couleur; cx.fillText(t, x, y); }
 // pizzas dessinées (en attendant des icônes) : chaque recette se reconnaît d'un coup d'œil
 function pizzaIcone(g, x, y, r, k, cru) {
+  const im = !cru && IMG['p-' + k];
+  if (im) { const s = 2.1 * r / Math.max(im.width, im.height); g.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); return; }
   g.save(); g.translate(x, y);
   if (k === 'mamma') {   // en cœur
     const coeur = rr => { g.beginPath(); g.moveTo(0, rr * .9); g.bezierCurveTo(-rr * 1.3, rr * .1, -rr * .8, -rr * 1, 0, -rr * .45); g.bezierCurveTo(rr * .8, -rr * 1, rr * 1.3, rr * .1, 0, rr * .9); g.closePath(); };
@@ -924,20 +975,21 @@ function marquePoste(sp, actif, t) {   // empreinte au sol : on voit où se plac
 }
 const PETRIR_DY = 60;   // vu de dos au plan : on le colle à la table pour que les mains pétrissent sur le plateau
 function dessineActeur(a, temps) {
-  ombre(a.x, a.y - (a.travail === 'petrit' && (a.nom === 'marco' || a.nom === 'toni') ? PETRIR_DY : 0), 30);
+  const auPlan = a.travail === 'petrit' && (a.nom === 'marco' || metier(a) === 'commis') && IMG[a.nom + '-travail'];
+  ombre(a.x, a.y - (auPlan ? PETRIR_DY : 0), 30);
   const tr = a.travail, f4 = Math.floor(temps / 160) % 4, tv = IMG[a.nom + '-travail'];
-  if (tr === 'petrit' && tv && (a.nom === 'marco' || a.nom === 'toni')) { const y = a.y - PETRIR_DY; perso(a.nom + '-travail', a.x, y, 0, f4); anneau(a.x + 62, y - 130, PLAN.prog, '#f2b632'); if (PLAN.recette) pizzaIcone(cx, a.x + 62, y - 130, 12, PLAN.recette, 1); }
+  if (tr === 'petrit' && auPlan) { const y = a.y - PETRIR_DY; perso(a.nom + '-travail', a.x, y, 0, f4); anneau(a.x + 62, y - 130, PLAN.prog, '#f2b632'); if (PLAN.recette) pizzaIcone(cx, a.x + 62, y - 130, 12, PLAN.recette, 1); }
   else if (tr === 'enfourne' && tv && ['marco', 'enzo', 'rosa'].includes(a.nom)) perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 1 : 0, Math.min(3, Math.floor(a.tTravail / R.enfourner * 4)));
-  else if (tr === 'encaisse' && tv && (a.nom === 'marco' || a.nom === 'albert')) { perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 2 : 0, f4); if (FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / role(a).encaisser, '#3f6b35'); }
+  else if (tr === 'encaisse' && tv && (a.nom === 'marco' || metier(a) === 'caissier')) { perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 2 : 0, f4); if (FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / role(a).encaisser, '#3f6b35'); }
   else {
-    const plateau = a.tient && a.tient.k === 'pizza' && (a.nom === 'marco' || a.nom === 'giulia');
+    const plateau = a.tient && a.tient.k === 'pizza' && META.persos[a.nom].cols >= 8 && (a.nom === 'marco' || metier(a) === 'serveuse');
     perso(a.nom, a.x, a.y, a.dir, (plateau ? 4 : 0) + cadre(a));
     if (a.tient) pizzaIcone(cx, a.x + (plateau ? 0 : 26), a.y - (plateau ? 178 : 72), plateau ? 15 : 22, a.tient.r, a.tient.k === 'pate');
     if (tr === 'encaisse' && FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / role(a).encaisser, '#3f6b35');
   }
   if (a.distrait) texte('?', a.x + 30, a.y - 160, 40, '#b8362a');
 }
-const NOM_AFF = { enzo: 'Enzo', rosa: 'Rosa', giulia: 'Giulia', toni: 'Toni', albert: 'Albert' };
+const NOM_AFF = { enzo: 'Enzo', rosa: 'Rosa', giulia: 'Giulia', toni: 'Toni', albert: 'Albert', lucia: 'Lucia', paulette: 'Paulette', momo: 'Momo', josette: 'Josette' };
 const NOM_ITEM = { table: 'Table', plante: 'Plante', drapeau: 'Drapeau', ardoise: 'Ardoise' };
 
 function dessine(temps) {
@@ -1035,17 +1087,29 @@ function boucle(t) {
     'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-entrouverte', 'porte-ouverte'].map(charge));
   document.getElementById('charge').remove();
   rebatir();
-  for (const id of ['giulia', 'toni', 'albert']) if (a_(id)) embauche(id);
+  for (const id of ['giulia', 'toni', 'albert']) if (a_(id)) embauche((S.equipe && S.equipe[POSTE_EMB[id]]) || id);
   if (S.pizzaiolo) embauche(S.pizzaiolo, POSTES.four[1].x, POSTES.four[1].y);
   if (S.vus.bouge) indEl.style.opacity = 0;
   if (!S.vus.encaisse) btnCarnet.classList.add('cache');
-  carte('intro');
-  if (P.get('evt') && EVENEMENTS[P.get('evt')]) { S.vus.encaisse = 1; prochainEvt = 3; dernierEvt = ''; forceEvt = P.get('evt'); }
-  requestAnimationFrame(boucle);
+  const demarre = () => {
+    carte('intro');
+    if (P.get('evt') && EVENEMENTS[P.get('evt')]) { S.vus.encaisse = 1; prochainEvt = 3; dernierEvt = ''; forceEvt = P.get('evt'); }
+    requestAnimationFrame(boucle);
+  };
+  // page d'accueil : le titre, l'illustration, un bouton (qui débloque aussi le son sur téléphone)
+  const acc = document.getElementById('accueil');
+  if (PILOTE || P.get('evt') || P.has('direct')) demarre();
+  else {
+    acc.querySelector('button').textContent = S.vus.c_intro ? 'Rouvrir la pizzeria' : 'Ouvrir la pizzeria';
+    acc.classList.remove('cache');
+    acc.querySelector('button').onclick = () => { acc.classList.add('cache'); initSon(); son('clochette', .5); demarre(); };
+  }
   Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
-    'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'n3-four', 'fond-n1b'].map(charge));
+    'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'n3-four', 'fond-n1b',
+    'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
+    ...Object.keys(RECETTES).map(k => 'p-' + k).filter(n => META.objets[n])].map(charge));
   setInterval(() => { if (S.vus.encaisse && btnCarnet.classList.contains('cache')) { btnCarnet.classList.remove('cache'); btnCarnet.classList.add('appel'); } }, 500);
 })();
 
-window.JEU = { pizzaIcone, get dbg() { return { enPause, pose: !!pose, carnetOuvert, carte: carteEl.classList.contains("ouverte"), pil: pil.chemin.slice(0, 3), pilIdx, IN }; }, get audio() { return AC && { etat: AC.state, sons: Object.keys(BUF).length }; }, S, heros, FOUR, PLAN, FILE,
+window.JEU = { pizzaIcone, achete, CATALOGUE, get dbg() { return { enPause, pose: !!pose, carnetOuvert, carte: carteEl.classList.contains("ouverte"), pil: pil.chemin.slice(0, 3), pilIdx, IN }; }, get audio() { return AC && { etat: AC.state, sons: Object.keys(BUF).length }; }, S, heros, FOUR, PLAN, FILE,
   get clients() { return clients; }, get equipe() { return equipe; }, get fps() { return fps; }, get tables() { return TABLES.length; }, get evt() { return EVT && { id: EVT.id, t: Math.round(EVT.t), chat: chat && chat.etat, mus: musicien && musicien.etat }; }, lance: lanceEvt, MOD };

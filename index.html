@@ -9,12 +9,18 @@
 <meta property="og:description" content="Paris, 1964. Marco ouvre sa pizzeria avec trois sous en poche.">
 <meta property="og:image" content="https://samueldesbrus-ai.github.io/pizzeria/a/apercu.jpg">
 <meta name="theme-color" content="#7a2e1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="a/icone-192.png">
+<link rel="apple-touch-icon" href="a/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mamma Mia">
 <style>
   :root { --creme: #fbf1de; --brun: #4a2a18; --rouge: #b8362a; --vert: #3f6b35; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #2b1a10; overflow: hidden; touch-action: none;
     font-family: "Georgia", "Times New Roman", serif; color: var(--brun); user-select: none; -webkit-user-select: none; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #jeu { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  canvas { display: block; }
   #hud { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 0; right: 0; display: flex; flex-direction: column;
     align-items: center; gap: 6px; pointer-events: none; }
   #argent { display: flex; align-items: center; gap: 8px; background: var(--creme); border: 2px solid var(--brun);
@@ -44,8 +50,8 @@
   #carte h2 { margin: 0 0 8px; font-size: 22px; }
   #carte canvas { position: static; width: 110px; height: 130px; margin: 0 auto 4px; }
   #carte p { margin: 0 0 14px; font-size: 16px; line-height: 1.35; }
-  #carte .boutons { display: flex; gap: 12px; justify-content: center; }
-  #carte .boutons.choix button { display: flex; flex-direction: column; align-items: center; padding: 6px 16px 10px; border-radius: 16px; background: #fffaf0; color: var(--brun); }
+  #carte .boutons { display: flex; gap: 10px; justify-content: center; }
+  #carte .boutons.choix button { display: flex; flex-direction: column; align-items: center; padding: 6px 10px 10px; border-radius: 16px; background: #fffaf0; color: var(--brun); flex: 0 1 112px; min-width: 0; }
   #carte .boutons.choix canvas { width: 75px; height: 90px; margin: 0 0 4px; }
   #carte button { font: inherit; font-size: 17px; font-weight: bold; color: var(--creme); background: var(--vert);
     border: 2px solid var(--brun); border-radius: 999px; padding: 8px 26px; cursor: pointer; box-shadow: 0 3px 0 var(--brun); }
@@ -64,7 +70,7 @@
   #carnet .entete { display: flex; align-items: center; gap: 10px; font-size: 19px; }
   #carnet .solde { margin-left: auto; font-size: 15px; color: #6b4a2b; }
   #carnet .fermer { font: inherit; font-size: 28px; line-height: 1; background: none; border: 0; color: var(--brun); cursor: pointer; padding: 0 4px; }
-  #carnet .onglets { display: flex; gap: 4px; overflow-x: auto; margin: 8px -4px; padding: 0 4px; }
+  #carnet .onglets { flex: none; display: flex; gap: 4px; overflow-x: auto; margin: 8px -4px; padding: 0 4px; }
   #carnet .onglets button { font: inherit; font-size: 14px; white-space: nowrap; padding: 6px 10px; border: 1.5px solid var(--brun); border-radius: 999px; background: #fffaf0; color: var(--brun); }
   #carnet .onglets button.actif { background: var(--brun); color: var(--creme); }
   #carnet .liste { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
@@ -80,6 +86,16 @@
   #pose.ouverte { display: flex; }
   #pose button { font: inherit; font-weight: bold; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--brun); background: #fffaf0; color: var(--brun); }
   #pose .ok { background: var(--vert); color: var(--creme); } #pose .ok:disabled { background: #d9ccb4; color: #7d6650; }
+  #accueil { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    background: #2b1a10 url(a/accueil.webp) center / cover no-repeat; padding: calc(env(safe-area-inset-top) + 4vh) 16px calc(env(safe-area-inset-bottom) + 6vh); }
+  #accueil.cache { display: none; }
+  #accueil .titre { width: min(92vw, 520px); filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); animation: titre 1.2s ease-out both; }
+  @keyframes titre { from { transform: translateY(-20px) scale(.92); opacity: 0; } }
+  #accueil .bas { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #accueil button { font: inherit; font-size: 22px; font-weight: bold; color: var(--creme); background: var(--rouge); border: 3px solid var(--brun);
+    border-radius: 999px; padding: 12px 34px; box-shadow: 0 5px 0 var(--brun); cursor: pointer; animation: battement 1.6s ease-in-out infinite; }
+  @keyframes battement { 50% { transform: scale(1.05); } }
+  #accueil .lieu { font-size: 15px; font-style: italic; color: var(--creme); text-shadow: 0 2px 4px #000; }
   #charge { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--creme);
     font-size: 20px; font-style: italic; z-index: 9; background: #2b1a10; }
 </style>
@@ -99,6 +115,8 @@
   <div class="onglets"></div><div class="liste"></div>
 </div></div>
 <div id="pose"><span>Fais glisser pour placer</span><button class="annule">Annuler</button><button class="ok">Poser ici</button></div>
+<div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
+  <div class="bas"><button>Ouvrir la pizzeria</button><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <script type="module" src="jeu.js"></script>
 </body>
