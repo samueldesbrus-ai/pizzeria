@@ -27,6 +27,19 @@ def detoure(im, seuil=236):
     alpha[pres] = (255 * (255 - a.min(axis=2)[pres]) / 50).clip(0, 255).astype(np.uint8)
     return Image.fromarray(np.dstack([a.astype(np.uint8), alpha]), 'RGBA')
 
+def trous(im, seuil=232, mini=200):
+    """Vide les zones blanches enfermées (dossiers de chaises…), laissées par le détourage par les bords."""
+    a = np.array(im); rgb = a[..., :3].astype(int)
+    blanc = (rgb.min(axis=2) > seuil) & (a[..., 3] > 0)
+    lab, n = ndimage.label(blanc)
+    for k, s in enumerate(ndimage.sum(blanc, lab, range(1, n + 1)), 1):
+        if s >= mini: a[..., 3][lab == k] = 0
+    # liseré clair autour des trous
+    vide = a[..., 3] == 0
+    pres = ndimage.binary_dilation(vide, iterations=1) & ~vide & (rgb.min(axis=2) > 215)
+    a[..., 3][pres] = 90
+    return Image.fromarray(a)
+
 def sprites(path, cols, rows, mini=400):
     """Composantes connexes rangées dans leur case. Renvoie {(l,c): (image, ancre_x dans l'image)}."""
     im = detoure(Image.open(path)); a = np.array(im); m = a[..., 3] > 0
@@ -106,7 +119,9 @@ LARG = {'four': 185, 'four-allume': 185, 'plan': 184, 'pizza-crue': 46, 'pizza':
 for r in range(3):
     for c in range(4):
         n = NOMS[r][c]; cell = detoure(obj.crop((c * W // 4, r * H // 3, (c + 1) * W // 4, (r + 1) * H // 3)))
-        cell = cell.crop(cell.getbbox()); cell.save(os.path.join(A, n + '.webp'), quality=88, method=6)
+        cell = cell.crop(cell.getbbox())
+        if n == 'table': cell = trous(cell, mini=50)
+        cell.save(os.path.join(A, n + '.webp'), quality=88, method=6)
         meta['objets'][n] = {'w': cell.width, 'h': cell.height, 'l': LARG[n]}
 Image.open(P('06-pizzeria-9x16.png')).convert('RGB').save(os.path.join(A, 'fond.webp'), quality=86, method=6)
 with open(os.path.join(A, 'sprites.json'), 'w') as f: json.dump(meta, f, indent=1)
