@@ -44,6 +44,37 @@
   #carte .boutons.choix canvas { width: 75px; height: 90px; margin: 0 0 4px; }
   #carte button { font: inherit; font-size: 17px; font-weight: bold; color: var(--creme); background: var(--vert);
     border: 2px solid var(--brun); border-radius: 999px; padding: 8px 26px; cursor: pointer; box-shadow: 0 3px 0 var(--brun); }
+  #btn-carnet { position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 18px); width: 74px; height: 86px; z-index: 3;
+    border: 2px solid var(--brun); border-radius: 8px 14px 14px 8px; background: linear-gradient(90deg, #5a2d1a 0 12px, #8a3b28 12px);
+    box-shadow: 0 4px 0 rgba(0,0,0,.35); color: var(--creme); font: inherit; font-weight: bold; font-size: 15px; cursor: pointer; }
+  #btn-carnet span { display: inline-block; transform: rotate(-4deg); border-bottom: 2px solid #e8c27a; }
+  #btn-carnet.cache { display: none; }
+  #btn-carnet.appel { animation: appel 1s ease-in-out infinite; }
+  @keyframes appel { 50% { transform: translateY(-6px) rotate(-3deg); box-shadow: 0 10px 0 rgba(0,0,0,.25), 0 0 0 6px rgba(242,182,50,.6); } }
+  #carnet { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: center; background: rgba(30,15,5,.5); z-index: 6; }
+  #carnet.ouvert { display: flex; }
+  #carnet .feuille { width: min(100vw, 520px); max-height: 82vh; display: flex; flex-direction: column; background: #f8ecd2;
+    border: 3px solid var(--brun); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+    background-image: repeating-linear-gradient(transparent 0 27px, rgba(74,42,24,.12) 27px 28px); box-shadow: 0 -8px 30px rgba(0,0,0,.4); }
+  #carnet .entete { display: flex; align-items: center; gap: 10px; font-size: 19px; }
+  #carnet .solde { margin-left: auto; font-size: 15px; color: #6b4a2b; }
+  #carnet .fermer { font: inherit; font-size: 28px; line-height: 1; background: none; border: 0; color: var(--brun); cursor: pointer; padding: 0 4px; }
+  #carnet .onglets { display: flex; gap: 4px; overflow-x: auto; margin: 8px -4px; padding: 0 4px; }
+  #carnet .onglets button { font: inherit; font-size: 14px; white-space: nowrap; padding: 6px 10px; border: 1.5px solid var(--brun); border-radius: 999px; background: #fffaf0; color: var(--brun); }
+  #carnet .onglets button.actif { background: var(--brun); color: var(--creme); }
+  #carnet .liste { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+  #carnet .article { display: flex; align-items: center; gap: 10px; background: rgba(255,250,240,.9); border: 1.5px solid rgba(74,42,24,.35); border-radius: 12px; padding: 6px 8px; }
+  #carnet .article canvas { width: 58px; height: 58px; flex: none; }
+  #carnet .txt { flex: 1; font-size: 15px; line-height: 1.25; } #carnet .txt small { color: #6b4a2b; font-size: 12.5px; }
+  #carnet .article button { font: inherit; font-size: 13px; font-weight: bold; flex: none; max-width: 110px; padding: 7px 10px; border-radius: 999px;
+    border: 1.5px solid var(--brun); background: var(--vert); color: var(--creme); cursor: pointer; }
+  #carnet .article button:disabled { background: #d9ccb4; color: #7d6650; border-color: #b9a78a; }
+  #carnet .article button.off { background: #fffaf0; color: var(--brun); }
+  #pose { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 18px); display: none; gap: 8px; align-items: center;
+    background: rgba(251,241,222,.95); border: 2px solid var(--brun); border-radius: 999px; padding: 6px 8px 6px 14px; z-index: 4; font-size: 14px; white-space: nowrap; }
+  #pose.ouverte { display: flex; }
+  #pose button { font: inherit; font-weight: bold; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--brun); background: #fffaf0; color: var(--brun); }
+  #pose .ok { background: var(--vert); color: var(--creme); } #pose .ok:disabled { background: #d9ccb4; color: #7d6650; }
   #charge { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--creme);
     font-size: 20px; font-style: italic; z-index: 9; background: #2b1a10; }
 </style>
@@ -56,6 +87,12 @@
 </div>
 <div id="indice">Glisse le doigt pour déplacer Marco</div>
 <div id="carte"><div class="c"><div class="sur"></div><h2></h2><canvas width="220" height="260"></canvas><p></p><div class="boutons"></div></div></div>
+<button id="btn-carnet" aria-label="Carnet du patron"><span>Carnet</span></button>
+<div id="carnet"><div class="feuille">
+  <div class="entete"><b>Carnet du patron</b><span class="solde"></span><button class="fermer" aria-label="Fermer">×</button></div>
+  <div class="onglets"></div><div class="liste"></div>
+</div></div>
+<div id="pose"><span>Fais glisser pour placer</span><button class="annule">Annuler</button><button class="ok">Poser ici</button></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <script type="module" src="jeu.js"></script>
 </body>

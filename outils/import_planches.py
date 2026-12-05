@@ -27,6 +27,17 @@ def detoure(im, seuil=236):
     alpha[pres] = (255 * (255 - a.min(axis=2)[pres]) / 50).clip(0, 255).astype(np.uint8)
     return Image.fromarray(np.dstack([a.astype(np.uint8), alpha]), 'RGBA')
 
+_SESSION = None
+def detoure_ia(im):
+    """Détourage par IA (rembg, modèle isnet-general-use) : enlève aussi les ombres portées et les blancs entre les pieds."""
+    global _SESSION
+    from rembg import remove, new_session
+    if _SESSION is None: _SESSION = new_session('isnet-general-use')
+    out = np.array(remove(im.convert('RGB'), session=_SESSION))
+    a = out[..., 3].astype(int); a[a < 14] = 0
+    out[..., 3] = a.astype(np.uint8)
+    return Image.fromarray(out)
+
 def trous(im, seuil=232, mini=200):
     """Vide les zones blanches enfermées (dossiers de chaises…), laissées par le détourage par les bords."""
     a = np.array(im); rgb = a[..., :3].astype(int)
@@ -118,9 +129,8 @@ LARG = {'four': 185, 'four-allume': 185, 'plan': 184, 'pizza-crue': 46, 'pizza':
         'table': 215, 'billets': 70, 'pieces': 46, 'case': 190, 'ardoise': 120}
 for r in range(3):
     for c in range(4):
-        n = NOMS[r][c]; cell = detoure(obj.crop((c * W // 4, r * H // 3, (c + 1) * W // 4, (r + 1) * H // 3)))
+        n = NOMS[r][c]; cell = detoure_ia(obj.crop((c * W // 4, r * H // 3, (c + 1) * W // 4, (r + 1) * H // 3)))
         cell = cell.crop(cell.getbbox())
-        if n == 'table': cell = trous(cell, mini=50)
         cell.save(os.path.join(A, n + '.webp'), quality=88, method=6)
         meta['objets'][n] = {'w': cell.width, 'h': cell.height, 'l': LARG[n]}
 Image.open(P('06-pizzeria-9x16.png')).convert('RGB').save(os.path.join(A, 'fond.webp'), quality=86, method=6)
@@ -145,9 +155,8 @@ def objets(fichier, cols, rows, noms, largeurs, troue=()):
         for c in range(cols):
             n = noms[r][c]
             if not n: continue
-            x = detoure(im.crop((c * W // cols, r * H // rows, (c + 1) * W // cols, (r + 1) * H // rows)))
+            x = detoure_ia(im.crop((c * W // cols, r * H // rows, (c + 1) * W // cols, (r + 1) * H // rows)))
             x = x.crop(x.getbbox())
-            if n in troue: x = trous(x, mini=50)
             cel[n] = x
     for n, x in cel.items():
         l = largeurs[n]
