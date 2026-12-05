@@ -77,6 +77,11 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.
 - Caisse : on encaisse n'importe où dans `ZONE_CAISSE` derrière le comptoir (tapis pointillé), plus besoin de viser l'empreinte.
 
+## Murs qu'on traverse (5 déc. 2026)
+- `MURS_AVANT` : la façade (y 1526-1842) et le mur de la cuisine (y 464-615) sont repris du décor et redessinés devant les personnages qui sont derrière, l'ouverture découpée : on passe sous le linteau. La porte ouverte est dessinée sans son linteau (celui de la façade sert). Tout nouveau décor : mesurer le mur, sa ligne de pied (`sol`) et l'ouverture (`trou`).
+- Ce qui est accroché au mur de la cuisine et les pizzas du passe-plat sont dessinés après ce mur.
+- Pizzas posées (passe-plat, tables) dessinées aplaties en perspective avec leur ombre ; crue = pâte garnie de la planche 26, froide et brûlée aussi.
+
 ## Reste à faire
 - Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche.
 - Musiques Gemini (les fichiers reçus étaient des pages de connexion Google).

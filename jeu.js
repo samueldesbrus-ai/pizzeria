@@ -70,7 +70,22 @@ const POSTES = {
 };
 const ZONE_CAISSE = { x0: 195, x1: 405, y0: 678, y1: 745 };   // n'importe où derrière le comptoir, on encaisse
 const dansZoneCaisse = a => a.x > ZONE_CAISSE.x0 && a.x < ZONE_CAISSE.x1 && a.y > ZONE_CAISSE.y0 && a.y < ZONE_CAISSE.y1;
-const COMPTOIR_PASSE = { x: 353, y: 482 };   // le plateau en bois du passe-plat
+const COMPTOIR_PASSE = { x: 353, y: 482 };
+// murs qu'on traverse : on redessine le mur (pris dans le décor) devant les personnages qui sont derrière, en laissant l'ouverture
+// vide ; on passe ainsi sous le linteau. sol = ligne du pied du mur (clé de tri).
+const MURS_AVANT = [
+  { nom: 'cuisine', x0: 100, x1: 545, y0: 464, y1: 615, sol: 615, trou: { x0: 309, x1: 399, y0: 503, y1: 615 } },
+  { nom: 'facade', x0: 0, x1: 1080, y0: 1526, y1: 1842, sol: 1842, trou: { x0: 401, x1: 527, y0: 1591, y1: 1842 } },
+];
+const MUR_CACHE = {};
+function murAvant(m, fond, cle) {
+  const k = m.nom + cle; if (MUR_CACHE[k]) return MUR_CACHE[k];
+  const c = document.createElement('canvas'); c.width = m.x1 - m.x0; c.height = m.y1 - m.y0; const g = c.getContext('2d');
+  const sx = fond.width / W, sy = fond.height / H;
+  g.drawImage(fond, m.x0 * sx, m.y0 * sy, c.width * sx, c.height * sy, 0, 0, c.width, c.height);
+  g.clearRect(m.trou.x0 - m.x0, m.trou.y0 - m.y0, m.trou.x1 - m.trou.x0, m.trou.y1 - m.trou.y0);
+  return (MUR_CACHE[k] = c);
+}   // le plateau en bois du passe-plat
 const CROCHETS = [{ x: 215, y: 600 }, { x: 470, y: 598 }, { x: 760, y: 395, ext: 1 }, { x: 900, y: 395, ext: 1 }];
 
 /* ---------------- le carnet du patron ---------------- */
@@ -942,7 +957,7 @@ function anneau(x, y, frac, coul) {
 function texte(t, x, y, taille = 26, couleur = '#4a2a18', contour = '#fbf1de') { cx.font = `bold ${taille}px Georgia, serif`; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.lineWidth = 6; cx.strokeStyle = contour; cx.strokeText(t, x, y); cx.fillStyle = couleur; cx.fillText(t, x, y); }
 // pizzas dessinées (en attendant des icônes) : chaque recette se reconnaît d'un coup d'œil
 function pizzaIcone(g, x, y, r, k, cru) {
-  const im = !cru && IMG['p-' + k];
+  const im = cru ? (k !== 'calzone' && IMG['pate-crue']) : IMG['p-' + k];
   if (im) { const s = 2.1 * r / Math.max(im.width, im.height); g.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); return; }
   g.save(); g.translate(x, y);
   if (k === 'mamma') {   // en cœur
@@ -971,6 +986,14 @@ function pizzaIcone(g, x, y, r, k, cru) {
   if (cru) { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 14; i++) { const a = i * 2.1, d = r * (.74 + (i % 3) * .08); g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r * .035, 0, Math.PI * 2); g.fill(); } }
   g.restore();
 }
+function pizzaPosee(x, y, r, k, froide) {
+  cx.fillStyle = 'rgba(40,20,10,.28)'; cx.beginPath(); cx.ellipse(x + 2, y + r * .5, r * 1.05, r * .5, 0, 0, Math.PI * 2); cx.fill();
+  cx.save(); cx.translate(x, y); cx.scale(1, .62);
+  const im = froide && IMG.froide;
+  if (im) { const s = 2.1 * r / Math.max(im.width, im.height); cx.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); }
+  else pizzaIcone(cx, 0, 0, r, k);
+  cx.restore();
+}
 function bulle(x, y, frac, k, texteBulle) {
   cx.fillStyle = '#fffaf0'; cx.strokeStyle = '#4a2a18'; cx.lineWidth = 3;
   cx.beginPath(); cx.arc(x, y, 28, 0, Math.PI * 2); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(x - 6, y + 25); cx.lineTo(x, y + 38); cx.lineTo(x + 6, y + 25); cx.fill();
@@ -987,7 +1010,7 @@ function dessineActeur(a, temps) {
   const auPlan = a.travail === 'petrit' && (a.nom === 'marco' || metier(a) === 'commis') && IMG[a.nom + '-travail'];
   ombre(a.x, a.y - (auPlan ? PETRIR_DY : 0), 30);
   const tr = a.travail, f4 = Math.floor(temps / 160) % 4, tv = IMG[a.nom + '-travail'];
-  if (tr === 'petrit' && auPlan) { const y = a.y - PETRIR_DY; perso(a.nom + '-travail', a.x, y, 0, f4); anneau(a.x + 62, y - 130, PLAN.prog, '#f2b632'); if (PLAN.recette) pizzaIcone(cx, a.x + 62, y - 130, 12, PLAN.recette, 1); }
+  if (tr === 'petrit' && auPlan) { const y = a.y - PETRIR_DY; perso(a.nom + '-travail', a.x, y, 0, f4); anneau(a.x + 62, y - 130, PLAN.prog, '#f2b632'); if (PLAN.recette) pizzaIcone(cx, a.x + 62, y - 130, 12, PLAN.recette); }
   else if (tr === 'enfourne' && tv && ['marco', 'enzo', 'rosa'].includes(a.nom)) perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 1 : 0, Math.min(3, Math.floor(a.tTravail / R.enfourner * 4)));
   else if (tr === 'encaisse' && tv && (a.nom === 'marco' || metier(a) === 'caissier')) { perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 2 : 0, f4); if (FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / role(a).encaisser, '#3f6b35'); }
   else {
@@ -1008,7 +1031,6 @@ function dessine(temps) {
   if (lw > W) cam.x = (W - lw) / 2; if (lh > H) cam.y = (H - lh) / 2;
   cx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
   const fond = a_('cloison') && IMG['fond-n1b'] ? IMG['fond-n1b'] : IMG['fond-n1']; if (fond) cx.drawImage(fond, 0, 0, W, H);
-  for (const [id, i] of Object.entries(S.murs)) { const c = CROCHETS[i], it = CATALOGUE.find(x => x.id === id); if (c && it && META.objets[it.img]) obj(it.img, c.x, c.y); }
   for (const [nom, sps] of Object.entries(POSTES)) for (const sp of sps) if (nom !== 'caisse' && (!occupe(sp, null) || dist(heros, sp) < 3)) marquePoste(sp, heros.poste === nom && dist(heros, sp) < 3, temps);
   if (!equipe.some(e => e.poste === 'caisse') || heros.poste === 'caisse') {   // la zone de caisse : un tapis pointillé derrière le comptoir
     const z = ZONE_CAISSE, on = heros.poste === 'caisse';
@@ -1021,6 +1043,15 @@ function dessine(temps) {
     texte(NOM_ITEM[ch.type] || ch.type, ch.x, ch.y - 22, 24); texte(`${Math.ceil(ch.cout - ch.paye)} F`, ch.x, ch.y + 8, 28, ch.paye > 0 ? '#3f6b35' : '#b8362a');
   }
   const L = [];
+  const cleFond = fond === IMG['fond-n1b'] ? 'b' : 'a';
+  if (fond) for (const m of MURS_AVANT) L.push({ y: m.sol, f: () => {
+    if (m.nom === 'facade' && porteOuverte > .05 && a_('cloison')) { cx.globalAlpha = porteOuverte * .85; cx.fillStyle = '#2a1d14'; cx.fillRect(m.trou.x0, m.trou.y0, m.trou.x1 - m.trou.x0, 1815 - m.trou.y0); cx.globalAlpha = 1; }
+    cx.drawImage(murAvant(m, fond, cleFond), m.x0, m.y0);
+    if (m.nom === 'cuisine') {   // ce qui est accroché au mur de la cuisine, puis les pizzas posées sur le passe-plat
+      for (const [id, i] of Object.entries(S.murs)) { const c = CROCHETS[i], it = CATALOGUE.find(x => x.id === id); if (c && it && META.objets[it.img]) obj(it.img, c.x, c.y); }
+      FOUR.passe.forEach((pz, i) => { const n = FOUR.passe.length; pizzaPosee(COMPTOIR_PASSE.x + (i - (n - 1) / 2) * (n > 3 ? 30 : 36), COMPTOIR_PASSE.y - 2, 17, pz.r, pz.t > 30); });
+    }
+  } });
   L.push({ y: FOUR.y, f: () => {
     const fumee = FOUR.dedans.some(q => q.t > RECETTES[q.r].four + R.brule * .55);
     obj(fumee ? 'n1-four-fumee' : FOUR.dedans.length ? 'n1-four-allume' : 'n1-four', FOUR.x, FOUR.y);
@@ -1033,16 +1064,9 @@ function dessine(temps) {
     });
     const pret = FOUR.dedans.find(q => q.t >= RECETTES[q.r].four); if (pret) bulle(FOUR.x, FOUR.y - 205, undefined, pret.r);
   } });
-  L.push({ y: COMPTOIR_PASSE.y + 8, f: () => FOUR.passe.forEach((p, i) => {
-    const n = FOUR.passe.length, x = COMPTOIR_PASSE.x + (i - (n - 1) / 2) * (n > 3 ? 36 : 44), y = COMPTOIR_PASSE.y;
-    cx.globalAlpha = p.t > 30 ? .65 : 1;
-    if (IMG.assiette) obj('assiette', x, y + 20, 52); pizzaIcone(cx, x, y, 15, p.r);
-    if (p.t > 30) texte('~', x + 12, y - 16, 18, '#8aa0b8');
-    cx.globalAlpha = 1;
-  }) });
   L.push({ y: PLAN.y, f: () => {
     obj(PLAN.stock.length ? 'n1-plan-garnie' : PLAN.prog > 0 ? 'n1-plan-pate' : 'n1-plan', PLAN.x, PLAN.y);
-    PLAN.stock.forEach((r, i) => pizzaIcone(cx, PLAN.x - 40 + i * 32, PLAN.y - 125, 14, r, 1));
+    PLAN.stock.forEach((r, i) => { cx.save(); cx.translate(PLAN.x - 40 + i * 34, PLAN.y - 122); cx.scale(1, .62); pizzaIcone(cx, 0, 0, 16, r, 1); cx.restore(); });
   } });
   L.push({ y: CAISSE.y, f: () => obj('n1-caisse', CAISSE.x, CAISSE.y) });
   L.push({ y: 430, f: () => obj('sac-farine', 515, 432) });
@@ -1050,8 +1074,11 @@ function dessine(temps) {
     if (m.type === 'table') { L.push({ y: m.y - 60, f: () => obj('n1-table', m.x, m.y) }); continue; }
     L.push({ y: m.y, f: () => { obj(m.type, m.x, m.y); if (m.type === 'ardoise') { texte('PIZZE', m.x, m.y - 72, 15, '#fbf1de', '#2f3a33'); texte('dès 8 F', m.x, m.y - 54, 13, '#fbf1de', '#2f3a33'); } } });
   }
-  for (const t of TABLES) for (const pl of t.places) if (pl.client && pl.client.etat === 'mange') L.push({ y: t.y - 59, f: () => pizzaIcone(cx, t.x + (pl.cote ? 68 : -68), t.y - 132, 16, pl.client.commande) });
-  if (porteOuverte > .05 && !a_('cloison')) L.push({ y: 1560, f: () => obj(porteOuverte > .6 ? 'porte-ouverte' : 'porte-entrouverte', PORTE.x, PORTE.y, 150) });
+  for (const t of TABLES) for (const pl of t.places) if (pl.client && pl.client.etat === 'mange') L.push({ y: t.y - 59, f: () => pizzaPosee(t.x + (pl.cote ? 66 : -66), t.y - 128, 18, pl.client.commande) });
+  if (porteOuverte > .05 && !a_('cloison')) L.push({ y: 1560, f: () => {   // sans son linteau : celui de la façade, plus haut, sert de linteau
+    const ouv = porteOuverte > .6; cx.save(); cx.beginPath(); cx.rect(0, ouv ? 1641 : 1600, W, 400); cx.clip();
+    obj(ouv ? 'porte-ouverte' : 'porte-entrouverte', PORTE.x, PORTE.y, 150); cx.restore();
+  } });
   for (const c of clients) {
     const assis = c.etat === 'attend' || c.etat === 'mange';
     if (assis) L.push({ y: c.place.table.y - 50, f: () => { assisDos(c, temps); if (c.critique && c.etat === 'attend' && Math.sin(temps / 700) > .7) texte('✎', c.place.x + 34, c.place.table.y - 150, 26, '#4a2a18'); if (c.etat === 'attend') bulle(c.place.x, c.place.table.y - 200, 1 - c.attente / R.patienceTable, c.commande); } });
@@ -1083,7 +1110,7 @@ function dessine(temps) {
     if (e.type === 'note') { cx.globalAlpha = Math.max(0, a); texte(e.triste ? '♭' : '♪', e.x + Math.sin(e.t * 6) * 10, e.y - e.t * 70, 30, e.triste ? '#5a6a8a' : '#b8362a'); cx.globalAlpha = 1; }
     if (e.type === 'fumee') {
       for (let i = 0; i < 6; i++) { const u = e.t / 2.5, r = 20 + u * 60 + i * 6; cx.fillStyle = `rgba(50,45,40,${.45 * (1 - u)})`; cx.beginPath(); cx.arc(e.x + Math.sin(i * 2 + e.t * 2) * 30, e.y - u * 120 - i * 14, r, 0, Math.PI * 2); cx.fill(); }
-      if (e.t < 1.5) { cx.globalAlpha = 1 - e.t / 1.5; obj('pizza-brulee', e.x + 80, e.y + 120, 50); texte('Brûlée !', e.x, e.y - 40, 30, '#b8362a'); cx.globalAlpha = 1; }
+      if (e.t < 1.5) { cx.globalAlpha = 1 - e.t / 1.5; obj(IMG.brulee ? 'brulee' : 'pizza-brulee', e.x + 80, e.y + 120, 50); texte('Brûlée !', e.x, e.y - 40, 30, '#b8362a'); cx.globalAlpha = 1; }
     }
   }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1126,7 +1153,7 @@ function boucle(t) {
   }
   Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
     'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'n3-four', 'fond-n1b',
-    'assiette', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
+    'assiette', 'pate-crue', 'froide', 'brulee', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
     ...Object.keys(RECETTES).map(k => 'p-' + k).filter(n => META.objets[n])].map(charge));
   setInterval(() => { if (S.vus.encaisse && btnCarnet.classList.contains('cache')) { btnCarnet.classList.remove('cache'); btnCarnet.classList.add('appel'); } }, 500);
 })();
