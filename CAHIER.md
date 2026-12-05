@@ -49,12 +49,29 @@ Cahier de conception complet (recherche, leçons des jeux précédents) : https:
 - Les objets standing 3-4 et le reste de la déco sont importés mais pas encore utilisés (trattoria, ristorante, grand restaurant).
 - Sauvegarde : clé `pizzeria.v2`.
 
+## v3 (5 déc. 2026, en ligne)
+- Postes précis (empreintes dorées, Marco s'y cale quand on lâche le doigt) ; on sert depuis n'importe quel côté de la table ; quand on enfourne dans un four plein, la pizza prête glisse sur la passe.
+- Carnet du patron (bas à droite) avec pose libre ; carte des pizzas (6 recettes, goûts par client) ; trottoir et ardoise ; objets détourés par IA (rembg isnet).
+- Pizzas oubliées sur la passe jetées au bout de 45 s ; sauvegarde `pizzeria.v3`.
+- Clients assis **de dos** sur les tabourets : haut (68 %) de la pose de marche « haut », taille fondue, petit hochement en mangeant (en attendant les planches 10, 11, 18).
+
+## Événements aléatoires (5 déc. 2026)
+Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamais deux fois le même de suite. Bandeau rouge sous l'objectif pour les annonces, carte à choix quand il faut décider.
+- **Critique incognito** : l'un des clients suivants (petit ✎ au-dessus de la table, discret). Servi en moins de 25 s → ★ +0,2 pour de bon ; lent → « Correct, sans plus » ; parti fâché → ★ −0,3 pendant 3 min.
+- **Car de touristes** : 40 s d'arrivées rapprochées, tous en margherita, +4 F de pourboire, flashs d'appareil photo.
+- **Chat de gouttière** (dessiné en attendant sa planche 20) : il file vers la passe et vole une pizza s'il y en a une ; Marco le chasse en s'approchant.
+- **Accordéoniste** (monsieur + accordéon dessiné, tarentelle synthétisée) : une part (5 F) → il joue 90 s dans la salle, patience ×1,5 et +1 F de pourboire ; refus → il boude 20 s et joue faux (patience ×0,9).
+- **Averse** : 70 s, pluie à l'écran et bruit de pluie, ×1,7 arrivées, l'ardoise ne sert plus.
+- **Client sans le sou** : à la caisse, « la plonge » (il pétrit 30 s) ou « laisse filer » (★ +0,05).
+- **Lettre de Naples** : 4 recettes secrètes (Montanara, Nerano, Scarpariello, La Mamma Mia en cœur), cachées du carnet jusqu'à la lettre ; les 4 réunies → ★ +0,25.
+- Test : `?evt=chat` (ou critique, touristes, accordeon, pluie, sanssou, lettre) lance l'événement 3 s après le départ ; `python3 outils/test_evt.py <evt> [s] [vitesse] [ms] [nopil]`.
+
 ## Reste à faire
-- Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche (critique de passage).
+- Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche.
 - Musiques Gemini (les fichiers reçus étaient des pages de connexion Google).
 
 ## Paramètres d'adresse
-- `?neuf` efface la sauvegarde · `?atelier` +500 F · `?pilote` joueur automatique · `?vitesse=4` accéléré.
+- `?neuf` efface la sauvegarde · `?atelier` +500 F · `?pilote` joueur automatique · `?vitesse=4` accéléré · `?evt=<nom>` lance un événement.
 
 ## Protocole de vérification avant chaque publication
 1. `python3 -m http.server 8765` à la racine, puis `python3 outils/test_pilote.py 80 4` : zéro erreur de page, toutes les cases débloquées, héros jamais immobile, ~60 images/s.

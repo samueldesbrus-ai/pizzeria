@@ -21,6 +21,10 @@ const RECETTES = {
   napoletana: { nom: 'Napoletana', prix: 12, pate: 3.2, four: 6, cout: 40, desc: 'Anchois et olives noires. Le goût du pays.' },
   diavola: { nom: 'Diavola', prix: 13, pate: 3, four: 6, cout: 60, desc: 'Salami piquant. Les jeunes en raffolent.' },
   quattro: { nom: 'Quattro formaggi', prix: 15, pate: 3.5, four: 7, cout: 90, desc: 'Quatre fromages. Attire la clientèle chic.', rep: 1.5 },
+  montanara: { nom: 'Montanara', prix: 14, pate: 3, four: 4, cout: 0, secret: 1, desc: 'Frite, puis dorée au four. La recette de nonna.' },
+  nerano: { nom: 'Nerano', prix: 15, pate: 3.2, four: 6, cout: 0, secret: 1, desc: 'Courgettes frites et provolone. Le secret de l’oncle Gennaro.' },
+  scarpariello: { nom: 'Scarpariello', prix: 13, pate: 2.8, four: 5, cout: 0, secret: 1, desc: 'Tomates cerises et pecorino : la pizza des cordonniers.' },
+  mamma: { nom: 'La Mamma Mia', prix: 18, pate: 4, four: 7, cout: 0, secret: 1, desc: 'En forme de cœur. La recette de la Mamma, faite avec amour.' },
   calzone: { nom: 'Calzone', prix: 16, pate: 4.2, four: 9, cout: 120, desc: 'Pliée en chausson. Longue à cuire, chère, copieuse.', travaux: 1 },
 };
 const GOUTS = {   // recettes préférées de chaque client
@@ -83,7 +87,7 @@ addEventListener('pagehide', sauve);
 function reputation() {
   let r = 1 + (a_('cloison') ? .25 : 0);
   for (const it of CATALOGUE) if (it.rep) r += it.rep * (it.place === 'mur' ? (a_(it.id) ? 1 : 0) : S.meubles.filter(m => m.type === it.id).length);
-  return r;
+  return Math.max(.5, r + (S.bonusRep || 0) + repTemp.v);
 }
 const capFour = () => a_('four2') ? 2 : 1;
 const carteActive = () => Object.keys(RECETTES).filter(k => S.recettes[k] && S.carte[k]);
@@ -215,6 +219,7 @@ const ROLES = {
   toni: { petrit: 1, v: 260, petrir: 1.4 },
   albert: { encaisse: 1, v: 230, encaisser: .9 },
 };
+const role = a => a.role || ROLES[a.nom];
 const acteur = (nom, x, y) => ({ nom, x, y, dir: 0, pas: 0, tient: null, bouge: false, chemin: null, travail: null, tTravail: 0, poste: null, pause: 0, t: 0 });
 const heros = acteur('marco', 300, 760);
 let equipe = [], clients = [], effets = [], TABLES = [];
@@ -247,14 +252,14 @@ function nouveauClient() {
   const carte = carteActive(); if (!places.length || !carte.length) return;
   const dispo = PERSOS_CLIENTS.filter(n => IMG[n]); if (!dispo.length) return;
   const nom = dispo[Math.floor(Math.random() * dispo.length)];
-  const poids = carte.map(k => (GOUTS[nom].includes(k) ? 3 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
+  const poids = carte.map(k => (GOUTS[nom].includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
   let r = Math.random() * poids.reduce((a, b) => a + b, 0), commande = carte[0];
   for (let i = 0; i < carte.length; i++) { r -= poids[i]; if (r <= 0) { commande = carte[i]; break; } }
   const pl = places[Math.floor(Math.random() * places.length)];
   const gauche = Math.random() < .5, x0 = gauche ? -40 : W + 40;
   const c = { nom, x: x0, y: 1872, dir: gauche ? 2 : 6, pas: 0, place: pl, etat: 'entre', t: 0, attente: 0, commande };
   pl.client = c; c.chemin = [{ x: PORTE.x, y: 1872 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: pl.x, y: pl.y + 40 }), { x: pl.x, y: pl.y }];
-  clients.push(c);
+  marqueClient(c); clients.push(c);
 }
 function versCaisse(c) {
   const pl = c.place; c.etat = 'vers_caisse'; c.t = 0; FILE.push(c);
@@ -280,7 +285,7 @@ let quiPetrit = 0;
 const occupe = (sp, a) => [heros, ...equipe].some(b => b !== a && dist(b, sp) < 24);
 function posteLibre(nom, a) { return POSTES[nom].find(sp => !occupe(sp, a)) || POSTES[nom][0]; }
 function travaille(a, dt) {
-  const r = ROLES[a.nom];
+  const r = role(a);
   if (a.travail === 'enfourne') { a.tTravail += dt; if (a.tTravail > R.enfourner) a.travail = null; return; }
   a.travail = null;
   const p = a.poste;
@@ -322,7 +327,7 @@ function travaille(a, dt) {
   if (CAISSE.par === a) CAISSE.par = null;
 }
 function servir(a) {   // on sert depuis n'importe quel côté de la table
-  if (!a.tient || a.tient.k !== 'pizza' || !ROLES[a.nom].sert) return;
+  if (!a.tient || a.tient.k !== 'pizza' || !role(a).sert) return;
   for (const c of clients) {
     if (c.etat !== 'attend' || c.commande !== a.tient.r || (c.reserve && c.reserve !== a)) continue;
     if (dist(a, { x: c.place.table.x, y: c.place.table.y - 50 }) < 165) { a.tient = null; sert(c); return; }
@@ -331,8 +336,10 @@ function servir(a) {   // on sert depuis n'importe quel côté de la table
 const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); } };
 function sert(c) { c.etat = 'mange'; c.t = 0; if (c.reserve) c.reserve.client = null; c.reserve = null; marque('servi'); effets.push({ type: 'eclat', x: c.x, y: c.y - 60, t: 0, petit: 1 }); }
 function paye(c) {
+  if (c.sansSou) return payeSansSou(c);
   const rec = RECETTES[c.commande], gout = GOUTS[c.nom].includes(c.commande) ? 2 : 0;
-  const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation());
+  const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.touriste ? 4 : 0));
+  bilanClient(c, false);
   S.argent += n; son('caisse', .45);
   effets.push({ type: 'texte', txt: `+${n} F`, x: CAISSE.x, y: CAISSE.y - 140, t: 0 });
   argentEl.classList.add('bump'); setTimeout(() => argentEl.classList.remove('bump'), 140);
@@ -419,6 +426,7 @@ function rendCarnet() {
   carnetEl.querySelector('.solde').textContent = `${Math.floor(S.argent)} F · ★ ${reputation().toFixed(2).replace('.', ',')}`;
   if (ongletCarnet === 'carte') {
     for (const [k, rec] of Object.entries(RECETTES)) {
+      if (rec.secret && !S.recettes[k]) continue;
       const d = document.createElement('div'); d.className = 'article';
       const ic = document.createElement('canvas'); ic.width = 90; ic.height = 90; pizzaIcone(ic.getContext('2d'), 45, 45, 38, k); d.appendChild(ic);
       const t = document.createElement('div'); t.className = 'txt';
@@ -434,6 +442,7 @@ function rendCarnet() {
       }
       d.appendChild(b); liste.appendChild(d);
     }
+    const n = secretsTrouves(); if (n < SECRETS.length) { const d = document.createElement('div'); d.className = 'article secret'; d.innerHTML = `<div class="txt"><b>Recettes secrètes de la Mamma · ${n}/${SECRETS.length}</b><br><small>Elles arrivent par lettre de Naples, quand la Mamma y pense.</small></div>`; liste.appendChild(d); }
     return;
   }
   for (const it of CATALOGUE.filter(i => i.cat === ongletCarnet)) {
@@ -509,16 +518,16 @@ function objectif() {
 }
 
 /* ---------------- employés ---------------- */
-function va(a, but, dt) { const k = Math.round(but.x) + ',' + Math.round(but.y); if (a.cibleK !== k) { a.cibleK = k; a.chemin = trajet(a, but); } return suit(a, ROLES[a.nom].v, dt); }
+function va(a, but, dt) { const k = Math.round(but.x) + ',' + Math.round(but.y); if (a.cibleK !== k) { a.cibleK = k; a.chemin = trajet(a, but); } return suit(a, role(a).v, dt); }
 function ia(a, dt) {
-  const r = ROLES[a.nom]; a.t += dt;
+  const r = role(a); a.t += dt;
   if (a.pause > 0) { a.pause -= dt; a.bouge = false; a.distrait = true; return; } a.distrait = false;
   if (a.travail === 'enfourne') { a.bouge = false; return; }
   let but = null, poste = null;
   if (a.nom === 'enzo' || a.nom === 'rosa') {
     const pret = FOUR.dedans.some(q => q.t >= RECETTES[q.r].four);
     poste = !a.tient && !pret && FOUR.dedans.length < capFour() && PLAN.stock.length ? 'plan' : 'four';
-  } else if (a.nom === 'toni') poste = 'plan';
+  } else if (a.nom === 'toni' || (a.role && a.role.aide)) poste = 'plan';
   else if (a.nom === 'albert') poste = 'caisse';
   else if (a.nom === 'giulia') {
     const albert = equipe.some(e => e.nom === 'albert');
@@ -603,20 +612,22 @@ function maj(dt) {
   if (prochaineArrivee <= 0) {
     nouveauClient();
     const ard = S.meubles.filter(m => m.type === 'ardoise').length;
-    prochaineArrivee = R.arrivee / (reputation() * (1 + .1 * (carteActive().length - 1)) * (1 + .2 * ard)) * (.75 + Math.random() * .5);
+    prochaineArrivee = R.arrivee / (reputation() * MOD.arrivee * (1 + .1 * (carteActive().length - 1)) * (1 + .2 * ard * MOD.ardoise)) * (.75 + Math.random() * .5);
   }
   for (const c of clients) {
     c.t += dt;
     if (c.etat === 'entre') { if (suit(c, R.vClient, dt)) { c.etat = 'attend'; c.t = 0; } }
-    else if (c.etat === 'attend') { c.attente += dt; if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); } }
+    else if (c.etat === 'attend') { c.attente += dt / MOD.patience; if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
     else if (c.etat === 'mange') { if (c.t > R.repas) versCaisse(c); }
     else if (c.etat === 'vers_caisse') { if (suit(c, R.vClient, dt)) { c.etat = 'file'; c.tf = c.tf || 0; c.dir = 4; } }
-    else if (c.etat === 'file') { c.tf += dt; if (c.tf > R.patienceFile * (FILE[0] === c ? 1.6 : 1)) { c.etat = 'fache'; sortie(c); carte('fache'); } }
+    else if (c.etat === 'file') { c.tf += dt; if (c.tf > R.patienceFile * (FILE[0] === c ? 1.6 : 1)) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
     else if (c.etat === 'sort' || c.etat === 'fache') { if (suit(c, R.vClient * 1.1, dt)) c.fini = true; }
   }
   clients = clients.filter(c => !c.fini);
+  majEvt(dt);
+  for (const a of equipe) if (a.fin !== undefined && (a.fin -= dt) <= 0) { equipe = equipe.filter(b => b !== a); const c = { nom: a.nom, x: a.x, y: a.y, dir: 4, pas: 0, etat: 'sort', t: 0, attente: 0 }; sortie(c); clients.push(c); }
   // la porte s'ouvre quand quelqu'un passe
-  const pres = [...clients, heros, ...equipe].some(c => Math.abs(c.x - PORTE.x) < 80 && c.y > 1480 && c.y < 1860);
+  const pres = [...clients, heros, ...equipe, ...(chat ? [chat] : []), ...(musicien ? [musicien] : [])].some(c => Math.abs(c.x - PORTE.x) < 80 && c.y > 1480 && c.y < 1860);
   if (pres && porteOuverte === 0) { son('porte', .22); setTimeout(() => son('clochette', .28), 150); }
   porteOuverte = Math.max(0, Math.min(1, porteOuverte + (pres ? dt * 5 : -dt * 3)));
   // chantiers : on paie en restant immobile dessus
@@ -631,6 +642,213 @@ function maj(dt) {
   for (const e of effets) e.t += dt; effets = effets.filter(e => e.t < (e.type === 'fumee' ? 2.5 : 1.2));
   if (S.argent !== somme) { somme = S.argent; sommeEl.textContent = `${Math.floor(S.argent)} F`; }
   objectif();
+}
+
+
+/* ---------------- événements aléatoires : pour que la journée ne se ressemble jamais ---------------- */
+// MOD : effets en cours (arrivées, patience, pourboire, ardoise), recalculés par l'événement actif
+const MOD = { arrivee: 1, patience: 1, pourboire: 0, ardoise: 1 };
+let forceEvt = null, EVT = null, prochainEvt = 100, dernierEvt = '', repTemp = { v: 0, t: 0 }, chat = null, musicien = null;
+const SECRETS = ['montanara', 'nerano', 'scarpariello', 'mamma'];
+const secretsTrouves = () => SECRETS.filter(k => S.recettes[k]).length;
+const bandeauEl = document.getElementById('bandeau'); let tBandeau = null;
+function annonce(txt) {
+  bandeauEl.textContent = txt; bandeauEl.classList.add('vu'); son('carte', .35);
+  clearTimeout(tBandeau); tBandeau = setTimeout(() => bandeauEl.classList.remove('vu'), 4800);
+}
+const EVENEMENTS = {
+  critique: { poids: 1, ok: () => TABLES.length >= 1,
+    debut(e) { e.dur = 240; annonce('Rumeur : un critique gastronomique mange incognito dans le quartier…'); } },
+  touristes: { poids: 1, ok: () => true,
+    debut(e) { e.dur = 40; e.vagues = 0; prochaineArrivee = .5; annonce('Un car de touristes s’arrête devant ta pizzeria !'); } },
+  chat: { poids: 1.2, ok: () => true,
+    debut(e) { e.dur = 60; chat = { x: W + 40, y: 1885, etat: 'entre', t: 0, pas: 0, vole: null }; chat.chemin = [{ x: PORTE.x, y: 1885 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 353, y: 662 })]; annonce('Un chat de gouttière s’est faufilé… surveille la passe !'); },
+    fin() { chat = null; } },
+  accordeon: { poids: 1, ok: () => true,
+    debut(e) { e.dur = 999; musicien = { x: -40, y: 1880, etat: 'arrive', t: 0, pas: 0, dir: 2 }; } ,
+    fin() { musicien = null; arreteMusique(); } },
+  pluie: { poids: 1, ok: () => true,
+    debut(e) { e.dur = 70; MOD.arrivee = 1.7; MOD.ardoise = 0; pluieSon(true); annonce('Averse sur Paris ! Les passants viennent s’abriter chez toi.'); },
+    fin() { MOD.arrivee = 1; MOD.ardoise = 1; pluieSon(false); } },
+  sanssou: { poids: 1, ok: () => clients.some(c => c.etat === 'attend' || c.etat === 'mange'),
+    debut(e) { e.dur = 120; const c = clients.find(c => c.etat === 'mange') || clients.find(c => c.etat === 'attend'); c.sansSou = true; e.client = c; } },
+  lettre: { poids: .8, ok: () => secretsTrouves() < SECRETS.length,
+    debut(e) { e.dur = 1; lettreDeNaples(); } },
+};
+function lanceEvt(id) {
+  if (EVT) finEvt();
+  EVT = { id, t: 0, dur: 60 }; dernierEvt = id; EVENEMENTS[id].debut(EVT);
+}
+function finEvt() { const f = EVENEMENTS[EVT.id].fin; if (f) f(EVT); EVT = null; prochainEvt = 100 + Math.random() * 110; }
+function majEvt(dt) {
+  if (repTemp.t > 0) { repTemp.t -= dt; if (repTemp.t <= 0) repTemp.v = 0; }
+  if (!S.vus.encaisse) return;
+  if (!EVT) {
+    prochainEvt -= dt; if (prochainEvt > 0) return;
+    if (forceEvt) { if (EVENEMENTS[forceEvt].ok()) { const f = forceEvt; forceEvt = null; return lanceEvt(f); } prochainEvt = 2; return; }
+    const ids = Object.keys(EVENEMENTS).filter(k => k !== dernierEvt && EVENEMENTS[k].ok());
+    let r = Math.random() * ids.reduce((s, k) => s + EVENEMENTS[k].poids, 0);
+    for (const k of ids) { r -= EVENEMENTS[k].poids; if (r <= 0) { lanceEvt(k); break; } }
+    return;
+  }
+  const e = EVT; e.t += dt;
+  if (e.id === 'touristes') {
+    if (prochaineArrivee > 2.5) prochaineArrivee = 1.2 + Math.random() * 1.5;
+    for (const c of clients) if (c.touriste && c.etat !== 'sort' && Math.random() < dt * .25) effets.push({ type: 'flash', x: c.x || 0, y: (c.place ? c.place.table.y - 150 : c.y - 120), t: 0 });
+  }
+  if (e.id === 'chat' && chat) majChat(dt);
+  if (e.id === 'accordeon' && musicien) majMusicien(dt);
+  if (e.id === 'critique' && e.client && e.client.fini) { e.dur = 0; }
+  if (e.id === 'accordeon' && !musicien && e.t > 1) e.dur = 0;
+  if (e.t >= e.dur && !(e.id === 'chat' && chat && chat.etat !== 'parti') && !(e.id === 'accordeon' && musicien)) finEvt();
+  else if (e.t >= e.dur + 30) finEvt();
+}
+// un client qui arrive pendant l'événement
+function marqueClient(c) {
+  if (!EVT) return;
+  if (EVT.id === 'touristes' && EVT.t < EVT.dur) { c.touriste = true; const k = carteActive().includes('margherita') ? 'margherita' : carteActive()[0]; c.commande = k; }
+  if (EVT.id === 'critique' && !EVT.client && EVT.t > 8) { c.critique = true; EVT.client = c; }
+}
+// le moment où le client paie (ou part fâché)
+function bilanClient(c, fache) {
+  if (c.critique) {
+    if (fache) { repTemp = { v: -.3, t: 180 }; CARTES.critique = { sur: 'Le Petit Parisien', titre: '« À fuir. »', perso: c.nom, texte: `C’était lui, le critique ! Il est reparti sans manger. L’article fait du bruit : moins de monde pendant quelque temps.` }; }
+    else if (c.attente < 25) { S.bonusRep = (S.bonusRep || 0) + .2; CARTES.critique = { sur: 'Le Petit Parisien', titre: `« La meilleure ${RECETTES[c.commande].nom.toLowerCase()} de la rive gauche »`, perso: c.nom, texte: 'C’était lui, le critique ! Servi vite et bien : l’article fait venir tout Paris. Réputation +0,2 pour de bon.' }; son('niveau', .5); }
+    else CARTES.critique = { sur: 'Le Petit Parisien', titre: '« Correct, sans plus. »', perso: c.nom, texte: 'C’était lui, le critique ! Il a trouvé l’attente longue. Pas de quoi s’affoler… la prochaine fois, peut-être.' };
+    carte('critique', null, true);
+  }
+}
+function payeSansSou(c) {
+  CAISSE.par = null; const i = FILE.indexOf(c); if (i >= 0) FILE.splice(i, 1); FILE.forEach((d, k) => { d.chemin = trajet(d, slotFile(k)); d.etat = 'vers_caisse'; });
+  CARTES.sanssou = { sur: 'Embarras', titre: 'Il n’a pas un sou', perso: c.nom, texte: 'Il fouille ses poches, rougit… vides. « Je peux faire la plonge, patron ? »' };
+  carte('sanssou', [
+    { txt: 'La plonge !', act: () => { clients = clients.filter(x => x !== c); const a = embauche(c.nom, c.x, c.y); a.role = { petrit: 1, v: 210, petrir: 1.3, aide: 1 }; a.label = 'Plonge'; a.fin = 30; annonce('Il pétrit la pâte pour payer sa pizza.'); } },
+    { txt: 'Laisse filer', act: () => { c.etat = 'sort'; sortie(c); S.bonusRep = (S.bonusRep || 0) + .05; annonce('Tout le quartier parle de ta générosité. ★ +0,05'); } }], true);
+  if (EVT && EVT.id === 'sanssou') EVT.dur = 0;
+}
+function lettreDeNaples() {
+  const k = SECRETS.find(s => !S.recettes[s]), rec = RECETTES[k], n = secretsTrouves() + 1;
+  const mots = { montanara: 'Tu manges assez ? Ton cousin dit que les Parisiens n’ont jamais goûté une pizza frite. Voilà la Montanara de nonna.',
+    nerano: 'L’oncle Gennaro t’envoie sa recette aux courgettes frites. Ne la donne à personne, surtout pas aux Romains.',
+    scarpariello: 'La pizza des cordonniers du quartier, tomates cerises et pecorino. Simple et forte, comme ton père.',
+    mamma: 'Mon fils, voilà ma recette à moi. Mets-y ton cœur, sinon ça ne marche pas. Ta Mamma qui t’embrasse.' };
+  CARTES.lettre = { sur: `Lettre de Naples · secret ${n}/${SECRETS.length}`, titre: rec.nom, texte: `« ${mots[k]} » La recette entre à la carte, et les connaisseurs vont la réclamer.` };
+  carte('lettre', [{ txt: 'Grazie, Mamma !', act: () => {
+    S.recettes[k] = 1; S.carte[k] = 1; son('niveau', .5);
+    if (secretsTrouves() === SECRETS.length) { S.bonusRep = (S.bonusRep || 0) + .25; setTimeout(() => { CARTES.secrets = { sur: 'Collection complète', titre: 'Les secrets de la Mamma', texte: 'Les quatre recettes de la famille sont à ta carte. Ta pizzeria a maintenant une âme : réputation +0,25.' }; carte('secrets'); }, 400); }
+    sauve(); } }], true);
+}
+
+// le chat : il file vers la passe ; s'il y trouve une pizza, il la vole. Approche-toi pour le chasser.
+function majChat(dt) {
+  const c = chat; c.t += dt;
+  const vit = c.etat === 'fuit' || c.etat === 'vole' ? 300 : 190;
+  if (c.etat !== 'fuit' && c.etat !== 'vole' && c.etat !== 'parti' && dist(heros, c) < 85) {
+    c.etat = 'fuit'; effets.push({ type: 'texte', txt: 'Pssht !', x: heros.x, y: heros.y - 190, t: 0 }); son('bourse', .15);
+    c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: W + 60, y: 1885 }];
+  }
+  const fini = (() => { c.bouge = false; while (c.chemin && c.chemin.length) { if (!marche(c, c.chemin[0], vit, dt)) return false; c.chemin.shift(); } return true; })();
+  if (c.etat === 'entre' && fini) { c.etat = 'guette'; c.t = 0; }
+  else if (c.etat === 'guette') {
+    if (FOUR.passe.length && c.t > 4) {
+      c.vole = FOUR.passe.pop().r; c.etat = 'vole'; effets.push({ type: 'texte', txt: 'Le chat a volé une pizza !', x: c.x, y: c.y - 120, t: 0, rouge: 1 });
+      c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: -60, y: 1885 }];
+    } else if (c.t > 20) { c.etat = 'fuit'; c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: W + 60, y: 1885 }]; }
+  } else if ((c.etat === 'fuit' || c.etat === 'vole') && fini) c.etat = 'parti';
+}
+function dessineChat(c, ms) {
+  const t = ms / 1000, assis = c.etat === 'guette', d = c.dir === undefined ? 1 : (c.dir >= 1 && c.dir <= 3 ? 1 : c.dir >= 5 && c.dir <= 7 ? -1 : 1);
+  cx.save(); cx.translate(c.x, c.y); cx.scale(d * .8, .8);
+  ombre(0, 0, 26);
+  const col = '#d9822b', fonce = '#9a4f17', jambe = c.bouge ? Math.sin(t * 22) * 6 : 0;
+  cx.strokeStyle = '#4a2a18'; cx.lineWidth = 3; cx.lineJoin = 'round';
+  // queue
+  cx.beginPath(); cx.moveTo(-22, assis ? -12 : -26); cx.quadraticCurveTo(-46, assis ? -8 : -50 + Math.sin(t * 4) * 6, -38, assis ? -34 : -62); cx.lineWidth = 9; cx.strokeStyle = '#4a2a18'; cx.stroke(); cx.lineWidth = 5; cx.strokeStyle = col; cx.stroke();
+  cx.lineWidth = 3; cx.strokeStyle = '#4a2a18'; cx.fillStyle = col;
+  if (!assis) for (const [px, s] of [[-14, 1], [14, -1]]) { cx.beginPath(); cx.rect(px - 4 + jambe * s, -16, 8, 16); cx.fill(); cx.stroke(); }
+  // corps
+  cx.beginPath(); assis ? cx.ellipse(-4, -22, 20, 22, 0, 0, Math.PI * 2) : cx.ellipse(0, -28, 28, 15, 0, 0, Math.PI * 2); cx.fill(); cx.stroke();
+  cx.strokeStyle = fonce; for (let i = -1; i <= 1; i++) { cx.beginPath(); cx.moveTo(i * 9 - 3, assis ? -40 : -42); cx.lineTo(i * 9 + 1, assis ? -30 : -32); cx.stroke(); }
+  // tête
+  const hx = assis ? 6 : 24, hy = assis ? -50 : -40;
+  cx.strokeStyle = '#4a2a18'; cx.fillStyle = col;
+  cx.beginPath(); cx.moveTo(hx - 13, hy - 6); cx.lineTo(hx - 10, hy - 24); cx.lineTo(hx - 1, hy - 12); cx.lineTo(hx + 6, hy - 24); cx.lineTo(hx + 12, hy - 6); cx.closePath(); cx.fill(); cx.stroke();
+  cx.beginPath(); cx.arc(hx, hy, 14, 0, Math.PI * 2); cx.fill(); cx.stroke();
+  cx.fillStyle = '#2a1a10'; cx.beginPath(); cx.arc(hx + 2, hy - 2, 2.4, 0, Math.PI * 2); cx.arc(hx + 9, hy - 2, 2.4, 0, Math.PI * 2); cx.fill();
+  cx.fillStyle = '#e88a8a'; cx.beginPath(); cx.arc(hx + 7, hy + 4, 2, 0, Math.PI * 2); cx.fill();
+  if (c.vole) pizzaIcone(cx, hx + 16, hy + 8, 11, c.vole);
+  cx.restore();
+  if (assis && Math.sin(t * 2) > .6) texte('Miaou', c.x, c.y - 90, 20, '#4a2a18');
+}
+
+// l'accordéoniste : il joue sur le trottoir ; offre-lui une part et il joue pour ta salle
+function majMusicien(dt) {
+  const m = musicien; m.t += dt;
+  const v = 150;
+  if (m.etat === 'arrive') { if (marche(m, { x: 610, y: 1880 }, v, dt)) { m.etat = 'joue_dehors'; m.t = 0; m.dir = 0; musique(true);
+    CARTES.accordeon = { sur: 'Sur le trottoir', titre: 'L’accordéoniste', perso: 'monsieur', texte: 'Un accordéoniste s’installe devant ta porte et attaque une tarentelle. « Une petite part pour l’artiste, patron ? »' };
+    carte('accordeon', [
+      { txt: 'Une part (5 F)', act: () => { S.argent = Math.max(0, S.argent - 5); m.etat = 'entre'; m.chemin = [{ x: PORTE.x, y: 1872 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 175, y: 1380 })]; annonce('Il joue pour ta salle : les clients patientent et donnent plus.'); } },
+      { txt: 'Pas aujourd’hui', act: () => { m.etat = 'boude'; m.t = 0; musique(false); musique(true, true); MOD.patience = .9; annonce('Il boude… et joue faux exprès.'); } }], true); } }
+  else if (m.etat === 'entre') { m.bouge = false; while (m.chemin && m.chemin.length) { if (!marche(m, m.chemin[0], v, dt)) break; m.chemin.shift(); } if (!m.chemin.length) { m.etat = 'joue'; m.t = 0; m.dir = 0; MOD.patience = 1.5; MOD.pourboire = 1; } }
+  else if (m.etat === 'joue' && m.t > 90) { m.etat = 'part'; MOD.patience = 1; MOD.pourboire = 0; musique(false); m.chemin = [...trajet(m, { x: PORTE.x, y: 1860 }), { x: -60, y: 1885 }]; }
+  else if (m.etat === 'boude' && m.t > 20) { m.etat = 'part'; MOD.patience = 1; musique(false); m.chemin = [{ x: -60, y: 1885 }]; }
+  else if (m.etat === 'part') { m.bouge = false; while (m.chemin && m.chemin.length) { if (!marche(m, m.chemin[0], v, dt)) break; m.chemin.shift(); } if (!m.chemin.length) { musicien = null; MOD.patience = 1; MOD.pourboire = 0; } }
+  if (m.etat === 'joue' || m.etat === 'joue_dehors' || m.etat === 'boude') { m.bouge = false; if (Math.random() < dt * 2.5) effets.push({ type: 'note', x: m.x + (Math.random() - .5) * 60, y: m.y - 150, t: 0, triste: m.etat === 'boude' }); }
+}
+function dessineMusicien(m) {
+  ombre(m.x, m.y, 26); perso('monsieur', m.x, m.y, m.dir, m.bouge ? cadre(m) : 0);
+  if (m.dir === 0 || m.etat.startsWith('joue') || m.etat === 'boude') {   // l'accordéon, en attendant sa planche
+    const s = Math.sin(performance.now() / (m.etat === 'boude' ? 400 : 160)) * 7;
+    cx.fillStyle = '#c8342a'; cx.strokeStyle = '#4a2a18'; cx.lineWidth = 3;
+    cx.fillRect(m.x - 34 - s / 2, m.y - 92, 22, 36); cx.strokeRect(m.x - 34 - s / 2, m.y - 92, 22, 36);
+    cx.fillRect(m.x + 12 + s / 2, m.y - 92, 22, 36); cx.strokeRect(m.x + 12 + s / 2, m.y - 92, 22, 36);
+    cx.fillStyle = '#f6ecd6'; cx.fillRect(m.x - 12 - s / 2, m.y - 88, 24 + s, 28); cx.strokeRect(m.x - 12 - s / 2, m.y - 88, 24 + s, 28);
+    cx.strokeStyle = '#8a6a4a'; for (let i = 1; i < 4; i++) { const x = m.x - 12 - s / 2 + i * (24 + s) / 4; cx.beginPath(); cx.moveTo(x, m.y - 88); cx.lineTo(x, m.y - 60); cx.stroke(); }
+  }
+  if (m.etat === 'boude') texte('Hmpf…', m.x, m.y - 175, 20, '#6b4a2b');
+}
+
+// musique de l'accordéon : synthèse Web Audio (deux scies désaccordées, trémolo), une tarentelle en boucle
+let MUS = null;
+function musique(on, faux) {
+  if (!on) { if (MUS) { MUS.stop = true; MUS.g.gain.setTargetAtTime(0, AC.currentTime, .3); } MUS = null; return; }
+  if (!AC || MUS) return;
+  const g = AC.createGain(); g.gain.value = 0; g.connect(AC.destination); g.gain.setTargetAtTime(faux ? .05 : .07, AC.currentTime, .4);
+  const filtre = AC.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 2200; filtre.connect(g);
+  MUS = { g, stop: false };
+  const air = faux ? [57, 56, 57, 0, 55, 54, 55, 0, 52, 51, 52, 0, 50, 0, 48, 0]
+    : [69, 71, 72, 69, 76, 0, 76, 74, 72, 74, 76, 72, 71, 0, 67, 0, 69, 71, 72, 69, 77, 0, 77, 76, 74, 72, 71, 74, 72, 0, 69, 0];
+  const basse = faux ? [45, 0, 0, 0] : [45, 52, 40, 52];
+  const noire = faux ? .38 : .155; let i = 0, t0 = AC.currentTime + .1; const mus = MUS;
+  const note = (n, t, d, v) => { if (!n) return; const f = 440 * Math.pow(2, (n - 69) / 12) * (faux ? 1 + (Math.random() - .5) * .03 : 1);
+    for (const det of [-4, 4]) { const o = AC.createOscillator(), e = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
+      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + .02); e.gain.setValueAtTime(v, t + d * .8); e.gain.linearRampToValueAtTime(0, t + d);
+      o.connect(e); e.connect(filtre); o.start(t); o.stop(t + d + .05); } };
+  (function prog() {
+    if (mus.stop) return;
+    while (t0 < AC.currentTime + .5) { note(air[i % air.length], t0, noire * .95, .5); if (i % 2 === 0) note(basse[(i / 2) % basse.length], t0, noire * .9, .35); t0 += noire; i++; }
+    setTimeout(prog, 150);
+  })();
+}
+// pluie : bruit blanc filtré
+let PLUIE = null;
+function pluieSon(on) {
+  if (!AC) return;
+  if (!on) { if (PLUIE) { const p = PLUIE; p.g.gain.setTargetAtTime(0, AC.currentTime, .8); setTimeout(() => p.s.stop(), 4000); PLUIE = null; } return; }
+  const n = AC.sampleRate * 2, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = AC.createBufferSource(); s.buffer = b; s.loop = true;
+  const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = .6;
+  const g = AC.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.09, AC.currentTime, 1.2);
+  s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); PLUIE = { s, g };
+}
+function dessinePluie(ms) {   // en coordonnées d'écran
+  const e = EVT && EVT.id === 'pluie' ? Math.min(1, EVT.t / 3, (EVT.dur - EVT.t) / 3) : 0; if (e <= 0) return;
+  cx.fillStyle = `rgba(40,60,90,${.26 * e})`; cx.fillRect(0, 0, vw, vh);
+  cx.strokeStyle = `rgba(215,228,248,${.7 * e})`; cx.lineWidth = 2; cx.beginPath();
+  const t = ms / 1000;
+  for (let i = 0; i < 130; i++) { const x = ((i * 97.3 + t * 140) % (vw + 60)) - 30, y = ((i * 211.7 + t * 900) % (vh + 40)) - 20; cx.moveTo(x, y); cx.lineTo(x - 5, y + 18); }
+  cx.stroke();
 }
 
 /* ---------------- dessin ---------------- */
@@ -667,6 +885,13 @@ function texte(t, x, y, taille = 26, couleur = '#4a2a18', contour = '#fbf1de') {
 // pizzas dessinées (en attendant des icônes) : chaque recette se reconnaît d'un coup d'œil
 function pizzaIcone(g, x, y, r, k, cru) {
   g.save(); g.translate(x, y);
+  if (k === 'mamma') {   // en cœur
+    const coeur = rr => { g.beginPath(); g.moveTo(0, rr * .9); g.bezierCurveTo(-rr * 1.3, rr * .1, -rr * .8, -rr * 1, 0, -rr * .45); g.bezierCurveTo(rr * .8, -rr * 1, rr * 1.3, rr * .1, 0, rr * .9); g.closePath(); };
+    g.fillStyle = cru ? '#f2dcae' : '#e0a957'; g.strokeStyle = '#7a4a22'; g.lineWidth = r * .08; coeur(r); g.fill(); g.stroke();
+    g.fillStyle = '#c8342a'; coeur(r * .78); g.fill();
+    g.fillStyle = '#fbf6e6'; for (const [px, py] of [[-.3, -.25], [.3, -.25], [0, .2], [-.15, .05], [.15, .05]]) { g.beginPath(); g.arc(px * r, py * r, r * .12, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#3f8a35'; for (const [px, py] of [[0, -.1], [-.35, .0], [.35, .0]]) { g.beginPath(); g.ellipse(px * r, py * r, r * .08, r * .05, .6, 0, Math.PI * 2); g.fill(); }
+    if (cru) { g.fillStyle = 'rgba(255,255,255,.28)'; coeur(r); g.fill(); } g.restore(); return; }
   if (k === 'calzone') { g.fillStyle = cru ? '#f2dcae' : '#dfa45a'; g.strokeStyle = '#7a4a22'; g.lineWidth = r * .08; g.beginPath(); g.arc(0, r * .15, r * .9, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = cru ? '#e8cfa0' : '#c98a42'; for (let i = -3; i <= 3; i++) { g.beginPath(); g.arc(i * r * .25, r * .15, r * .07, 0, Math.PI * 2); g.fill(); } g.restore(); return; }
   g.fillStyle = cru ? '#f2dcae' : '#e0a957'; g.strokeStyle = '#7a4a22'; g.lineWidth = r * .08; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -678,6 +903,9 @@ function pizzaIcone(g, x, y, r, k, cru) {
   if (k === 'napoletana') { rond('#fbf6e6', r * .14, 4); g.strokeStyle = '#7b5a48'; g.lineWidth = r * .07; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(Math.cos(i * 1.6) * r * .5, Math.sin(i * 1.6) * r * .5); g.lineTo(Math.cos(i * 1.6) * r * .2, Math.sin(i * 1.6 + .3) * r * .2); g.stroke(); } rond('#1d1a18', r * .07, 5); }
   if (k === 'diavola') { rond('#8e1f1a', r * .16, 6); rond('#f0d08a', r * .05, 5); }
   if (k === 'quattro') { const C = ['#fff3cc', '#f2d27a', '#e8e0c8', '#d8b860']; for (let i = 0; i < 4; i++) { g.fillStyle = C[i]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r * .74, i * Math.PI / 2, (i + 1) * Math.PI / 2); g.fill(); } rond('#7aa0d0', r * .04, 4); }
+  if (k === 'montanara') { g.fillStyle = 'rgba(255,220,140,.35)'; g.beginPath(); g.arc(0, 0, r * .9, 0, Math.PI * 2); g.fill(); rond('#f4eed6', r * .1, 7); rond('#3f8a35', r * .06, 3); }
+  if (k === 'nerano') { g.fillStyle = '#f2e6bf'; g.beginPath(); g.arc(0, 0, r * .78, 0, Math.PI * 2); g.fill(); for (const [px, py] of pts(6)) { g.fillStyle = '#7fa64a'; g.beginPath(); g.arc(px, py, r * .14, 0, Math.PI * 2); g.fill(); g.fillStyle = '#d9e8a8'; g.beginPath(); g.arc(px, py, r * .08, 0, Math.PI * 2); g.fill(); } }
+  if (k === 'scarpariello') { rond('#e8443a', r * .12, 7); rond('#f6efd8', r * .05, 8); }
   if (cru) { g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); }
   g.restore();
 }
@@ -697,12 +925,12 @@ function dessineActeur(a, temps) {
   const tr = a.travail, f4 = Math.floor(temps / 160) % 4, tv = IMG[a.nom + '-travail'];
   if (tr === 'petrit' && tv && (a.nom === 'marco' || a.nom === 'toni')) { perso(a.nom + '-travail', a.x, a.y, 0, f4); anneau(a.x, a.y - 185, PLAN.prog, '#f2b632'); if (PLAN.recette) pizzaIcone(cx, a.x, a.y - 185, 12, PLAN.recette, 1); }
   else if (tr === 'enfourne' && tv && ['marco', 'enzo', 'rosa'].includes(a.nom)) perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 1 : 0, Math.min(3, Math.floor(a.tTravail / R.enfourner * 4)));
-  else if (tr === 'encaisse' && tv && (a.nom === 'marco' || a.nom === 'albert')) { perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 2 : 0, f4); if (FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / ROLES[a.nom].encaisser, '#3f6b35'); }
+  else if (tr === 'encaisse' && tv && (a.nom === 'marco' || a.nom === 'albert')) { perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 2 : 0, f4); if (FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / role(a).encaisser, '#3f6b35'); }
   else {
     const plateau = a.tient && a.tient.k === 'pizza' && (a.nom === 'marco' || a.nom === 'giulia');
     perso(a.nom, a.x, a.y, a.dir, (plateau ? 4 : 0) + cadre(a));
     if (a.tient) pizzaIcone(cx, a.x + (plateau ? 0 : 26), a.y - (plateau ? 178 : 72), plateau ? 15 : 22, a.tient.r, a.tient.k === 'pate');
-    if (tr === 'encaisse' && FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / ROLES[a.nom].encaisser, '#3f6b35');
+    if (tr === 'encaisse' && FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / role(a).encaisser, '#3f6b35');
   }
   if (a.distrait) texte('?', a.x + 30, a.y - 160, 40, '#b8362a');
 }
@@ -751,11 +979,13 @@ function dessine(temps) {
   if (porteOuverte > .05 && !a_('cloison')) L.push({ y: 1560, f: () => obj(porteOuverte > .6 ? 'porte-ouverte' : 'porte-entrouverte', PORTE.x, PORTE.y, 150) });
   for (const c of clients) {
     const assis = c.etat === 'attend' || c.etat === 'mange';
-    if (assis) L.push({ y: c.place.table.y - 50, f: () => { assisDos(c, temps); if (c.etat === 'attend') bulle(c.place.x, c.place.table.y - 200, 1 - c.attente / R.patienceTable, c.commande); } });
+    if (assis) L.push({ y: c.place.table.y - 50, f: () => { assisDos(c, temps); if (c.critique && c.etat === 'attend' && Math.sin(temps / 700) > .7) texte('✎', c.place.x + 34, c.place.table.y - 150, 26, '#4a2a18'); if (c.etat === 'attend') bulle(c.place.x, c.place.table.y - 200, 1 - c.attente / R.patienceTable, c.commande); } });
     else L.push({ y: c.y, f: () => { ombre(c.x, c.y, 26); perso(c.nom, c.x, c.y, c.dir, cadre(c)); if (c.etat === 'fache') texte('Hmpf !', c.x, c.y - 165, 24, '#b8362a'); if (c.etat === 'file') bulle(c.x, c.y - 165, 1 - c.tf / (R.patienceFile * 1.6), null, 'F'); } });
   }
+  if (chat) L.push({ y: chat.y, f: () => dessineChat(chat, temps) });
+  if (musicien) L.push({ y: musicien.y, f: () => dessineMusicien(musicien) });
   L.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
-  for (const a of equipe) L.push({ y: a.y, f: () => { dessineActeur(a, temps); texte(NOM_AFF[a.nom] || '', a.x, a.y + 26, 18, '#fbf1de', '#4a2a18'); } });
+  for (const a of equipe) L.push({ y: a.y, f: () => { dessineActeur(a, temps); texte(a.label || NOM_AFF[a.nom] || '', a.x, a.y + 26, 18, '#fbf1de', '#4a2a18'); } });
   L.sort((a, b) => a.y - b.y); for (const o of L) o.f();
   if (pose) {   // l'objet suit le doigt, vert si on peut le poser
     const ok = poseValide(), it = pose.it, [lx, ly] = TAILLE_OBJ[it.id] || [30, 20];
@@ -774,12 +1004,15 @@ function dessine(temps) {
     if (e.type === 'texte') { cx.globalAlpha = Math.max(0, a); texte(e.txt, e.x, e.y - e.t * 60, e.rouge ? 22 : 30, e.rouge ? '#b8362a' : '#3f6b35'); cx.globalAlpha = 1; }
     if (e.type === 'eclat') { cx.globalAlpha = Math.max(0, a); cx.strokeStyle = '#f2b632'; cx.lineWidth = e.petit ? 4 : 7; const r = (e.petit ? 30 : 60) + e.t * (e.petit ? 60 : 140);
       for (let i = 0; i < 10; i++) { const an = i * Math.PI / 5; cx.beginPath(); cx.moveTo(e.x + Math.cos(an) * r * .6, e.y + Math.sin(an) * r * .6); cx.lineTo(e.x + Math.cos(an) * r, e.y + Math.sin(an) * r); cx.stroke(); } cx.globalAlpha = 1; }
+    if (e.type === 'flash') { cx.globalAlpha = Math.max(0, 1 - e.t * 3); cx.fillStyle = '#fffbe8'; cx.beginPath(); cx.arc(e.x, e.y, 26 + e.t * 60, 0, Math.PI * 2); cx.fill(); cx.globalAlpha = Math.max(0, a); if (e.t < .6) texte('Clic !', e.x, e.y - 40, 20, '#4a2a18'); cx.globalAlpha = 1; }
+    if (e.type === 'note') { cx.globalAlpha = Math.max(0, a); texte(e.triste ? '♭' : '♪', e.x + Math.sin(e.t * 6) * 10, e.y - e.t * 70, 30, e.triste ? '#5a6a8a' : '#b8362a'); cx.globalAlpha = 1; }
     if (e.type === 'fumee') {
       for (let i = 0; i < 6; i++) { const u = e.t / 2.5, r = 20 + u * 60 + i * 6; cx.fillStyle = `rgba(50,45,40,${.45 * (1 - u)})`; cx.beginPath(); cx.arc(e.x + Math.sin(i * 2 + e.t * 2) * 30, e.y - u * 120 - i * 14, r, 0, Math.PI * 2); cx.fill(); }
       if (e.t < 1.5) { cx.globalAlpha = 1 - e.t / 1.5; obj('pizza-brulee', e.x + 80, e.y + 120, 50); texte('Brûlée !', e.x, e.y - 40, 30, '#b8362a'); cx.globalAlpha = 1; }
     }
   }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dessinePluie(temps);
   if (doigt.id !== null && !pose) {
     cx.fillStyle = 'rgba(251,241,222,.25)'; cx.strokeStyle = 'rgba(74,42,24,.5)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(doigt.ox, doigt.oy, 55, 0, Math.PI * 2); cx.fill(); cx.stroke();
     cx.fillStyle = 'rgba(251,241,222,.85)'; cx.beginPath(); cx.arc(doigt.ox + IN.x * 55, doigt.oy + IN.y * 55, 24, 0, Math.PI * 2); cx.fill(); cx.stroke();
@@ -804,6 +1037,7 @@ function boucle(t) {
   if (S.vus.bouge) indEl.style.opacity = 0;
   if (!S.vus.encaisse) btnCarnet.classList.add('cache');
   carte('intro');
+  if (P.get('evt') && EVENEMENTS[P.get('evt')]) { S.vus.encaisse = 1; prochainEvt = 3; dernierEvt = ''; forceEvt = P.get('evt'); }
   requestAnimationFrame(boucle);
   Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
     'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'n3-four', 'fond-n1b'].map(charge));
@@ -811,4 +1045,4 @@ function boucle(t) {
 })();
 
 window.JEU = { get dbg() { return { enPause, pose: !!pose, carnetOuvert, carte: carteEl.classList.contains("ouverte"), pil: pil.chemin.slice(0, 3), pilIdx, IN }; }, get audio() { return AC && { etat: AC.state, sons: Object.keys(BUF).length }; }, S, heros, FOUR, PLAN, FILE,
-  get clients() { return clients; }, get equipe() { return equipe; }, get fps() { return fps; }, get tables() { return TABLES.length; } };
+  get clients() { return clients; }, get equipe() { return equipe; }, get fps() { return fps; }, get tables() { return TABLES.length; }, get evt() { return EVT && { id: EVT.id, t: Math.round(EVT.t), chat: chat && chat.etat, mus: musicien && musicien.etat }; }, lance: lanceEvt, MOD };
