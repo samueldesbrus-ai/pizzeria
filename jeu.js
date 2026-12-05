@@ -894,8 +894,10 @@ function pizzaIcone(g, x, y, r, k, cru) {
     if (cru) { g.fillStyle = 'rgba(255,255,255,.28)'; coeur(r); g.fill(); } g.restore(); return; }
   if (k === 'calzone') { g.fillStyle = cru ? '#f2dcae' : '#dfa45a'; g.strokeStyle = '#7a4a22'; g.lineWidth = r * .08; g.beginPath(); g.arc(0, r * .15, r * .9, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = cru ? '#e8cfa0' : '#c98a42'; for (let i = -3; i <= 3; i++) { g.beginPath(); g.arc(i * r * .25, r * .15, r * .07, 0, Math.PI * 2); g.fill(); } g.restore(); return; }
-  g.fillStyle = cru ? '#f2dcae' : '#e0a957'; g.strokeStyle = '#7a4a22'; g.lineWidth = r * .08; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.fillStyle = k === 'quattro' ? '#f6e7b8' : '#c8342a'; g.beginPath(); g.arc(0, 0, r * .78, 0, Math.PI * 2); g.fill();
+  if (cru) { g.fillStyle = '#efd8a8'; g.strokeStyle = '#b8915e'; g.lineWidth = r * .06; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke(); }
+  else { g.fillStyle = '#e0a957'; g.strokeStyle = '#7a4a22'; g.lineWidth = r * .08; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#6b3a1a'; for (let i = 0; i < 9; i++) { const a = i * .7 + .3; g.globalAlpha = .55; g.beginPath(); g.arc(Math.cos(a) * r * .89, Math.sin(a) * r * .89, r * (.05 + (i % 3) * .02), 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1; }
+  g.fillStyle = k === 'quattro' ? '#f6e7b8' : cru ? '#e0533f' : '#c8342a'; g.beginPath(); g.arc(0, 0, r * (cru ? .66 : .78), 0, Math.PI * 2); g.fill();
   const pts = n => Array.from({ length: n }, (_, i) => [Math.cos(i * 2.4 + 1) * r * (.25 + .4 * ((i * 37) % 10) / 10), Math.sin(i * 2.4 + 1) * r * (.25 + .4 * ((i * 53) % 10) / 10)]);
   const rond = (c, rr, n) => { g.fillStyle = c; for (const [px, py] of pts(n)) { g.beginPath(); g.arc(px, py, rr, 0, Math.PI * 2); g.fill(); } };
   if (k === 'margherita') { rond('#fbf6e6', r * .17, 5); rond('#3f8a35', r * .07, 4); }
@@ -904,9 +906,9 @@ function pizzaIcone(g, x, y, r, k, cru) {
   if (k === 'diavola') { rond('#8e1f1a', r * .16, 6); rond('#f0d08a', r * .05, 5); }
   if (k === 'quattro') { const C = ['#fff3cc', '#f2d27a', '#e8e0c8', '#d8b860']; for (let i = 0; i < 4; i++) { g.fillStyle = C[i]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r * .74, i * Math.PI / 2, (i + 1) * Math.PI / 2); g.fill(); } rond('#7aa0d0', r * .04, 4); }
   if (k === 'montanara') { g.fillStyle = 'rgba(255,220,140,.35)'; g.beginPath(); g.arc(0, 0, r * .9, 0, Math.PI * 2); g.fill(); rond('#f4eed6', r * .1, 7); rond('#3f8a35', r * .06, 3); }
-  if (k === 'nerano') { g.fillStyle = '#f2e6bf'; g.beginPath(); g.arc(0, 0, r * .78, 0, Math.PI * 2); g.fill(); for (const [px, py] of pts(6)) { g.fillStyle = '#7fa64a'; g.beginPath(); g.arc(px, py, r * .14, 0, Math.PI * 2); g.fill(); g.fillStyle = '#d9e8a8'; g.beginPath(); g.arc(px, py, r * .08, 0, Math.PI * 2); g.fill(); } }
+  if (k === 'nerano') { g.fillStyle = '#f2e6bf'; g.beginPath(); g.arc(0, 0, r * (cru ? .66 : .78), 0, Math.PI * 2); g.fill(); for (const [px, py] of pts(6)) { g.fillStyle = '#7fa64a'; g.beginPath(); g.arc(px, py, r * .14, 0, Math.PI * 2); g.fill(); g.fillStyle = '#d9e8a8'; g.beginPath(); g.arc(px, py, r * .08, 0, Math.PI * 2); g.fill(); } }
   if (k === 'scarpariello') { rond('#e8443a', r * .12, 7); rond('#f6efd8', r * .05, 8); }
-  if (cru) { g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); }
+  if (cru) { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 14; i++) { const a = i * 2.1, d = r * (.74 + (i % 3) * .08); g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r * .035, 0, Math.PI * 2); g.fill(); } }
   g.restore();
 }
 function bulle(x, y, frac, k, texteBulle) {
@@ -920,10 +922,11 @@ function marquePoste(sp, actif, t) {   // empreinte au sol : on voit où se plac
   cx.strokeStyle = '#f2b632'; cx.lineWidth = 4; cx.setLineDash([10, 7]);
   cx.beginPath(); cx.ellipse(sp.x, sp.y - 4, 34, 13, 0, 0, Math.PI * 2); cx.stroke(); cx.restore();
 }
+const PETRIR_DY = 60;   // vu de dos au plan : on le colle à la table pour que les mains pétrissent sur le plateau
 function dessineActeur(a, temps) {
-  ombre(a.x, a.y, 30);
+  ombre(a.x, a.y - (a.travail === 'petrit' && (a.nom === 'marco' || a.nom === 'toni') ? PETRIR_DY : 0), 30);
   const tr = a.travail, f4 = Math.floor(temps / 160) % 4, tv = IMG[a.nom + '-travail'];
-  if (tr === 'petrit' && tv && (a.nom === 'marco' || a.nom === 'toni')) { perso(a.nom + '-travail', a.x, a.y, 0, f4); anneau(a.x, a.y - 185, PLAN.prog, '#f2b632'); if (PLAN.recette) pizzaIcone(cx, a.x, a.y - 185, 12, PLAN.recette, 1); }
+  if (tr === 'petrit' && tv && (a.nom === 'marco' || a.nom === 'toni')) { const y = a.y - PETRIR_DY; perso(a.nom + '-travail', a.x, y, 0, f4); anneau(a.x + 62, y - 130, PLAN.prog, '#f2b632'); if (PLAN.recette) pizzaIcone(cx, a.x + 62, y - 130, 12, PLAN.recette, 1); }
   else if (tr === 'enfourne' && tv && ['marco', 'enzo', 'rosa'].includes(a.nom)) perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 1 : 0, Math.min(3, Math.floor(a.tTravail / R.enfourner * 4)));
   else if (tr === 'encaisse' && tv && (a.nom === 'marco' || a.nom === 'albert')) { perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 2 : 0, f4); if (FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / role(a).encaisser, '#3f6b35'); }
   else {
@@ -1044,5 +1047,5 @@ function boucle(t) {
   setInterval(() => { if (S.vus.encaisse && btnCarnet.classList.contains('cache')) { btnCarnet.classList.remove('cache'); btnCarnet.classList.add('appel'); } }, 500);
 })();
 
-window.JEU = { get dbg() { return { enPause, pose: !!pose, carnetOuvert, carte: carteEl.classList.contains("ouverte"), pil: pil.chemin.slice(0, 3), pilIdx, IN }; }, get audio() { return AC && { etat: AC.state, sons: Object.keys(BUF).length }; }, S, heros, FOUR, PLAN, FILE,
+window.JEU = { pizzaIcone, get dbg() { return { enPause, pose: !!pose, carnetOuvert, carte: carteEl.classList.contains("ouverte"), pil: pil.chemin.slice(0, 3), pilIdx, IN }; }, get audio() { return AC && { etat: AC.state, sons: Object.keys(BUF).length }; }, S, heros, FOUR, PLAN, FILE,
   get clients() { return clients; }, get equipe() { return equipe; }, get fps() { return fps; }, get tables() { return TABLES.length; }, get evt() { return EVT && { id: EVT.id, t: Math.round(EVT.t), chat: chat && chat.etat, mus: musicien && musicien.etat }; }, lance: lanceEvt, MOD };
