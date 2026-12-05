@@ -74,7 +74,8 @@ const COMPTOIR_PASSE = { x: 353, y: 482 };
 // murs qu'on traverse : on redessine le mur (pris dans le décor) devant les personnages qui sont derrière, en laissant l'ouverture
 // vide ; on passe ainsi sous le linteau. sol = ligne du pied du mur (clé de tri).
 const MURS_AVANT = [
-  { nom: 'cuisine', x0: 100, x1: 545, y0: 464, y1: 615, sol: 615, trou: { x0: 309, x1: 399, y0: 503, y1: 615 } },
+  { nom: 'cuisine', x0: 100, x1: 545, y0: 464, y1: 615, sol: 615, trou: { x0: 309, x1: 399, y0: 503, y1: 615 },
+    sol_libre: [{ x0: 100, x1: 272, y0: 464, y1: 497 }, { x0: 433, x1: 545, y0: 464, y1: 497 }] },
   { nom: 'facade', x0: 0, x1: 1080, y0: 1526, y1: 1842, sol: 1842, trou: { x0: 401, x1: 527, y0: 1591, y1: 1842 } },
 ];
 const MUR_CACHE = {};
@@ -84,6 +85,7 @@ function murAvant(m, fond, cle) {
   const sx = fond.width / W, sy = fond.height / H;
   g.drawImage(fond, m.x0 * sx, m.y0 * sy, c.width * sx, c.height * sy, 0, 0, c.width, c.height);
   g.clearRect(m.trou.x0 - m.x0, m.trou.y0 - m.y0, m.trou.x1 - m.trou.x0, m.trou.y1 - m.trou.y0);
+  for (const z of m.sol_libre || []) g.clearRect(z.x0 - m.x0, z.y0 - m.y0, z.x1 - z.x0, z.y1 - z.y0);   // le sol devant le mur reste derrière les gens
   return (MUR_CACHE[k] = c);
 }   // le plateau en bois du passe-plat
 const CROCHETS = [{ x: 215, y: 600 }, { x: 470, y: 598 }, { x: 760, y: 395, ext: 1 }, { x: 900, y: 395, ext: 1 }];
@@ -257,6 +259,7 @@ const ROLES = {
 };
 const METIER = { giulia: 'serveuse', lucia: 'serveuse', paulette: 'serveuse', toni: 'commis', momo: 'commis', albert: 'caissier', josette: 'caissier' };
 const metier = a => METIER[a.nom];
+const aUneServeuse = () => equipe.some(e => metier(e) === 'serveuse');
 const POSTE_EMB = { giulia: 'serveuse', toni: 'commis', albert: 'caissier' };   // l'article du carnet → le métier
 const CANDIDATS = { serveuse: ['giulia', 'lucia', 'paulette'], commis: ['toni', 'momo'], caissier: ['albert', 'josette'] };
 const role = a => a.role || ROLES[a.nom];
@@ -364,7 +367,7 @@ function travaille(a, dt) {
       const q = FOUR.dedans.splice(pret2, 1)[0];
       if (r.prendPate && FOUR.passe.length < R.passe) FOUR.passe.push({ r: q.r, t: 0 }); else { a.tient = { k: 'pizza', r: q.r }; marque('sortie'); }
     }
-    if (a.tient && a.tient.k === 'pizza' && r.prendPate && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; }
+    if (a.tient && a.tient.k === 'pizza' && (r.prendPate || (a.nom === 'marco' && aUneServeuse())) && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; son('piece', .2); }
   }
   if (p === 'four' || p === 'passe') {
     if (!a.tient && r.sert && FOUR.passe.length) {   // prendre sur la passe une pizza qu'un client attend
@@ -653,6 +656,8 @@ function maj(dt) {
       else { heros.x = sp.x; heros.y = sp.y; heros.poste = nom; heros.dir = sp.dir; }
     } else heros.poste = null;
   }
+  // côté cuisine du passe-plat : Marco y dépose la pizza cuite pour la serveuse
+  if (heros.tient && heros.tient.k === 'pizza' && aUneServeuse() && FOUR.passe.length < R.passe && Math.abs(heros.x - COMPTOIR_PASSE.x) < 70 && heros.y < 500 && heros.y > 440) { FOUR.passe.push({ r: heros.tient.r, t: 0 }); heros.tient = null; son('piece', .2); }
   quiPetrit = 0;
   travaille(heros, dt); servir(heros);
   for (const a of equipe) { ia(a, dt); travaille(a, dt); servir(a); }
@@ -957,8 +962,8 @@ function anneau(x, y, frac, coul) {
 function texte(t, x, y, taille = 26, couleur = '#4a2a18', contour = '#fbf1de') { cx.font = `bold ${taille}px Georgia, serif`; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.lineWidth = 6; cx.strokeStyle = contour; cx.strokeText(t, x, y); cx.fillStyle = couleur; cx.fillText(t, x, y); }
 // pizzas dessinées (en attendant des icônes) : chaque recette se reconnaît d'un coup d'œil
 function pizzaIcone(g, x, y, r, k, cru) {
-  const im = cru ? (k !== 'calzone' && IMG['pate-crue']) : IMG['p-' + k];
-  if (im) { const s = 2.1 * r / Math.max(im.width, im.height); g.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); return; }
+  const im = cru ? (k !== 'calzone' && k !== 'mamma' && IMG['pate-crue']) : IMG['p-' + k];
+  if (im) { const s = 2.1 * r / Math.max(im.width, im.height); g.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); if (cru) garnitureCrue(g, x, y, r, k); return; }
   g.save(); g.translate(x, y);
   if (k === 'mamma') {   // en cœur
     const coeur = rr => { g.beginPath(); g.moveTo(0, rr * .9); g.bezierCurveTo(-rr * 1.3, rr * .1, -rr * .8, -rr * 1, 0, -rr * .45); g.bezierCurveTo(rr * .8, -rr * 1, rr * 1.3, rr * .1, 0, rr * .9); g.closePath(); };
@@ -984,6 +989,34 @@ function pizzaIcone(g, x, y, r, k, cru) {
   if (k === 'nerano') { g.fillStyle = '#f2e6bf'; g.beginPath(); g.arc(0, 0, r * (cru ? .66 : .78), 0, Math.PI * 2); g.fill(); for (const [px, py] of pts(6)) { g.fillStyle = '#7fa64a'; g.beginPath(); g.arc(px, py, r * .14, 0, Math.PI * 2); g.fill(); g.fillStyle = '#d9e8a8'; g.beginPath(); g.arc(px, py, r * .08, 0, Math.PI * 2); g.fill(); } }
   if (k === 'scarpariello') { rond('#e8443a', r * .12, 7); rond('#f6efd8', r * .05, 8); }
   if (cru) { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 14; i++) { const a = i * 2.1, d = r * (.74 + (i % 3) * .08); g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r * .035, 0, Math.PI * 2); g.fill(); } }
+  g.restore();
+}
+// garniture crue posée sur la pâte (avant le four) : morceaux nets, cernés comme le reste des dessins
+function garnitureCrue(g, x, y, r, k) {
+  g.save(); g.translate(x, y);
+  const R = r * .8, trait = '#4a2a18';
+  const P = (n, dec = 0) => Array.from({ length: n }, (_, i) => { const a = i * 2.39996 + dec, d = R * Math.sqrt(.06 + .9 * (((i * 7 + 3) % 10) / 10)); return [Math.cos(a) * d, Math.sin(a) * d]; });
+  const base = c => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r * .8, 0, Math.PI * 2); g.fill(); };
+  const morceau = (c, t, n, dec, forme) => { for (const [px, py] of P(n, dec)) { g.fillStyle = c; g.strokeStyle = trait; g.lineWidth = Math.max(.6, r * .025); g.beginPath();
+    if (forme === 'carre') g.roundRect(px - t, py - t * .8, t * 2, t * 1.6, t * .4); else if (forme === 'lamelle') g.ellipse(px, py, t * 1.4, t * .45, px, 0, Math.PI * 2); else g.arc(px, py, t, 0, Math.PI * 2);
+    g.fill(); g.stroke(); } };
+  const feuille = (n, dec) => { for (const [px, py] of P(n, dec)) { g.fillStyle = '#3f8a35'; g.strokeStyle = trait; g.lineWidth = Math.max(.6, r * .025); g.beginPath(); g.ellipse(px, py, r * .17, r * .09, px + py, 0, Math.PI * 2); g.fill(); g.stroke(); } };
+  const brins = (c, n, dec) => { g.strokeStyle = c; g.lineWidth = Math.max(.8, r * .055); g.lineCap = 'round'; for (const [px, py] of P(n, dec)) { g.beginPath(); g.moveTo(px - r * .13, py - r * .05); g.lineTo(px + r * .13, py + r * .05); g.stroke(); } };
+  const moz = (n, dec = 0) => morceau('#fbf8ee', r * .15, n, dec, 'carre');
+  if (k === 'margherita') { moz(6); feuille(3, 1); }
+  else if (k === 'marinara') { morceau('#f4efdc', r * 0.096, 7, 0, 'lamelle'); brins('#5c7a30', 8, 2); }
+  else if (k === 'napoletana') { moz(4); morceau('#7b5a48', r * 0.123, 4, 1, 'lamelle'); morceau('#1d1a18', r * 0.079, 5, 2); }
+  else if (k === 'diavola') { morceau('#b0302a', r * 0.175, 6, 0); moz(3, 3); }
+  else if (k === 'quattro') { base('#f3e6c3'); moz(3); morceau('#f2d27a', r * 0.140, 3, 1, 'carre'); morceau('#e3ddc8', r * 0.123, 3, 2, 'carre'); morceau('#dfe6ee', r * 0.123, 2, 3, 'carre'); }
+  else if (k === 'bianca') { base('#f1e3bd'); brins('#3f6b35', 9, 0); morceau('#fffef8', r * 0.052, 6, 2); }
+  else if (k === 'funghi') { moz(3); morceau('#d9c3a0', r * 0.158, 6, 1, 'lamelle'); }
+  else if (k === 'ortolana') { morceau('#6f9a3e', r * 0.149, 4, 0); morceau('#d8402e', r * 0.123, 3, 1, 'lamelle'); morceau('#5b3a6e', r * 0.140, 3, 2); }
+  else if (k === 'capricciosa') { moz(2); morceau('#e8a3a0', r * 0.149, 3, 1, 'carre'); morceau('#d9c3a0', r * 0.140, 3, 2, 'lamelle'); morceau('#8aa05a', r * 0.123, 2, 3); morceau('#1d1a18', r * 0.070, 3, 4); }
+  else if (k === 'prosciutto') { moz(6); }
+  else if (k === 'montanara') { morceau('#f5ecd0', r * 0.123, 5, 0, 'carre'); feuille(1, 2); }
+  else if (k === 'nerano') { base('#f1e3bd'); morceau('#8fb35a', r * 0.175, 6, 0); morceau('#f6eed2', r * 0.088, 4, 2, 'carre'); }
+  else if (k === 'scarpariello') { morceau('#e8443a', r * 0.149, 7, 0); morceau('#fbf6e6', r * 0.052, 6, 1); }
+  else moz(5);
   g.restore();
 }
 function pizzaPosee(x, y, r, k, froide) {

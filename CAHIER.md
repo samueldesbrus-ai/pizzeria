@@ -80,7 +80,9 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 ## Murs qu'on traverse (5 déc. 2026)
 - `MURS_AVANT` : la façade (y 1526-1842) et le mur de la cuisine (y 464-615) sont repris du décor et redessinés devant les personnages qui sont derrière, l'ouverture découpée : on passe sous le linteau. La porte ouverte est dessinée sans son linteau (celui de la façade sert). Tout nouveau décor : mesurer le mur, sa ligne de pied (`sol`) et l'ouverture (`trou`).
 - Ce qui est accroché au mur de la cuisine et les pizzas du passe-plat sont dessinés après ce mur.
-- Pizzas posées (passe-plat, tables) dessinées aplaties en perspective avec leur ombre ; crue = pâte garnie de la planche 26, froide et brûlée aussi.
+- Pizzas posées (passe-plat, tables) dessinées aplaties en perspective avec leur ombre ; crue = pâte de la planche 26 + garniture crue dessinée par recette (`garnitureCrue`), froide et brûlée aussi.
+- Le sol de la cuisine devant le mur (`sol_libre`) n'est pas redessiné : seuls la planche du passe-plat et le mur passent devant.
+- Avec une serveuse, Marco pose la pizza cuite sur le passe-plat (depuis le four ou côté cuisine du passe-plat).
 
 ## Reste à faire
 - Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche.
