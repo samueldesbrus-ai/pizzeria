@@ -132,16 +132,25 @@ const CROCHETS = [
   { x: 660, y: 272, ext: true }, { x: 810, y: 272, ext: true }, { x: 953, y: 272, ext: true },
   { x: 115, y: 1780, facade: true }, { x: 310, y: 1780, facade: true },
   { x: 630, y: 1780, facade: true, ext: true }, { x: 945, y: 1780, facade: true, ext: true },
+  { x: 72, y: 740, lateral: { cote: 'gauche', profondeur: 799, hauteur: 98 } },
+  { x: 72, y: 1255, lateral: { cote: 'gauche', profondeur: 1314, hauteur: 98 } },
+  { x: 1014, y: 825, ext: true, lateral: { cote: 'droite', profondeur: 884, hauteur: 98 } },
+  { x: 1014, y: 1215, ext: true, lateral: { cote: 'droite', profondeur: 1274, hauteur: 98 } },
 ];
 
 /* ---------------- le carnet du patron ---------------- */
 const CATS = [['meubles', 'Mobilier'], ['equipe', 'Personnel'], ['materiel', 'Matériel'], ['deco', 'Déco'], ['carte', 'Carte'], ['travaux', 'Travaux'], ['devanture', 'Devanture']];
 const nb = t => S.meubles.filter(m => m.type === t).length + S.chantiers.filter(c => c.type === t).length;
 const MODELES_TABLE = {
-  formica: { nom: 'Table en formica', img: 'n1-table', largeur: 190, lx: 87, ly: 98, dessus: 126, places: [-39, 36] },
-  bistrot: { nom: 'Table ronde de bistrot', img: 'bb-table-ronde', largeur: 187, lx: 82, ly: 72, dessus: 92, places: [-62, 60], prix: 55 },
-  trattoria: { nom: 'Table de trattoria', img: 't-table4', largeur: 206, lx: 93, ly: 131, dessus: 159, places: [-62, -24, 24, 62], prix: 95 },
-  terrasse: { nom: 'Table de terrasse', img: 't-terrasse', largeur: 215, lx: 88, ly: 67, dessus: 93, places: [-49, 39], prix: 70, rue: true },
+  formica: { nom: 'Table en formica', img: 'n1-table', largeur: 190, lx: 87, ly: 98, places: [{ dx: -37, dy: -74, vue: 'dos', plat: [-48, -139] }, { dx: 36, dy: -74, vue: 'dos', miroir: true, plat: [47, -139] }] },
+  bistrot: { nom: 'Table ronde de bistrot', img: 'bb-table-ronde', largeur: 187, lx: 82, ly: 72, places: [{ dx: -62, dy: -48, vue: 'profil', plat: [-17, -83] }, { dx: 61, dy: -48, vue: 'profil', miroir: true, plat: [17, -83] }], prix: 55 },
+  trattoria: { nom: 'Table de trattoria', img: 't-table4', largeur: 206, lx: 93, ly: 131, places: [
+    { dx: 0, dy: -177, vue: 'face', arriere: true, plat: [-10, -148] },
+    { dx: -73, dy: -88, vue: 'profil', plat: [-39, -124] },
+    { dx: 73, dy: -88, vue: 'profil', miroir: true, plat: [39, -124] },
+    { dx: 0, dy: -44, vue: 'dos', plat: [12, -85] },
+  ], prix: 95 },
+  terrasse: { nom: 'Table de terrasse', img: 't-terrasse', largeur: 215, lx: 88, ly: 67, places: [{ dx: -68, dy: -51, vue: 'profil', plat: [-27, -77] }, { dx: 13, dy: -51, vue: 'profil', miroir: true, plat: [-3, -77] }], prix: 70, rue: true },
 };
 const modeleTable = m => MODELES_TABLE[m.modele] || MODELES_TABLE.formica;
 const ENSEIGNES = {
@@ -205,7 +214,7 @@ const tEncaissement = a => role(a).encaisser * (a_('caisse2') ? .75 : 1);
 const carteActive = () => Object.keys(RECETTES).filter(k => S.recettes[k] && S.carte[k]);
 
 /* ---------------- images ---------------- */
-const IMG = {}; let META;
+const IMG = {}; let META, ASSIS;
 const charge = n => new Promise(ok => { if (IMG[n]) return ok(); const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = ok; i.src = `a/${n}.webp`; });
 
 /* ---------------- sons ---------------- */
@@ -387,10 +396,9 @@ function majTables() {
     if (t && t.x === m.x && t.y === m.y && t.modele === m.modele) return t;
     const table = { m, x: m.x, y: m.y, modele: m.modele };
     const modele = modeleTable(m);
-    table.places = modele.places.map((dx, i) => {
-      const centre = modele.places.length === 4 && (i === 1 || i === 2);
-      return { table, x: m.x + dx, y: m.y - 4 + (centre ? 13 : 0), cote: i >= modele.places.length / 2 ? 1 : 0, client: null };
-    });
+    table.places = modele.places.map(siege => ({
+      table, siege, x: m.x + siege.dx, y: m.y + siege.dy, client: null,
+    }));
     return table;
   });
 }
@@ -1373,25 +1381,28 @@ function dessinePluie(ms) {   // en coordonnées d'écran
 
 /* ---------------- dessin ---------------- */
 function obj(n, x, y, l, alpha = 1) { const i = IMG[n]; if (!i) return; if (!l) l = META.objets[n].l; const h = l * i.height / i.width; cx.globalAlpha = alpha; cx.drawImage(i, x - l / 2, y - h, l, h); cx.globalAlpha = 1; }
-// client assis vu de dos : le haut de sa pose de marche « haut », la taille fondue sur le tabouret
-const DOS = {}, DOS_FR = .68;
-function dos(nom) {
-  if (DOS[nom]) return DOS[nom];
-  const m = META.persos[nom], i = IMG[nom]; if (!i || !m || !i.complete) return null;
-  const h = Math.round(m.h * DOS_FR), c = document.createElement('canvas'); c.width = m.w; c.height = h;
-  const g = c.getContext('2d'); g.drawImage(i, 0, 4 * m.h, m.w, h, 0, 0, m.w, h);
-  g.globalCompositeOperation = 'destination-out';
-  const d = g.createLinearGradient(0, h - 12, 0, h); d.addColorStop(0, 'rgba(0,0,0,0)'); d.addColorStop(1, 'rgba(0,0,0,1)');
-  g.fillStyle = d; g.fillRect(0, h - 12, m.w, 12);
-  return (DOS[nom] = c);
+function dessineClientAssis(c, ms) {
+  const { siege, x, y } = c.place, vues = ASSIS[c.nom];
+  if (!vues || !IMG.assis) return;
+  const images = vues[siege.vue] || vues.dos;
+  const mange = c.etat === 'mange';
+  const [sx, sy, w, h, ax, ay] = images[mange && Math.floor(ms / 740 + x * .02) % 3 !== 0 ? 1 : 0];
+  cx.save();
+  cx.translate(x, y);
+  if (siege.miroir) cx.scale(-1, 1);
+  cx.drawImage(IMG.assis, sx, sy, w, h, -ax, -ay, w, h);
+  cx.restore();
 }
-function assisDos(c, ms) {
-  const t = ms / 1000;
-  const pl = c.place, m = META.persos[c.nom], img = dos(c.nom); if (!img) return;
-  const s = 1 / m.d, mange = c.etat === 'mange';
-  const hoche = mange ? Math.max(0, Math.sin(t * 5 + pl.x)) * 3 : Math.sin(t * 1.3 + pl.x) * .8;
-  const assise = pl.table.y - (modeleTable(pl.table.m).rue ? 76 : 80) + (pl.y - pl.table.y + 4);
-  cx.drawImage(img, pl.x - m.ax * s, assise - img.height * s + hoche, img.width * s, img.height * s);
+function dossierChaise(t, modele) {
+  const img = IMG[modele.img];
+  if (!img) return;
+  const facteur = modele.largeur / img.width;
+  const h = img.height * facteur;
+  const y = t.y - 78;
+  cx.save();
+  cx.beginPath(); cx.rect(t.x - 31, y, 62, 29); cx.clip();
+  cx.drawImage(img, t.x - modele.largeur / 2, t.y - h, modele.largeur, h);
+  cx.restore();
 }
 function perso(nom, x, y, ligne, col) { const m = META.persos[nom], i = IMG[nom]; if (!i || !m) return; const s = 1 / m.d; cx.drawImage(i, col * m.w, ligne * m.h, m.w, m.h, x - m.ax * s, y - m.ay * s, m.w * s, m.h * s); }
 const PAS = [1, 2, 3, 2];
@@ -1518,6 +1529,115 @@ function decorInterieur() {
   }
   return fondOuvert;
 }
+// Les coordonnées d'un mur latéral sont sa profondeur au sol et la hauteur au-dessus du sol.
+const MURS_LATERAUX = {
+  gauche: { pied: 108, biais: -.34, joint: 614, fin: 1517 },
+  droite: { pied: 977, biais: .34, joint: 614, fin: 1517 },
+};
+const HAUTEUR_PROJETEE = .62;
+function pointSurMur(m, profondeur, hauteur) {
+  return { x: m.pied + hauteur * m.biais, y: profondeur - hauteur * HAUTEUR_PROJETEE };
+}
+function placeSurMur(g, m, profondeur, hauteur) {
+  const p = pointSurMur(m, profondeur, hauteur);
+  // L'axe horizontal de l'objet suit la profondeur. L'autre descend le long du mur.
+  g.transform(0, 1, -m.biais, HAUTEUR_PROJETEE, p.x, p.y);
+}
+function surfaceMur(g, mur, debut, fin, bas, haut) {
+  g.beginPath();
+  const sommets = [[debut, haut], [fin, haut], [fin, bas], [debut, bas]];
+  sommets.forEach(([p, h], i) => {
+    const v = pointSurMur(mur, p, h);
+    if (i === 0) g.moveTo(v.x, v.y); else g.lineTo(v.x, v.y);
+  });
+  g.closePath();
+}
+const CACHE_SALLE = new WeakMap();
+function salleAvecMurs(fond) {
+  if (CACHE_SALLE.has(fond)) return CACHE_SALLE.get(fond);
+  const c = document.createElement('canvas'); c.width = W; c.height = H_FOND;
+  const g = c.getContext('2d');
+  g.drawImage(fond, 0, 0, W, H_FOND);
+  const renove = a_('renovation');
+  repeintMur(g, fond, MURS_LATERAUX.gauche, renove);
+  if (a_('cloison')) repeintMur(g, fond, MURS_LATERAUX.droite, renove);
+  fenetreDeParis(g);
+  CACHE_SALLE.set(fond, c);
+  return c;
+}
+function repeintMur(g, fond, mur, renove) {
+  const gauche = mur.biais < 0;
+  const x = gauche ? 23 : 977, largeur = gauche ? 87 : 80;
+  const sx = fond.width / W, sy = fond.height / H_FOND;
+  g.save();
+  // On reprend la matière d'une zone intacte du même mur pour effacer les anciens raccords.
+  g.beginPath(); g.rect(x, mur.joint - 8, largeur, mur.fin - mur.joint + 8); g.clip();
+  const m = g.createLinearGradient(x, 0, x + largeur, 0);
+  m.addColorStop(0, renove ? '#bcb09a' : '#a58759');
+  m.addColorStop(.55, renove ? '#ddd0b6' : '#c1a477');
+  m.addColorStop(1, renove ? '#b9a991' : '#9d8059');
+  g.fillStyle = m; g.fillRect(x, mur.joint - 8, largeur, mur.fin - mur.joint + 8);
+  for (let y = mur.joint - 8; y < mur.fin; y += 137) {
+    g.save();
+    if (Math.round((y - mur.joint + 8) / 137) % 2) { g.translate(0, 2 * y + 137); g.scale(1, -1); }
+    g.globalAlpha = .68;
+    g.drawImage(fond, (gauche ? 34 : 986) * sx, 647 * sy, 62 * sx, 97 * sy, x, y, largeur, 138);
+    g.restore();
+  }
+
+  const hauteur = 88;
+  const debut = mur.joint, fin = mur.fin;
+  g.save();
+  placeSurMur(g, mur, debut, hauteur);
+  const longueur = fin - debut + hauteur * HAUTEUR_PROJETEE;
+  const teinte = g.createLinearGradient(0, 0, 0, hauteur);
+  teinte.addColorStop(0, renove ? '#a2a27a' : '#888265');
+  teinte.addColorStop(.26, renove ? '#73805e' : '#655e44');
+  teinte.addColorStop(1, renove ? '#687153' : '#514d37');
+  g.fillStyle = teinte; g.fillRect(0, 0, longueur, hauteur);
+  const largeurLame = 22;
+  for (let p = 0, i = 0; p < longueur; p += largeurLame, i++) {
+    g.fillStyle = i % 3 === 1 ? 'rgba(255,244,198,.095)' : 'rgba(36,30,18,.09)';
+    g.fillRect(p, 8, largeurLame - 1, hauteur - 13);
+    g.fillStyle = 'rgba(45,40,25,.33)'; g.fillRect(p, 8, 1.5, hauteur - 13);
+    g.fillStyle = 'rgba(255,242,199,.065)'; g.fillRect(p + 5, 14, 1, hauteur - 24);
+  }
+  g.fillStyle = renove ? '#737a58' : '#6b6045'; g.fillRect(0, 0, longueur, 8);
+  g.fillStyle = renove ? '#aaa382' : '#a09067'; g.fillRect(0, 0, longueur, 2.5);
+  g.fillStyle = 'rgba(43,35,19,.35)'; g.fillRect(0, hauteur - 5, longueur, 5);
+  g.restore();
+
+  // Le pied du mur se fond sur deux pixels dans le sol d'origine.
+  g.fillStyle = 'rgba(49,33,16,.21)'; g.fillRect(gauche ? mur.pied - 1 : mur.pied, debut, 2, fin - debut);
+  g.restore();
+}
+function fenetreDeParis(g) {
+  const mur = MURS_LATERAUX.gauche, debut = 924, fin = 1153, bas = 104, haut = 229;
+  const proche = pointSurMur(mur, fin, bas), loin = pointSurMur(mur, debut, haut);
+  g.save();
+  surfaceMur(g, mur, debut - 7, fin + 9, bas - 8, haut + 7);
+  g.fillStyle = 'rgba(48,33,21,.34)'; g.fill();
+  surfaceMur(g, mur, debut, fin, bas, haut); g.clip();
+  const ciel = g.createLinearGradient(0, loin.y, 0, proche.y);
+  ciel.addColorStop(0, '#d6dfe0'); ciel.addColorStop(1, '#d3b797');
+  g.fillStyle = ciel; g.fillRect(loin.x - 1, loin.y - 1, proche.x - loin.x + 2, proche.y - loin.y + 2);
+  // La ville conserve ses verticales : seul le cadre est projeté sur le mur.
+  if (IMG.accueil) g.drawImage(IMG.accueil, 865, 691, 168, 302, loin.x - 4, loin.y + 23, proche.x - loin.x + 8, proche.y - loin.y - 40);
+  g.fillStyle = 'rgba(241,222,177,.13)'; g.fillRect(loin.x, loin.y, proche.x - loin.x, proche.y - loin.y);
+  g.restore();
+
+  g.save();
+  placeSurMur(g, mur, debut, haut);
+  const largeur = fin - debut, hauteur = haut - bas;
+  g.shadowColor = 'rgba(43,33,20,.25)'; g.shadowOffsetX = 1.2; g.shadowOffsetY = 2;
+  g.strokeStyle = '#665537'; g.lineWidth = 8; g.strokeRect(0, 0, largeur, hauteur);
+  g.beginPath(); g.moveTo(largeur * .49, 0); g.lineTo(largeur * .49, hauteur);
+  g.moveTo(0, hauteur * .49); g.lineTo(largeur, hauteur * .49); g.stroke();
+  g.shadowColor = 'transparent';
+  g.strokeStyle = '#a08a60'; g.lineWidth = 2; g.strokeRect(1, 1, largeur - 2, hauteur - 2);
+  g.fillStyle = '#85704b'; g.fillRect(-6, hauteur - 2, largeur + 12, 9);
+  g.restore();
+}
 let rueCache;
 function dessineRue(fond) {
   if (!rueCache) {
@@ -1613,6 +1733,18 @@ function dessineDeco(id, i, alpha = 1) {
   if (!crochet || !it || !META.objets[it.img]) return;
   if (it.id === 'ardoise-mur') { dessineArdoise(crochet.x, crochet.y, true, alpha); return; }
   const largeur = i < 4 ? META.objets[it.img].l : Math.min(115, META.objets[it.img].l);
+  if (crochet.lateral && IMG[it.img]) {
+    const { cote, profondeur, hauteur } = crochet.lateral;
+    const im = IMG[it.img];
+    const l = Math.min(largeur, 114), h = Math.min(l * im.height / im.width, 142);
+    cx.save();
+    // Remonter le cadre depuis son crochet sans modifier le format de la planche source.
+    placeSurMur(cx, MURS_LATERAUX[cote], profondeur - l / 2, hauteur + h);
+    cx.globalAlpha = alpha;
+    cx.drawImage(im, 0, 0, l, h);
+    cx.restore();
+    return;
+  }
   obj(it.img, crochet.x, crochet.y, largeur, alpha);
 }
 
@@ -1624,7 +1756,7 @@ function dessine(temps) {
   cx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
   const fond = decorInterieur();
   if (fond) {
-    cx.drawImage(fond, 0, 0, W, H_FOND);
+    cx.drawImage(salleAvecMurs(fond), 0, 0);
     if (cam.y + lh > H_FOND) dessineRue(fond);
     if (a_('renovation')) dessineAbatJour();
   }
@@ -1696,9 +1828,14 @@ function dessine(temps) {
     }
     L.push({ y: m.y, f: () => m.type === 'ardoise' ? dessineArdoise(m.x, m.y) : obj(itemMeuble(m)?.img || m.type, m.x, m.y) });
   }
-  for (const t of TABLES) for (const pl of t.places) if (pl.client?.etat === 'mange') {
-    const modele = modeleTable(t.m), centre = modele.places.length === 4;
-    L.push({ y: t.y - 59, f: () => pizzaPosee(centre ? pl.x : t.x + (pl.cote ? 50 : -50), t.y - modele.dessus + (pl.y - t.y + 4), centre ? 16 : 19, pl.client.commande) });
+  for (const t of TABLES) {
+    const modele = modeleTable(t.m);
+    for (const pl of t.places) {
+      if (pl.client?.etat !== 'mange') continue;
+      const [x, y] = pl.siege.plat;
+      L.push({ y: t.y - 59, f: () => pizzaPosee(t.x + x, t.y + y, modele.places.length === 4 ? 15 : 17, pl.client.commande) });
+    }
+    if (t.modele === 'trattoria' && t.places[3].client) L.push({ y: t.y + 1, f: () => dossierChaise(t, modele) });
   }
   if (porteOuverte > .05 && !a_('cloison')) L.push({ y: 1560, f: () => {   // sans son linteau : celui de la façade, plus haut, sert de linteau
     const ouv = porteOuverte > .6; cx.save(); cx.beginPath(); cx.rect(0, ouv ? 1641 : 1600, W, 400); cx.clip();
@@ -1706,7 +1843,14 @@ function dessine(temps) {
   } });
   for (const c of clients) {
     const assis = c.etat === 'attend' || c.etat === 'mange';
-    if (assis) L.push({ y: c.place.table.y - 50, f: () => { assisDos(c, temps); if (c.critique && c.etat === 'attend' && Math.sin(temps / 700) > .7) texte('✎', c.place.x + 34, c.place.table.y - 150, 26, '#4a2a18'); if (c.etat === 'attend') bulle(c.place.x + (modeleTable(c.place.table.m).places.length === 4 ? (c.place.cote ? 1 : -1) * 11 : 0), c.place.table.y - 200 + (modeleTable(c.place.table.m).places.length === 4 && c.place.y > c.place.table.y ? 48 : 0), 1 - c.attente / R.patienceTable, c.commande); } });
+    if (assis) {
+      const pl = c.place;
+      L.push({ y: pl.siege.arriere ? pl.table.y - 61 : Math.min(pl.table.y, pl.y + 32), f: () => dessineClientAssis(c, temps) });
+      if (c.etat === 'attend') L.push({ y: pl.table.y + 3, f: () => {
+        if (c.critique && Math.sin(temps / 700) > .7) texte('✎', pl.x + 32, pl.y - 27, 24, '#4a2a18');
+        bulle(pl.x, pl.y - 116, 1 - c.attente / R.patienceTable, c.commande);
+      } });
+    }
     else L.push({ y: c.y, f: () => { ombre(c.x, c.y, 26); perso(c.nom, c.x, c.y, c.dir, cadre(c)); if (c.etat === 'fache') texte('Hmpf !', c.x, c.y - 165, 24, '#b8362a'); if (c.etat === 'file') bulle(c.x, c.y - 165, 1 - c.tf / (R.patienceFile * 1.6), null, 'F'); } });
   }
   if (chat) L.push({ y: chat.y, f: () => dessineChat(chat, temps) });
@@ -1763,8 +1907,8 @@ function boucle(t) {
   dessine(t); requestAnimationFrame(boucle);
 }
 (async () => {
-  META = await (await fetch('a/sprites.json')).json();
-  await Promise.all(['fond-n1', 'marco', 'marco-travail', 'n1-four', 'n1-four-allume', 'n1-four-fumee', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie',
+  [META, ASSIS] = await Promise.all(['a/sprites.json', 'a/assis.json'].map(async url => (await fetch(url)).json()));
+  await Promise.all(['fond-n1', 'accueil', 'assis', 'marco', 'marco-travail', 'n1-four', 'n1-four-allume', 'n1-four-fumee', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie',
     'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-entrouverte', 'porte-ouverte'].map(charge));
   document.getElementById('charge').remove();
   rebatir();
