@@ -84,6 +84,9 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Le sol de la cuisine devant le mur (`sol_libre`) n'est pas redessiné : seuls la planche du passe-plat et le mur passent devant.
 - Avec une serveuse, Marco pose la pizza cuite sur le passe-plat (depuis le four ou côté cuisine du passe-plat).
 
+## Parties (5 déc. 2026)
+- 3 emplacements sur la page d'accueil (clés `pizzeria.v3`, `pizzeria.v3.2`, `pizzeria.v3.3`, partie choisie dans `pizzeria.partie`) : résumé, Continuer / Nouvelle partie, effacer en deux touches. Bouton « Parties » dans le carnet pour revenir à l'accueil.
+
 ## Reste à faire
 - Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche.
 - Musiques Gemini (les fichiers reçus étaient des pages de connexion Google).

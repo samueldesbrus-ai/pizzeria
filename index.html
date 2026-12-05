@@ -69,6 +69,7 @@
     background-image: repeating-linear-gradient(transparent 0 27px, rgba(74,42,24,.12) 27px 28px); box-shadow: 0 -8px 30px rgba(0,0,0,.4); }
   #carnet .entete { display: flex; align-items: center; gap: 10px; font-size: 19px; }
   #carnet .solde { margin-left: auto; font-size: 15px; color: #6b4a2b; }
+  #carnet .parties-btn { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--brun); background: #fffaf0; color: var(--brun); }
   #carnet .fermer { font: inherit; font-size: 28px; line-height: 1; background: none; border: 0; color: var(--brun); cursor: pointer; padding: 0 4px; }
   #carnet .onglets { flex: none; display: flex; gap: 4px; overflow-x: auto; margin: 8px -4px; padding: 0 4px; }
   #carnet .onglets button { font: inherit; font-size: 14px; white-space: nowrap; padding: 6px 10px; border: 1.5px solid var(--brun); border-radius: 999px; background: #fffaf0; color: var(--brun); }
@@ -95,6 +96,16 @@
   #accueil button { font: inherit; font-size: 22px; font-weight: bold; color: var(--creme); background: var(--rouge); border: 3px solid var(--brun);
     border-radius: 999px; padding: 12px 34px; box-shadow: 0 5px 0 var(--brun); cursor: pointer; animation: battement 1.6s ease-in-out infinite; }
   @keyframes battement { 50% { transform: scale(1.05); } }
+  #accueil .parties { display: flex; flex-direction: column; gap: 8px; width: min(92vw, 440px); }
+  #accueil .partie { display: flex; align-items: center; gap: 8px; background: rgba(251,241,222,.94); border: 2px solid var(--brun); border-radius: 14px;
+    padding: 7px 8px 7px 12px; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  #accueil .partie .txt { flex: 1; min-width: 0; line-height: 1.2; } #accueil .partie b { font-size: 17px; }
+  #accueil .partie small { display: block; font-size: 12.5px; color: #6b4a2b; }
+  #accueil .partie button.jouer { font-size: 16px; padding: 8px 14px; box-shadow: 0 3px 0 var(--brun); animation: none; flex: none; }
+  #accueil .partie.vide button.jouer { background: var(--vert); }
+  #accueil .partie:first-child:not(.vide) button.jouer, #accueil .parties:not(:has(.partie:not(.vide))) .partie:first-child button.jouer { animation: battement 1.6s ease-in-out infinite; }
+  #accueil .partie button.effacer { font-size: 18px; padding: 4px 9px; background: transparent; color: var(--brun); border: 1.5px solid rgba(74,42,24,.4); box-shadow: none; animation: none; flex: none; }
+  #accueil .partie button.effacer.sur { font-size: 13px; background: var(--rouge); color: var(--creme); border-color: var(--brun); }
   #accueil .lieu { font-size: 15px; font-style: italic; color: var(--creme); text-shadow: 0 2px 4px #000; }
   #charge { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--creme);
     font-size: 20px; font-style: italic; z-index: 9; background: #2b1a10; }
@@ -111,12 +122,12 @@
 <div id="carte"><div class="c"><div class="sur"></div><h2></h2><canvas width="220" height="260"></canvas><p></p><div class="boutons"></div></div></div>
 <button id="btn-carnet" aria-label="Carnet du patron"><span>Carnet</span></button>
 <div id="carnet"><div class="feuille">
-  <div class="entete"><b>Carnet du patron</b><span class="solde"></span><button class="fermer" aria-label="Fermer">×</button></div>
+  <div class="entete"><b>Carnet du patron</b><span class="solde"></span><button class="parties-btn">Parties</button><button class="fermer" aria-label="Fermer">×</button></div>
   <div class="onglets"></div><div class="liste"></div>
 </div></div>
 <div id="pose"><span>Fais glisser pour placer</span><button class="annule">Annuler</button><button class="ok">Poser ici</button></div>
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
-  <div class="bas"><button>Ouvrir la pizzeria</button><div class="lieu">Paris, 1964</div></div></div>
+  <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <script type="module" src="jeu.js"></script>
 </body>

@@ -6,7 +6,10 @@ const W = 1080, H = 1920;
 const P = new URLSearchParams(location.search);
 const VITESSE = +(P.get('vitesse') || 1);
 const PILOTE = P.has('pilote');
-const CLE = 'pizzeria.v3';
+// trois parties possibles : la 1re garde l'ancienne clé de sauvegarde
+const cleDe = n => n === 1 ? 'pizzeria.v3' : 'pizzeria.v3.' + n;
+let PARTIE = 1; try { PARTIE = Math.min(3, Math.max(1, +localStorage.getItem('pizzeria.partie') || 1)); } catch (e) {}
+const CLE = cleDe(PARTIE);
 if (P.has('neuf')) try { localStorage.removeItem(CLE); } catch (e) {}
 
 /* ---------------- réglages ---------------- */
@@ -115,7 +118,7 @@ const S = { argent: 0, vus: {}, meubles: [{ type: 'table', x: 380, y: 1060 }], c
 try { Object.assign(S, JSON.parse(localStorage.getItem(CLE)) || {}); } catch (e) {}
 if (P.has('atelier')) S.argent += 500;
 const a_ = id => !!S.achats[id];
-function sauve() { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} }
+function sauve() { S.date = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} }
 setInterval(sauve, 3000);
 addEventListener('pagehide', sauve);
 function reputation() {
@@ -455,6 +458,7 @@ const carnetEl = document.getElementById('carnet'), btnCarnet = document.getElem
 let carnetOuvert = false, ongletCarnet = 'meubles';
 btnCarnet.onclick = () => { initSon(); ouvreCarnet(); };
 carnetEl.querySelector('.fermer').onclick = () => fermeCarnet();
+carnetEl.querySelector('.parties-btn').onclick = () => { sauve(); location.replace(location.pathname); };
 function ouvreCarnet() { carnetOuvert = true; majPause(); carnetEl.classList.add('ouvert'); rendCarnet(); son('carte', .3); btnCarnet.classList.remove('appel'); }
 function fermeCarnet() { carnetOuvert = false; carnetEl.classList.remove('ouvert'); majPause(); }
 function crochetLibre() { const pris = Object.values(S.murs); return CROCHETS.findIndex((c, i) => !pris.includes(i) && (!c.ext || a_('cloison'))); }
@@ -1180,9 +1184,8 @@ function boucle(t) {
   const acc = document.getElementById('accueil');
   if (PILOTE || P.get('evt') || P.has('direct')) demarre();
   else {
-    acc.querySelector('button').textContent = S.vus.c_intro ? 'Rouvrir la pizzeria' : 'Ouvrir la pizzeria';
+    rendParties(acc, () => { acc.classList.add('cache'); initSon(); son('clochette', .5); demarre(); });
     acc.classList.remove('cache');
-    acc.querySelector('button').onclick = () => { acc.classList.add('cache'); initSon(); son('clochette', .5); demarre(); };
   }
   Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
     'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'n3-four', 'fond-n1b',
@@ -1190,6 +1193,40 @@ function boucle(t) {
     ...Object.keys(RECETTES).map(k => 'p-' + k).filter(n => META.objets[n])].map(charge));
   setInterval(() => { if (S.vus.encaisse && btnCarnet.classList.contains('cache')) { btnCarnet.classList.remove('cache'); btnCarnet.classList.add('appel'); } }, 500);
 })();
+
+/* ---------------- les parties (page d'accueil) ---------------- */
+function resumePartie(n) {
+  let d = null; try { d = JSON.parse(localStorage.getItem(cleDe(n))); } catch (e) {}
+  if (!d || !d.vus || !d.vus.c_intro) return null;
+  const a = d.achats || {}, equipe = (d.pizzaiolo ? 1 : 0) + ['giulia', 'toni', 'albert'].filter(k => a[k]).length;
+  const lieu = a.cloison ? 'Boui-boui agrandi' : 'Boui-boui';
+  const quand = d.date ? new Date(d.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+  return `${lieu} · ${Math.floor(d.argent || 0)} F · ${equipe ? equipe + (equipe > 1 ? ' employés' : ' employé') : 'Marco seul'} · ${Object.keys(d.recettes || {}).length} pizzas${quand ? ' · ' + quand : ''}`;
+}
+function rendParties(acc, joue) {
+  const liste = acc.querySelector('.parties'); liste.innerHTML = '';
+  for (let n = 1; n <= 3; n++) {
+    const r = resumePartie(n), d = document.createElement('div'); d.className = 'partie' + (r ? '' : ' vide');
+    d.innerHTML = `<div class="txt"><b>Pizzeria n° ${n}</b><small>${r || 'Emplacement libre'}</small></div>`;
+    const b = document.createElement('button'); b.className = 'jouer'; b.textContent = r ? 'Continuer' : 'Nouvelle partie';
+    b.onclick = () => {
+      try { localStorage.setItem('pizzeria.partie', n); } catch (e) {}
+      if (n === PARTIE) joue(); else location.replace(location.pathname + '?direct');   // autre partie : on recharge le jeu dessus
+    };
+    d.appendChild(b);
+    if (r) {
+      const x = document.createElement('button'); x.className = 'effacer'; x.textContent = '×'; x.setAttribute('aria-label', 'Effacer cette partie');
+      x.onclick = () => {
+        if (!x.classList.contains('sur')) { x.classList.add('sur'); x.textContent = 'Effacer ?'; setTimeout(() => { x.classList.remove('sur'); x.textContent = '×'; }, 3000); return; }
+        try { localStorage.removeItem(cleDe(n)); } catch (e) {}
+        if (n === PARTIE) location.replace(location.pathname); else rendParties(acc, joue);
+      };
+      d.appendChild(x);
+    }
+    liste.appendChild(d);
+  }
+}
+const versAccueil = () => location.replace(location.pathname);
 
 window.JEU = { pizzaIcone, achete, CATALOGUE, get dbg() { return { enPause, pose: !!pose, carnetOuvert, carte: carteEl.classList.contains("ouverte"), pil: pil.chemin.slice(0, 3), pilIdx, IN }; }, get audio() { return AC && { etat: AC.state, sons: Object.keys(BUF).length }; }, S, heros, FOUR, PLAN, FILE,
   get clients() { return clients; }, get equipe() { return equipe; }, get fps() { return fps; }, get tables() { return TABLES.length; }, get evt() { return EVT && { id: EVT.id, t: Math.round(EVT.t), chat: chat && chat.etat, mus: musicien && musicien.etat }; }, lance: lanceEvt, MOD };
