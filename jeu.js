@@ -644,7 +644,18 @@ function fermeCarte() { carteEl.classList.remove('ouverte'); initSon(); montreCa
 const carnetEl = document.getElementById('carnet'), btnCarnet = document.getElementById('btn-carnet');
 let carnetOuvert = false, ongletCarnet = 'meubles';
 btnCarnet.onclick = () => { if (!pose) { initSon(); ouvreCarnet(); } };
-carnetEl.querySelector('.fermer').onclick = () => fermeCarnet();
+function quitteCarnet() {
+  fermeCarnet();
+  btnCarnet.focus({ preventScroll: true });
+}
+carnetEl.querySelector('.fermer').onclick = quitteCarnet;
+carnetEl.querySelector('.retour-jeu').onclick = quitteCarnet;
+carnetEl.addEventListener('click', e => { if (e.target === carnetEl) quitteCarnet(); });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !carnetOuvert || carteEl.classList.contains('ouverte')) return;
+  e.preventDefault();
+  quitteCarnet();
+});
 carnetEl.querySelector('.parties-btn').onclick = () => { sauve(); location.replace(location.pathname); };
 function ouvreCarnet() { carnetOuvert = true; majPause(); carnetEl.classList.add('ouvert'); rendCarnet(); son('carte', .3); btnCarnet.classList.remove('appel'); }
 function fermeCarnet() { carnetOuvert = false; carnetEl.classList.remove('ouvert'); majPause(); }
