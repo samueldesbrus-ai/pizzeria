@@ -73,6 +73,10 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Embauches au choix : serveuse Giulia / Lucia (+2 F par client qu'elle sert) / Paulette (salle plus patiente ×1,2) ; commis Toni / Momo (rapide, blagueur) ; caisse Albert / Josette (lente, +1 F par client). `S.equipe` garde le choix.
 - Planches 10, 11 et 18 (clients assis) dessinées de profil, pas de dos : non utilisées. Sofia, objets d'événements, mobilier trattoria et rue, décors 30-32, carte de Paris, déco de saison, interface, écussons, triporteur, pigeon : importés ou en attente pour la suite.
 
+## Passe-plat et caisse (5 déc. 2026)
+- Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.
+- Caisse : on encaisse n'importe où dans `ZONE_CAISSE` derrière le comptoir (tapis pointillé), plus besoin de viser l'empreinte.
+
 ## Reste à faire
 - Bilan du soir et journées ; déménagement vers la trattoria (standing 2 = visuels du prototype 1) ; choix de déco libres ; qualité et prix ; réputation plus riche.
 - Musiques Gemini (les fichiers reçus étaient des pages de connexion Google).

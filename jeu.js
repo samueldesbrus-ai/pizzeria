@@ -66,7 +66,11 @@ const POSTES = {
   plan: [{ x: 385, y: 468, dir: 4 }, { x: 456, y: 468, dir: 4 }],
   four: [{ x: 172, y: 468, dir: 4 }, { x: 240, y: 468, dir: 4 }],
   caisse: [{ x: 300, y: 702, dir: 0 }],
+  passe: [{ x: 353, y: 660, dir: 4 }],   // côté salle du passe-plat : on y prend les pizzas prêtes
 };
+const ZONE_CAISSE = { x0: 195, x1: 405, y0: 678, y1: 745 };   // n'importe où derrière le comptoir, on encaisse
+const dansZoneCaisse = a => a.x > ZONE_CAISSE.x0 && a.x < ZONE_CAISSE.x1 && a.y > ZONE_CAISSE.y0 && a.y < ZONE_CAISSE.y1;
+const COMPTOIR_PASSE = { x: 353, y: 482 };   // le plateau en bois du passe-plat
 const CROCHETS = [{ x: 215, y: 600 }, { x: 470, y: 598 }, { x: 760, y: 395, ext: 1 }, { x: 900, y: 395, ext: 1 }];
 
 /* ---------------- le carnet du patron ---------------- */
@@ -346,6 +350,8 @@ function travaille(a, dt) {
       if (r.prendPate && FOUR.passe.length < R.passe) FOUR.passe.push({ r: q.r, t: 0 }); else { a.tient = { k: 'pizza', r: q.r }; marque('sortie'); }
     }
     if (a.tient && a.tient.k === 'pizza' && r.prendPate && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; }
+  }
+  if (p === 'four' || p === 'passe') {
     if (!a.tient && r.sert && FOUR.passe.length) {   // prendre sur la passe une pizza qu'un client attend
       const voulu = clients.filter(c => c.etat === 'attend' && (!c.reserve || c.reserve === a)).map(c => c.commande);
       const i = FOUR.passe.findIndex(p => voulu.includes(p.r)); if (i >= 0) a.tient = { k: 'pizza', r: FOUR.passe.splice(i, 1)[0].r };
@@ -566,7 +572,8 @@ function ia(a, dt) {
     if (a.tient && a.tient.k === 'pizza') {
       const cc = clients.find(x => x.etat === 'attend' && x.commande === a.tient.r && (!x.reserve || x.reserve === a));
       if (cc) { cc.reserve = a; but = { x: cc.place.table.x, y: cc.place.table.y + 60 }; } else but = { x: 470, y: 780 };
-    } else if (clients.some(x => x.etat === 'attend' && !x.reserve && dispo(x.commande))) poste = 'four';
+    } else if (clients.some(x => x.etat === 'attend' && !x.reserve && FOUR.passe.some(p => p.r === x.commande))) poste = 'passe';
+    else if (clients.some(x => x.etat === 'attend' && !x.reserve && dispo(x.commande))) poste = 'four';
     else if (!albert && FILE[0] && (!CAISSE.par || CAISSE.par === a) && heros.poste !== 'caisse') poste = 'caisse';
     else but = { x: 470, y: 780 };
   }
@@ -598,7 +605,8 @@ function pilote() {
   if (FILE[0] && FILE[0].etat === 'file' && !caissier) but = POSTES.caisse[0];
   else if (heros.tient && heros.tient.k === 'pizza') { const c = attend.find(c => c.commande === heros.tient.r); but = c ? { x: c.place.table.x, y: c.place.table.y + 60 } : { x: 470, y: 780 }; }
   else if (heros.tient) but = posteLibre('four', heros);
-  else if ((pret && !S.pizzaiolo) || FOUR.passe.some(p => attend.some(c => c.commande === p.r && !c.reserve))) but = posteLibre('four', heros);
+  else if (FOUR.passe.some(p => attend.some(c => c.commande === p.r && !c.reserve))) but = posteLibre('passe', heros);
+  else if (pret && !S.pizzaiolo) but = posteLibre('four', heros);
   else if (ch && S.argent > 0) but = { x: ch.x, y: ch.y + 10 };
   else if ((manque() || PLAN.prog > 0) && (!S.pizzaiolo || PLAN.stock.length < 2)) but = posteLibre('plan', heros);
   else but = { x: 470, y: 780 };
@@ -620,7 +628,8 @@ function maj(dt) {
   if ((IN.x || IN.y) && heros.travail !== 'enfourne') {
     const v = R.vHeros * dt; bouge(heros, IN.x * v, IN.y * v); heros.dir = dirDe(IN.x, IN.y); heros.pas += dt; heros.bouge = true; heros.poste = null;
     if (!S.vus.bouge) { S.vus.bouge = 1; indEl.style.opacity = 0; }
-  } else if (heros.travail !== 'enfourne') {
+  } else if (heros.travail !== 'enfourne' && dansZoneCaisse(heros)) { heros.poste = 'caisse'; heros.dir = 0; }
+  else if (heros.travail !== 'enfourne') {
     let best = null, bd = 62;
     for (const [nom, sps] of Object.entries(POSTES)) for (const sp of sps) { const d = dist(heros, sp); if (d < bd && !occupe(sp, heros)) { bd = d; best = [nom, sp]; } }
     if (best) {
@@ -636,7 +645,7 @@ function maj(dt) {
   for (const q of FOUR.dedans) { const av = q.t; q.t += dt; const f = RECETTES[q.r].four; if (av < f && q.t >= f) son('ding', .35); }
   for (const p of FOUR.passe) p.t += dt;
   const froides = FOUR.passe.filter(p => p.t > 45);
-  if (froides.length) { FOUR.passe = FOUR.passe.filter(p => p.t <= 45); effets.push({ type: 'texte', txt: 'Froide, jetée', x: FOUR.x + 98, y: FOUR.y - 40, t: 0, rouge: 1 }); }
+  if (froides.length) { FOUR.passe = FOUR.passe.filter(p => p.t <= 45); effets.push({ type: 'texte', txt: 'Froide, jetée', x: COMPTOIR_PASSE.x, y: COMPTOIR_PASSE.y - 40, t: 0, rouge: 1 }); }
   const brulees = FOUR.dedans.filter(q => q.t >= RECETTES[q.r].four + R.brule);
   if (brulees.length) { FOUR.dedans = FOUR.dedans.filter(q => !brulees.includes(q)); son('brule', .5); effets.push({ type: 'fumee', x: FOUR.x, y: FOUR.y - 150, t: 0 }); carte('brule'); }
   prochaineArrivee -= dt;
@@ -1000,7 +1009,12 @@ function dessine(temps) {
   cx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
   const fond = a_('cloison') && IMG['fond-n1b'] ? IMG['fond-n1b'] : IMG['fond-n1']; if (fond) cx.drawImage(fond, 0, 0, W, H);
   for (const [id, i] of Object.entries(S.murs)) { const c = CROCHETS[i], it = CATALOGUE.find(x => x.id === id); if (c && it && META.objets[it.img]) obj(it.img, c.x, c.y); }
-  for (const [nom, sps] of Object.entries(POSTES)) for (const sp of sps) if (!occupe(sp, null) || dist(heros, sp) < 3) marquePoste(sp, heros.poste === nom && dist(heros, sp) < 3, temps);
+  for (const [nom, sps] of Object.entries(POSTES)) for (const sp of sps) if (nom !== 'caisse' && (!occupe(sp, null) || dist(heros, sp) < 3)) marquePoste(sp, heros.poste === nom && dist(heros, sp) < 3, temps);
+  if (!equipe.some(e => e.poste === 'caisse') || heros.poste === 'caisse') {   // la zone de caisse : un tapis pointillé derrière le comptoir
+    const z = ZONE_CAISSE, on = heros.poste === 'caisse';
+    cx.save(); cx.globalAlpha = on ? .9 : .38 + .12 * Math.sin(temps / 300); cx.strokeStyle = '#f2b632'; cx.lineWidth = 4; cx.setLineDash([10, 7]);
+    cx.beginPath(); cx.roundRect(z.x0 + 8, z.y0 + 6, z.x1 - z.x0 - 16, z.y1 - z.y0 - 12, 18); cx.stroke(); cx.restore();
+  }
   for (const ch of S.chantiers) {
     const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
     obj('case', ch.x, ch.y + 40, 170, pres ? 1 : .85);
@@ -1018,8 +1032,14 @@ function dessine(temps) {
       pizzaIcone(cx, bx - 14, by + 4, 10, q.r);
     });
     const pret = FOUR.dedans.find(q => q.t >= RECETTES[q.r].four); if (pret) bulle(FOUR.x, FOUR.y - 205, undefined, pret.r);
-    FOUR.passe.forEach((p, i) => { cx.globalAlpha = p.t > 30 ? .6 : 1; pizzaIcone(cx, FOUR.x + 98, FOUR.y + 4 - i * 10, 20, p.r); cx.globalAlpha = 1; });
   } });
+  L.push({ y: COMPTOIR_PASSE.y + 8, f: () => FOUR.passe.forEach((p, i) => {
+    const n = FOUR.passe.length, x = COMPTOIR_PASSE.x + (i - (n - 1) / 2) * (n > 3 ? 36 : 44), y = COMPTOIR_PASSE.y;
+    cx.globalAlpha = p.t > 30 ? .65 : 1;
+    if (IMG.assiette) obj('assiette', x, y + 20, 52); pizzaIcone(cx, x, y, 15, p.r);
+    if (p.t > 30) texte('~', x + 12, y - 16, 18, '#8aa0b8');
+    cx.globalAlpha = 1;
+  }) });
   L.push({ y: PLAN.y, f: () => {
     obj(PLAN.stock.length ? 'n1-plan-garnie' : PLAN.prog > 0 ? 'n1-plan-pate' : 'n1-plan', PLAN.x, PLAN.y);
     PLAN.stock.forEach((r, i) => pizzaIcone(cx, PLAN.x - 40 + i * 32, PLAN.y - 125, 14, r, 1));
@@ -1106,7 +1126,7 @@ function boucle(t) {
   }
   Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
     'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'n3-four', 'fond-n1b',
-    'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
+    'assiette', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
     ...Object.keys(RECETTES).map(k => 'p-' + k).filter(n => META.objets[n])].map(charge));
   setInterval(() => { if (S.vus.encaisse && btnCarnet.classList.contains('cache')) { btnCarnet.classList.remove('cache'); btnCarnet.classList.add('appel'); } }, 500);
 })();
