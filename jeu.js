@@ -65,10 +65,36 @@ addEventListener('pagehide', sauve);
 const IMG = {}; let META;
 const charge = n => new Promise(ok => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = ok; i.src = `a/${n}.webp`; });
 
-/* ---------------- sons ---------------- */
-const SONS = {}; let sonOk = false;
-for (const n of ['piece', 'bourse', 'construit', 'niveau', 'carte', 'decouverte']) { const a = new Audio(`s/${n}.mp3`); a.preload = 'auto'; SONS[n] = a; }
-function son(n, vol = .6) { if (!sonOk || !SONS[n]) return; const a = SONS[n].cloneNode(); a.volume = vol; a.play().catch(() => {}); }
+/* ---------------- sons (Web Audio : boucles sans couture) ---------------- */
+const SONS_LISTE = ['piece', 'bourse', 'construit', 'niveau', 'carte', 'decouverte', 'clochette', 'porte', 'ding', 'caisse', 'petrir', 'brule', 'salle-calme', 'salle-pleine'];
+let AC = null; const BUF = {}, BOUCLES = {};
+function initSon() {   // l'audio ne démarre qu'après un premier geste (règle des navigateurs)
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  for (const n of SONS_LISTE) fetch(`s/${n}.mp3`).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[n] = d; }).catch(() => {});
+}
+function son(n, vol = .6) {
+  if (!AC || !BUF[n] || AC.state !== 'running') return;
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF[n]; g.gain.value = vol; s.connect(g).connect(AC.destination); s.start();
+}
+function boucleSon(n, vol) {   // fixe le volume visé d'une ambiance, avec un fondu doux
+  if (!AC || !BUF[n]) return;
+  let b = BOUCLES[n];
+  if (!b) {
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF[n]; s.loop = true; g.gain.value = 0;
+    s.connect(g).connect(AC.destination); s.start(0, Math.random() * BUF[n].duration); b = BOUCLES[n] = { g };
+  }
+  b.g.gain.setTargetAtTime(vol, AC.currentTime, 1.5);
+}
+addEventListener('visibilitychange', () => { if (!AC) return; document.hidden ? AC.suspend() : AC.resume(); });
+let tAmbiance = 0;
+function ambiance(dt) {   // le brouhaha suit le remplissage de la salle
+  tAmbiance -= dt; if (tAmbiance > 0) return; tAmbiance = .5;
+  const places = TABLES.filter(t => t.id === 't1' || fait(t.id)).length * 2;
+  const r = Math.min(1, clients.filter(c => c.etat !== 'paye' && c.etat !== 'fache').length / Math.max(2, places));
+  boucleSon('salle-calme', .10 + .45 * Math.min(1, r * 2));
+  boucleSon('salle-pleine', .6 * Math.pow(Math.max(0, (r - .35) / .65), 1.2));
+}
 
 /* ---------------- toile et caméra ---------------- */
 const cv = document.getElementById('jeu'), cx = cv.getContext('2d');
@@ -85,14 +111,14 @@ addEventListener('resize', taille); taille();
 /* ---------------- entrées : doigt et clavier ---------------- */
 const IN = { x: 0, y: 0 }; const doigt = { id: null, ox: 0, oy: 0, x: 0, y: 0 }; const touches = {};
 cv.addEventListener('pointerdown', e => {
-  sonOk = true; if (doigt.id !== null) return;
+  initSon(); if (doigt.id !== null) return;
   Object.assign(doigt, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY });
   cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => { if (e.pointerId === doigt.id) { doigt.x = e.clientX; doigt.y = e.clientY; } });
 const lache = e => { if (e.pointerId === doigt.id) doigt.id = null; };
 cv.addEventListener('pointerup', lache); cv.addEventListener('pointercancel', lache);
-addEventListener('keydown', e => { touches[e.key.toLowerCase()] = 1; sonOk = true; });
+addEventListener('keydown', e => { touches[e.key.toLowerCase()] = 1; initSon(); });
 addEventListener('keyup', e => { touches[e.key.toLowerCase()] = 0; });
 function lireEntree() {
   let x = 0, y = 0;
@@ -165,6 +191,7 @@ function nouveauClient() {
   const t = pl.table, bas = t.y + 62;
   c.chemin = [{ x: 540, y: 1520 }, { x: ALLEE, y: bas }, { x: pl.x, y: bas }, { x: pl.x, y: pl.y }];
   clients.push(c);
+  son('porte', .3); setTimeout(() => son('clochette', .3), 250);
 }
 function sortie(c) {
   const t = c.place.table, bas = t.y + 62;
@@ -225,7 +252,7 @@ function montreCarte() {
   carteEl.classList.add('ouverte'); son('carte', .4);
   if (PILOTE) setTimeout(fermeCarte, 50);
 }
-function fermeCarte() { carteEl.classList.remove('ouverte'); sonOk = true; montreCarte(); }
+function fermeCarte() { carteEl.classList.remove('ouverte'); initSon(); montreCarte(); }
 carteEl.querySelector('button').addEventListener('click', fermeCarte);
 
 /* ---------------- objectif et flèche ---------------- */
@@ -267,7 +294,7 @@ function maj(dt) {
   // fours
   for (const f of FOURS) {
     if (!(f.id === 'f1' || fait(f.id))) continue;
-    if (f.stock < R.stockFour) { f.t += dt; if (f.t >= R.cuisson) { f.t = 0; f.stock++; } } else f.t = 0;
+    if (f.stock < R.stockFour) { f.t += dt; if (f.t >= R.cuisson) { f.t = 0; f.stock++; son('ding', .18); } } else f.t = 0;
   }
   // prendre au four
   prisPizza -= dt;
@@ -308,6 +335,7 @@ function maj(dt) {
   clients = clients.filter(c => !c.fini);
   // Giulia
   if (giulia) ia_giulia(dt);
+  ambiance(dt);
   // effets
   for (const e of effets) e.t += dt;
   effets = effets.filter(e => e.t < 1.2);
@@ -501,4 +529,4 @@ function boucle(t) {
 })();
 
 // pour les tests
-window.JEU = { get pil() { return pil; }, IN, S, heros, get clients() { return clients; }, get billets() { return billets; }, get giulia() { return giulia; }, FOURS, get fps() { return fps; } };
+window.JEU = { get audio() { return AC && { etat: AC.state, sons: Object.keys(BUF).length, boucles: Object.keys(BOUCLES) }; }, get pil() { return pil; }, IN, S, heros, get clients() { return clients; }, get billets() { return billets; }, get giulia() { return giulia; }, FOURS, get fps() { return fps; } };

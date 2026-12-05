@@ -33,6 +33,19 @@ Cahier de conception complet (recherche, leçons des jeux précédents) : https:
 - Hauteurs dans le monde : Marco 150, Giulia 135, clients 129 à 146. Densité 1,3 px par unité.
 - Ouvrier + dame : 2e version de la planche (la 1re avait une grille irrégulière).
 
+## Sons (5 déc. 2026)
+- Bruitages générés par Claude avec ElevenLabs (flux « Mamma Mia Calzone — sons »), choisis par Samuel, normalisés en volume dans `s/`.
+- `clochette` + `porte` à l'arrivée d'un client ; `ding` quand une pizza sort du four ; `salle-calme` et `salle-pleine` = deux boucles mêlées selon le remplissage de la salle.
+- En réserve pour la nouvelle boucle : `petrir`, `brule`, `caisse`. À générer : assiette posée.
+- `porte.mp3` vient de « New_sfx_node_7 » (identifié par analyse : grincement grave) ; si c'est en fait la pelle du four, inverser.
+- Musiques : générées par Samuel avec Gemini (prompts par niveau de standing, coup de feu, bilan du soir). Le premier envoi était des pages de connexion Google, pas des fichiers audio.
+
+## Nouvelle boucle validée (5 déc. 2026, à coder quand les planches arrivent)
+- Départ dans un boui-boui (standing 1 : terne, pauvre), Marco fait tout : pâte au plan de travail → four (cuit 6 s, brûle si on oublie) → service à table → le client paie à la caisse en sortant.
+- Embauches (3 à 5 min avant la première, choix entre candidats) : pizzaiolo → serveuse (sert et encaisse) → commis (pâte) → caissier → 2e caisse si la file dépasse 3.
+- Matériel à 3 niveaux par poste. Standing en 4 niveaux : boui-boui → trattoria (visuels actuels) → ristorante → grand restaurant. Extensions sur place puis déménagements.
+- Gestion sans scénario : déco et style (clientèle), qualité et prix, recrutement, réputation.
+
 ## Paramètres d'adresse
 - `?neuf` efface la sauvegarde · `?atelier` +500 F · `?pilote` joueur automatique · `?vitesse=4` accéléré.
 
