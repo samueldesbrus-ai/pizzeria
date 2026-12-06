@@ -141,6 +141,10 @@
   #quartier-zoom { top:calc(env(safe-area-inset-top) + 67px); right:11px; }
   .sous-carnet { display:flex; flex-wrap:wrap; gap:5px; padding:8px 10px; }
   .sous-carnet button[aria-pressed="true"] { background:#753f32; color:#fff9eb; }
+  #mission-jeudi { position:fixed; z-index:3; top:calc(env(safe-area-inset-top) + 60px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:7px 12px; background:#fff3dc; color:#4a2a18; font-size:14px; border:1px solid #4a2a18; border-radius:8px; pointer-events:none; text-align:center; }
+  .au-quai #mission-jeudi { top:calc(env(safe-area-inset-top) + 14px); }
+  .au-quai #hud, .au-quai #indice, .au-quai #btn-carnet { display:none; }
+  .au-quai #quartier-action { left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); }
   #quartier-action[hidden], #quartier-zoom[hidden] { display:none; }
   #quartier-nom, #lieu-service { background:var(--creme); border:2px solid var(--brun); border-radius:9px; color:var(--brun); font-weight:bold; padding:6px 11px; }
   #quartier-nom { display:none; position:fixed; top:calc(env(safe-area-inset-top) + 67px); left:11px; pointer-events:none; }
@@ -158,6 +162,7 @@
   <div id="bandeau"></div>
 </div>
 <div id="quartier-nom">Rue des Lilas <small>Paris · 1964</small></div>
+<div id="mission-jeudi" role="status" hidden></div>
 <button type="button" id="quartier-action" hidden></button>
 <button type="button" id="quartier-zoom" aria-pressed="true" hidden>Rapprocher</button>
 <div id="indice">Glisse le doigt pour déplacer Marco</div>
@@ -177,6 +182,6 @@
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
-<script type="module" src="jeu.js?v=epicerie-lilas-v1"></script>
+<script type="module" src="jeu.js?v=quai-jeudi-v1"></script>
 </body>
 </html>
