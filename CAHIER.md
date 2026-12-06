@@ -45,7 +45,7 @@ Cahier de conception complet (recherche, leçons des jeux précédents) : https:
 - Marco fait tout : pétrir au plan (3 s, immobile) → prendre la pâte → enfourner → la pizza cuit 6 s puis brûle 7 s plus tard (barre qui clignote, fumée) → servir à table → le client mange, puis fait la queue à la caisse → encaisser en restant derrière la caisse (1,2 s).
 - Achats sur cases au sol, payés **seulement à l'arrêt** (on ne paie plus en passant) : table, affiche, pizzaiolo (choix Enzo rapide et distrait / Rosa lente et sûre), four ×2, serveuse Giulia (sert et encaisse), photo, commis Toni (pétrit), agrandir (cloison abattue, décor N1b), tables, plante, caissier Albert.
 - La déco et l'agrandissement montent la réputation (★) : clients plus fréquents, meilleurs pourboires.
-- Porte d'entrée animée (sprite N1) avec grincement et clochette ; pas d'animation après l'agrandissement (la porte N1 ne colle pas à la nouvelle façade).
+- L’entrée s’ouvre au passage des personnages, avec grincement et clochette, dans les trois états de la salle.
 - Les objets standing 3-4 et le reste de la déco sont importés mais pas encore utilisés (trattoria, ristorante, grand restaurant).
 - Sauvegarde : clé `pizzeria.v2`.
 
@@ -76,16 +76,16 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 ## Clients et accueil
 
 - Dix habitués s’ajoutent au tirage normal (`FREQ_PARISIENS`). L’atlas de portraits en pied comprend des poses assises de face, de dos et de profil. Ses ancrages sont dans `a/clients-paris.json`.
-- Les clients proches saluent de temps en temps. Si Marco reste 2,5 s près d’un client assis, sans travailler ni rien porter, celui-ci use sa patience 20 % moins vite et donne 2 F de plus au paiement. Une conversation par visite suffit.
+- Marco et les clients échangent des salutations. En restant 2,5 s près d’un client assis, sans travailler ni rien porter, Marco lui demande si tout va bien ou si la pizza lui plaît. Ce client use sa patience 20 % moins vite et donne 2 F de plus au paiement, une fois par visite.
 - La note combine la réputation et une moyenne pondérée des avis récents. Le temps d’attente, la conversation et les départs fâchés modifient ces avis.
-- Badruk vient d’Ex Ruinis. Sa visite utilise sa planche d’origine et se déclenche au début, une fois par sauvegarde.
+- Badruk vient d’Ex Ruinis. Sa visite utilise sa planche d’origine, découpée aux limites réelles des images. Il entre après le dixième client installé, une fois par sauvegarde.
 
 ## Passe-plat et caisse (5 déc. 2026)
 - Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.
 - Caisse : on encaisse n'importe où dans `ZONE_CAISSE` derrière le comptoir (tapis pointillé), plus besoin de viser l'empreinte.
 
 ## Murs qu'on traverse (5 déc. 2026)
-- `MURS_AVANT` : la façade (y 1526-1842) et le mur de la cuisine (y 464-615) sont repris du décor et redessinés devant les personnages qui sont derrière, l'ouverture découpée : on passe sous le linteau. La porte ouverte est dessinée sans son linteau (celui de la façade sert). Tout nouveau décor : mesurer le mur, sa ligne de pied (`sol`) et l'ouverture (`trou`).
+- `MURS_AVANT` : la façade (y 1526-1842) et le mur de la cuisine (y 464-615) sont repris du décor et redessinés devant les personnages. Le battant utilise la texture de la façade courante et pivote sur sa charnière gauche. Il reste ouvert un instant après le passage. Tout nouveau décor doit préciser la ligne de pied (`sol`) et l’ouverture (`trou`).
 - Ce qui est accroché au mur de la cuisine et les pizzas du passe-plat sont dessinés après ce mur.
 - Pizzas posées (passe-plat, tables) dessinées aplaties en perspective avec leur ombre ; crue = pâte de la planche 26 + garniture crue dessinée par recette (`garnitureCrue`), froide et brûlée aussi.
 - Le sol de la cuisine devant le mur (`sol_libre`) n'est pas redessiné : seuls la planche du passe-plat et le mur passent devant.

@@ -398,7 +398,22 @@ let badruk = null, attenteBadruk = 1.5;
 const ENTREE_BADRUK = { x: PORTE.x, y: 1890 };
 const SORTIE_BADRUK = { x: W + 70, y: 2030 };
 const REPLIQUES_BADRUK = ['Je suis Badruk !', 'C’est pas ici l’auberge ?'];
-const SALUTATIONS = ['Bonjour, patron !', 'Bonsoir, Marco !', 'Ça sent bon ici !', 'Bonjour, monsieur !'];
+const CLIENTS_AVANT_BADRUK = 10;
+const SALUTATIONS = ['Bonjour, patron !', 'Bien le bonjour, Marco !', 'Buongiorno, Marco !', 'Bonjour, monsieur !',
+  'Bonjour, je peux m’asseoir ici ?', 'Salut, Marco !', 'Bonjour chez vous !', 'Un petit bonjour, patron !'];
+const MOTS_MARCO = ['Bonjour, bienvenue chez moi !', 'Installez-vous, je suis à vous.', 'Bonjour, prenez vos aises !',
+  'Bienvenue ! Je m’occupe de vous.', 'Buongiorno ! Faites comme chez vous.'];
+const MOTS_SALLE = ['Ça sent bon en entrant !', 'On est bien ici.', 'J’aime bien ce petit coin.',
+  'Ça réchauffe, le feu du four.', 'On est mieux ici que dehors !', 'Quel plaisir de s’asseoir.'];
+const QUESTIONS_SERVICE = ['Tout va bien à cette table ?', 'Est-ce qu’il vous manque quelque chose ?',
+  'Je m’occupe de vous. Ça va jusque-là ?', 'Vous êtes bien installés ?'];
+const REPONSES_SERVICE = ['Oui, merci de passer !', 'Ça va très bien, merci.', 'Je suis bien installé ici.', 'Merci, je peux patienter.'];
+const QUESTIONS_PIZZA = ['Alors, elle vous plaît ?', 'Tout se passe bien ?', 'C’est bon ? La pâte vous plaît ?',
+  'La cuisson vous convient ?', 'Alors, qu’en dites-vous ?'];
+const REPONSES_PIZZA = ['Oui, c’est très bon !', 'La pâte est bien croustillante.', 'J’aime beaucoup la sauce.',
+  'Elle est parfaite comme ça.', 'J’en reprendrai volontiers.', 'Ça valait la peine d’attendre !'];
+const MOTS_CUISSON = ['Voilà votre pizza. Bon appétit !', 'Et voilà, tout juste sortie du four !', 'Bon appétit, régalez-vous !'];
+const derniereReplique = new Map();
 let conversation = null, clientSalue = null, tempsConversation = 0, prochaineSalutation = 0;
 const embauche = (nom, x = 464, y = 1465) => { const a = acteur(nom, x, y); degage(a); equipe.push(a); return a; };
 function majTables() {
@@ -514,7 +529,7 @@ function suit(a, v, dt) { a.bouge = false; while (a.chemin && a.chemin.length) {
 
 function majBadruk(dt) {
   if (!badruk) {
-    if (S.vus.badruk || !IMG.badruk || (attenteBadruk -= dt) > 0) return;
+    if (S.vus.badruk || (S.clientsAccueillis || 0) < CLIENTS_AVANT_BADRUK || !IMG.badruk || (attenteBadruk -= dt) > 0) return;
     attenteBadruk = 2;
     for (const x of [235, 400, 485]) {
       const point = { x, y: 915 };
@@ -544,28 +559,59 @@ function majBadruk(dt) {
   if (b.etat === 'sort' && suit(b, 230, dt)) badruk = null;
 }
 
+function replique(choix) {
+  const disponibles = choix.filter(texte => texte !== derniereReplique.get(choix));
+  const texte = disponibles[Math.floor(Math.random() * disponibles.length)];
+  derniereReplique.set(choix, texte);
+  return texte;
+}
+
+function parleTable(client, marco, choix, reponses) {
+  conversation = { client, marco, texte: replique(choix), reponses, reste: reponses ? 1.9 : 2.45 };
+}
+
 function majAccueil(dt) {
-  if (conversation && ((conversation.reste -= dt) <= 0 || !conversation.client.place)) conversation = null;
+  if (conversation && (!conversation.client.place || dist(heros, conversation.client.place) > 250)) conversation = null;
+  if (badruk?.etat === 'parle') { clientSalue = null; tempsConversation = 0; return; }
+  if (conversation && (conversation.reste -= dt) <= 0) {
+    const { client, reponses } = conversation;
+    if (reponses) parleTable(client, false, reponses);
+    else conversation = null;
+  }
   prochaineSalutation -= dt;
-  let proche = null, distance = 144;
+  let proche = null, distance = 154;
   for (const c of clients) {
     if ((c.etat !== 'attend' && c.etat !== 'mange') || !c.place) continue;
     const d = dist(heros, c.place);
     if (d < distance) { proche = c; distance = d; }
   }
-  const disponible = proche && !heros.bouge && !heros.poste && !heros.tient && badruk?.etat !== 'parle';
+  const disponible = proche && !heros.bouge && !heros.poste && !heros.tient;
   if (!disponible || proche !== clientSalue) {
     clientSalue = disponible ? proche : null;
     tempsConversation = 0;
   }
   if (disponible && !proche.accueilli && (tempsConversation += dt) >= 2.5) {
     proche.accueilli = true;
-    conversation = { client: proche, texte: proche.etat === 'attend' ? 'Merci, j’ai le temps !' : 'Merci pour la compagnie !', reste: 3 };
-    prochaineSalutation = 12;
+    if (proche.etat === 'mange' && proche.goute) {
+      if (!conversation) parleTable(proche, false, REPONSES_SERVICE);
+    } else {
+      const mange = proche.etat === 'mange';
+      if (mange) proche.goute = true;
+      parleTable(proche, true, mange ? QUESTIONS_PIZZA : QUESTIONS_SERVICE, mange ? REPONSES_PIZZA : REPONSES_SERVICE);
+    }
+    prochaineSalutation = 8;
+    return;
   }
-  if (proche && !conversation && prochaineSalutation <= 0 && badruk?.etat !== 'parle') {
-    conversation = { client: proche, texte: SALUTATIONS[Math.floor(Math.random() * SALUTATIONS.length)], reste: 2.6 };
-    prochaineSalutation = 10 + Math.random() * 9;
+  if (!proche || conversation) return;
+  if (proche.etat === 'mange' && proche.t >= 1 && proche.t <= R.repas - 2 && !proche.goute && !heros.bouge) {
+    proche.goute = true;
+    parleTable(proche, true, QUESTIONS_PIZZA, REPONSES_PIZZA);
+  } else if (proche.etat === 'attend' && prochaineSalutation <= 0) {
+    if (Math.random() < .18) parleTable(proche, false, MOTS_SALLE);
+    else if (!proche.salue && ((S.clientsAccueillis || 0) <= 2 || Math.random() < .55)) parleTable(proche, true, MOTS_MARCO);
+    else parleTable(proche, false, SALUTATIONS);
+    proche.salue = true;
+    prochaineSalutation = 8 + Math.random() * 7;
   }
 }
 
@@ -657,7 +703,12 @@ function servir(a) {   // on sert depuis n'importe quel côté de la table
   }
 }
 const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); } };
-function sert(c, a) { c.servi = a && a.nom; c.etat = 'mange'; c.t = 0; libereCommande(c); marque('servi'); effets.push({ type: 'eclat', x: c.x, y: c.y - 60, t: 0, petit: 1 }); }
+function sert(c, a) {
+  c.servi = a?.nom; c.etat = 'mange'; c.t = 0;
+  libereCommande(c); marque('servi');
+  if (a === heros && badruk?.etat !== 'parle' && (!conversation || conversation.client === c)) parleTable(c, true, MOTS_CUISSON);
+  effets.push({ type: 'eclat', x: c.x, y: c.y - 60, t: 0, petit: 1 });
+}
 function paye(c) {
   if (c.sansSou) { noteClient(c, false); return payeSansSou(c); }
   const rec = RECETTES[c.commande], gout = GOUTS[c.nom].includes(c.commande) ? 2 : 0;
@@ -962,7 +1013,11 @@ function commencePose(it, ou, meuble = null) {
     pose.crochets = crochetsLibres(it.id);
     choisitCrochet(Math.max(0, pose.crochets.indexOf(S.murs[it.id])));
     if (PILOTE) { valideePose(); return; }
-  } else poseEl.querySelector('.pose-texte').textContent = 'Fais glisser pour placer';
+  } else {
+    const agranditTable = meuble?.type === 'table' && (meuble.modele || 'formica') !== modele;
+    const placeProposee = agranditTable && suggerePlaceTable();
+    poseEl.querySelector('.pose-texte').textContent = placeProposee ? 'Place proposée pour la nouvelle table' : 'Fais glisser pour placer';
+  }
   if (it.place === 'rue' && !ou && !meuble) {
     pose.x = heros.y > RUE.y0 ? heros.x : modele === 'terrasse' ? 735 : 630;
     pose.y = Math.max(modele === 'terrasse' ? 1965 : 1885, Math.min(heros.y, 2125));
@@ -999,6 +1054,21 @@ function poseValide() {
       || (a_('cuisine2') && chevauche(e, { x0: 558, x1: 720, y0: 410, y1: 464 }, 8))) return false;
   }
   return ![...S.meubles, ...S.chantiers].some(m => m !== meuble && chevauche(e, empreinte(m), 12));
+}
+function suggerePlaceTable() {
+  const { x, y, meuble } = pose;
+  const accessible = () => poseValide() && placementAccessible(pose, meuble);
+  if (accessible()) return false;
+  for (let rayon = 20; rayon <= 160; rayon += 20) {
+    for (let i = 0; i < 8; i++) {
+      const angle = Math.PI / 2 + i * Math.PI / 4;
+      pose.x = Math.round(x + rayon * Math.cos(angle));
+      pose.y = Math.round(y + rayon * Math.sin(angle));
+      if (accessible()) return true;
+    }
+  }
+  Object.assign(pose, { x, y });
+  return false;
 }
 function valideePose() {
   if (!poseValide()) return;
@@ -1151,7 +1221,14 @@ function pilote() {
 
 /* ---------------- boucle de jeu ---------------- */
 let somme = -1; const sommeEl = document.getElementById('somme'), argentEl = document.getElementById('argent');
-let porteOuverte = 0, tAmb = 0;
+let porteOuverte = 0, maintienPorte = 0, tAmb = 0;
+function majPorte(dt) {
+  const passage = [...clients, heros, ...equipe, chat, musicien, badruk]
+    .some(c => c && Math.abs(c.x - PORTE.x) < 70 && c.y >= 1460 && c.y <= 1900);
+  if (passage && porteOuverte === 0) { son('porte', .22); setTimeout(() => son('clochette', .28), 150); }
+  maintienPorte = passage ? .35 : Math.max(0, maintienPorte - dt);
+  porteOuverte = Math.max(0, Math.min(1, porteOuverte + (maintienPorte > 0 ? dt / .26 : -dt / .38)));
+}
 function glisseVersPoste(z, dt) {
   if (!PREPARATION[z] && z !== 'four') return;
   const sp = POSTES[z].filter(q => !occupe(q, heros)).sort((a, b) => dist(heros, a) - dist(heros, b))[0]; if (!sp) return;
@@ -1204,7 +1281,15 @@ function maj(dt) {
   }
   for (const c of clients) {
     c.t += dt;
-    if (c.etat === 'entre') { if (suit(c, R.vClient, dt)) { c.etat = 'attend'; c.t = 0; } }
+    if (c.etat === 'entre') {
+      if (suit(c, R.vClient, dt)) {
+        c.etat = 'attend'; c.t = 0;
+        if ((S.clientsAccueillis || 0) < CLIENTS_AVANT_BADRUK) {
+          S.clientsAccueillis = (S.clientsAccueillis || 0) + 1;
+          sauve();
+        }
+      }
+    }
     else if (c.etat === 'attend') { c.attente += dt * (c.accueilli ? .8 : 1) / (MOD.patience * (equipe.some(e => e.nom === 'paulette') ? 1.2 : 1)); if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
     else if (c.etat === 'mange') { if (c.t > R.repas) versCaisse(c); }
     else if (c.etat === 'vers_caisse') { if (suit(c, R.vClient, dt)) { c.etat = 'file'; c.tf = c.tf || 0; c.dir = 4; } }
@@ -1214,10 +1299,7 @@ function maj(dt) {
   clients = clients.filter(c => !c.fini);
   majEvt(dt);
   for (const a of equipe) if (a.fin !== undefined && (a.fin -= dt) <= 0) { equipe = equipe.filter(b => b !== a); const c = { nom: a.nom, x: a.x, y: a.y, dir: 4, pas: 0, etat: 'sort', t: 0, attente: 0 }; sortie(c); clients.push(c); }
-  // la porte s'ouvre quand quelqu'un passe
-  const pres = [...clients, heros, ...equipe, chat, musicien, badruk].some(c => c && Math.abs(c.x - PORTE.x) < 80 && c.y > 1480 && c.y < 1860);
-  if (pres && porteOuverte === 0) { son('porte', .22); setTimeout(() => son('clochette', .28), 150); }
-  porteOuverte = Math.max(0, Math.min(1, porteOuverte + (pres ? dt * 5 : -dt * 3)));
+  majPorte(dt);
   // chantiers : on paie en restant immobile dessus
   for (const ch of [...S.chantiers]) {
     if (heros.bouge || Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) > 80 || S.argent <= 0) { ch.tic = 0; continue; }
@@ -1518,10 +1600,16 @@ function perso(nom, x, y, ligne, col) {
   cx.drawImage(i, col * m.w, ligne * m.h, m.w, m.h, x - m.ax * s, y - m.ay * s, m.w * s, m.h * s);
 }
 function dessineBadruk(b) {
-  const im = IMG.badruk, w = im.width / 8, h = im.height / 7, e = 1.25;
+  const im = IMG.badruk, e = 1.14;
   const pose = b.bouge ? 1 + Math.floor(b.pas * 11) % 6 : 0;
+  // La planche d’Ex Ruinis a des rangées inégales. Les limites suivent les bandes transparentes.
+  const colonnes = [0, 155, 300, 436, 579, 724, 868, 1008, 1152];
+  const lignes = [0, 168, 317, 454, 594, 734, 869, 1008];
+  const milieu = [90, 232, 369, 505, 650, 802, 940, 1075];
+  const pieds = [160, 312, 449, 587, 729, 864, 997];
+  const x = colonnes[b.dir], y = lignes[pose], w = colonnes[b.dir + 1] - x, h = lignes[pose + 1] - y;
   ombre(b.x, b.y, 32);
-  cx.drawImage(im, b.dir * w, pose * h, w, h, b.x - w * e / 2, b.y - h * e * .9, w * e, h * e);
+  cx.drawImage(im, x, y, w, h, b.x - (milieu[b.dir] - x) * e, b.y - (pieds[pose] - y) * e, w * e, h * e);
 }
 function bulleDialogue(phrase, px, py) {
   const x = (px - cam.x) * zoom, y = (py - cam.y) * zoom;
@@ -1882,6 +1970,29 @@ function dessineDeco(id, i, alpha = 1) {
   obj(it.img, crochet.x, crochet.y, largeur, alpha);
 }
 
+// Le battant est pris dans le décor courant pour garder le bois et le vitrage de chaque façade.
+const BATTANT = { x: 401, y: 1591, l: 126, h: 224 };
+function dessineSeuil() {
+  const { x, y, l, h } = BATTANT;
+  const porte = IMG['porte-ouverte'];
+  cx.fillStyle = '#403327'; cx.fillRect(x, y, l, h);
+  if (porte) cx.drawImage(porte, 92, 63, 107, 218, x, y, l, h);
+}
+function dessineBattant(fond) {
+  const { x, y, l, h } = BATTANT;
+  const sx = fond.width / W, sy = fond.height / H_FOND;
+  const p = porteOuverte * porteOuverte * (3 - 2 * porteOuverte);
+  const angle = p * 1.42, largeur = Math.cos(angle), recul = Math.sin(angle) * 28;
+  cx.save();
+  cx.beginPath(); cx.rect(x, y, l, h); cx.clip();
+  cx.transform(largeur, -recul / l, 0, 1, x, y);
+  cx.drawImage(fond, x * sx, y * sy, l * sx, h * sy, 0, 0, l, h);
+  cx.fillStyle = `rgba(35,25,15,${p * .22})`; cx.fillRect(0, 0, l, h);
+  cx.strokeStyle = `rgba(40,29,19,${p * .68})`; cx.lineWidth = 2 + p * 5;
+  cx.beginPath(); cx.moveTo(l - 2, 0); cx.lineTo(l - 2, h); cx.stroke();
+  cx.restore();
+}
+
 function dessine(temps) {
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#2b1a10'; cx.fillRect(0, 0, cv.width, cv.height);
   const k = zoom * dpr, lw = vw / zoom, lh = vh / zoom, centre = pose || heros;
@@ -1893,6 +2004,7 @@ function dessine(temps) {
     cx.drawImage(salleAvecMurs(fond), 0, 0);
     if (cam.y + lh > H_FOND) dessineRue(fond);
     if (a_('renovation')) dessineAbatJour();
+    if (porteOuverte > 0 && cam.y + lh > BATTANT.y) dessineSeuil();
   }
   for (const [id, i] of Object.entries(S.murs)) {
     if (!CROCHETS[i]?.avant && !CROCHETS[i]?.facade && !(pose?.it?.id === id)) dessineDeco(id, i);
@@ -1913,7 +2025,7 @@ function dessine(temps) {
   const L = [];
   const cleFond = fond === fondOuvert ? 'ouvert' : fond === IMG['fond-n1b'] ? 'b' : 'a';
   if (fond) for (const m of MURS_AVANT) L.push({ y: m.sol, f: () => {
-    if (m.nom === 'facade' && porteOuverte > .05 && a_('cloison')) { cx.globalAlpha = porteOuverte * .85; cx.fillStyle = '#2a1d14'; cx.fillRect(m.trou.x0, m.trou.y0, m.trou.x1 - m.trou.x0, 1815 - m.trou.y0); cx.globalAlpha = 1; }
+    if (m.nom === 'facade' && porteOuverte > 0 && cam.y + lh > BATTANT.y) dessineBattant(fond);
     cx.drawImage(murAvant(m, fond, cleFond), m.x0, m.y0);
     if (m.nom === 'facade') {
       dessineEnseigne();
@@ -1971,10 +2083,6 @@ function dessine(temps) {
     }
     if (t.modele === 'trattoria' && t.places[3].client) L.push({ y: t.y + 1, f: () => dossierChaise(t, modele) });
   }
-  if (porteOuverte > .05 && !a_('cloison')) L.push({ y: 1560, f: () => {   // sans son linteau : celui de la façade, plus haut, sert de linteau
-    const ouv = porteOuverte > .6; cx.save(); cx.beginPath(); cx.rect(0, ouv ? 1641 : 1600, W, 400); cx.clip();
-    obj(ouv ? 'porte-ouverte' : 'porte-entrouverte', PORTE.x, PORTE.y, 150); cx.restore();
-  } });
   for (const c of clients) {
     const assis = c.etat === 'attend' || c.etat === 'mange';
     if (assis) {
@@ -2028,10 +2136,11 @@ function dessine(temps) {
   }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dessinePluie(temps);
-  if (badruk?.etat === 'parle') bulleDialogue(REPLIQUES_BADRUK[Number(badruk.t >= 2.3)], badruk.x, badruk.y - 165);
+  if (badruk?.etat === 'parle') bulleDialogue(REPLIQUES_BADRUK[Number(badruk.t >= 2.3)], badruk.x, badruk.y - 182);
   else if (conversation?.client.place) {
-    const { client, texte } = conversation;
-    bulleDialogue(texte, client.place.x, client.place.y - (client.etat === 'attend' ? 155 : 109));
+    const { client, texte, marco } = conversation;
+    if (marco) bulleDialogue(texte, heros.x, heros.y - 156);
+    else bulleDialogue(texte, client.place.x, client.place.y - (client.etat === 'attend' ? 155 : 109));
   }
   if (doigt.id !== null && !pose) {
     cx.fillStyle = 'rgba(251,241,222,.25)'; cx.strokeStyle = 'rgba(74,42,24,.5)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(doigt.ox, doigt.oy, 55, 0, Math.PI * 2); cx.fill(); cx.stroke();
@@ -2048,8 +2157,8 @@ function boucle(t) {
 }
 (async () => {
   [META, ASSIS] = await Promise.all(['a/sprites.json', 'a/assis.json'].map(async url => (await fetch(url)).json()));
-  await Promise.all(['fond-n1', 'accueil', 'assis', 'marco', 'marco-travail', 'n1-four', 'n1-four-allume', 'n1-four-fumee', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie',
-    'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-entrouverte', 'porte-ouverte'].map(charge));
+  await Promise.all(['fond-n1', 'accueil', 'assis', 'marco', 'marco-travail', 'n1-four', 'n1-four-allume', 'n1-four-fumee', 'four', 'four-allume', 'n4-four', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie',
+    'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-ouverte'].map(charge));
   document.getElementById('charge').remove();
   rebatir();
   for (const id of Object.keys(POSTE_EMB)) if (a_(id) && recrue(id)) engage(id, recrue(id));
@@ -2071,7 +2180,7 @@ function boucle(t) {
   Promise.all([charge('clients-paris'), fetch('a/clients-paris.json').then(r => r.json())])
     .then(([, paris]) => { if (IMG['clients-paris']) PARISIENS = paris; }).catch(() => {});
   Promise.all([...PERSOS_CLIENTS, 'badruk', 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
-    'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'four', 'four-allume', 'n4-four', 'comptoir', 'n3-plan', 'fond-n1b',
+    'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'comptoir', 'n3-plan', 'fond-n1b',
     'bb-table-ronde', 't-table4', 't-terrasse', 't-jardiniere', 'reverbere', 'bb-banc',
     'assiette', 'pate-crue', 'froide', 'brulee', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
     ...Object.keys(RECETTES).map(k => 'p-' + k).filter(n => META.objets[n])].map(charge));
