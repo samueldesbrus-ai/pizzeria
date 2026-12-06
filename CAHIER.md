@@ -140,3 +140,5 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Le passe-plat est un plateau dédié sur le pan gauche du mur de la cuisine, avec quatre places et accès des deux côtés. L’ouverture reste libre. Le panneau se dessine depuis les mêmes coordonnées sur les trois états de salle.
 - Le carnet permet de déplacer, améliorer ou revendre les meubles installés. Les tables occupées attendent la fin du service. Le four est repris contre le modèle précédent. Un placement est validé si les postes et les tables restent accessibles.
 - L’onglet Devanture porte le nom de la pizzeria, trois finitions de panneau, l’ardoise sur pied ou accrochée, les jardinières, les bancs et les réverbères. La terrasse se débloque après rénovation et ses tables sont servies. La pluie reste à l’extérieur.
+
+Dans le quartier ouvert, les clients entrent et sortent par les extrémités de la rue. Les personnages présents sur le trottoir sont dessinés avec les passants, au-delà des limites de chaque façade.

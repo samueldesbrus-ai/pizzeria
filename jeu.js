@@ -75,7 +75,7 @@ const PASSE = { x0: 318, x1: 388, y0: 470, y1: 640 };
 const SALLE1 = { x0: 118, x1: 522, y0: 625, y1: 1520 };
 const SALLE2 = { x0: 118, x1: 975, y0: 625, y1: 1520 };
 const COIN2 = { x0: 560, x1: 975, y0: 420, y1: 640 };
-const PORTE_Z = { x0: 435, x1: 505, y0: 1500, y1: 1840 };
+const PORTE_Z = { x0: 435, x1: 505, y0: 1500, y1: 1844 };
 const RUE = { x0: 15, x1: 1065, y0: 1838, y1: 2690 };
 const TROTTOIR = { x0: 25, x1: 1055, y0: 1850, y1: 2180 };
 const VERS_RUE = { x: 470, y: 1890 };
@@ -178,6 +178,20 @@ function murAvant(m, fond, cle) {
   g.drawImage(fond, m.x0 * sx, m.y0 * sy, c.width * sx, c.height * sy, 0, 0, c.width, c.height);
   g.clearRect(m.trou.x0 - m.x0, m.trou.y0 - m.y0, m.trou.x1 - m.trou.x0, m.trou.y1 - m.trou.y0);
   for (const z of m.sol_libre || []) g.clearRect(z.x0 - m.x0, z.y0 - m.y0, z.x1 - z.x0, z.y1 - z.y0);   // le sol devant le mur reste derrière les gens
+  if (m.nom === 'facade') {
+    // Le décor de fond porte déjà les reflets. Le deuxième passage voile les acteurs
+    // derrière les carreaux, tout en gardant les montants et le soubassement opaques.
+    const carreaux = cle === 'olive'
+      ? [[98,214],[242,356],[586,790],[837,1036],[1080,1278]]
+      : [[78,164],[178,260],[272,352], ...(cle === 'a' ? [] : [[596,717],[735,864],[882,1002]])];
+    const haut = cle === 'olive' ? 1658 : 1605;
+    const bas = cle === 'olive' ? 1756 : 1722;
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = 'rgba(0,0,0,.70)';
+    for (const [gauche, droite] of carreaux) g.fillRect(gauche - m.x0, haut - m.y0, droite - gauche, bas - haut);
+    g.restore();
+  }
   return (MUR_CACHE[k] = c);
 }   // le plateau en bois du passe-plat
 // Les quatre premiers indices sont ceux des sauvegardes existantes.
@@ -480,9 +494,11 @@ function obstacles(meubles = S.meubles) {
 }
 function dansLieux(x, y) {
   const lilas = RESTAURANT === 'trattoria';
-  const surRue = x >= RUE.x0 && x <= largeurSalle() - 15 && y >= RUE.y0 && y <= RUE.y1;
+  const surRue = x >= RUE.x0 && x <= largeurSalle() - 15 && y >= SEUIL_RUE && y <= RUE.y1;
   return (!lilas && (dans(a_('cuisine2') ? CUISINE_OUVERTE : CUISINE, x, y) || dans(PASSE, x, y)))
-    || dansSalle(x, y) || dans(PORTE_Z, x, y) || surRue;
+    || dansSalle(x, y) || (y >= 1515 && y <= 1798 &&
+      x >= (lilas ? SALLE_LILAS.x0 : SALLE1.x0) && x <= (lilas ? SALLE_LILAS.x1 : a_('cloison') ? SALLE2.x1 : SALLE1.x1))
+    || dans(PORTE_Z, x, y) || surRue;
 }
 function libre(x, y, marge = 0) {
   if (!dansLieux(x, y)) return false;
@@ -568,7 +584,14 @@ const enServiceRepas = () => (heureService >= 705 && heureService < 855) || (heu
 const rythmeRepas = () => !S.vus.encaisse || S.sansRythme ? 1 : enServiceRepas() ? 1.18 : .82;
 let badruk = null, attenteBadruk = 1.5;
 const ENTREE_BADRUK = { x: PORTE.x, y: 1890 };
-const SORTIE_BADRUK = { x: W + 70, y: 2030 };
+const VOIE_CLIENTS = 2110;
+const COTE_RUE = 160; // hors cadre, sprite compris
+function bordDeRue(gauche, marge = 0) {
+  if (!quartierPret()) return gauche ? -60 - marge : largeurSalle() + 60 + marge;
+  const offset = DEVANTURES[RESTAURANT];
+  return (gauche ? -COTE_RUE - marge : LARGEUR_QUARTIER + COTE_RUE + marge) - offset;
+}
+const versBordProche = () => RESTAURANT === 'pizzeria';
 const REPLIQUES_BADRUK = ['Je suis Badruk !', 'C’est pas ici l’auberge ?'];
 const CLIENTS_AVANT_BADRUK = 10;
 const SALUTATIONS = ['Bonjour, patron !', 'Bien le bonjour, Marco !', 'Buongiorno, Marco !', 'Bonjour, monsieur !',
@@ -660,9 +683,14 @@ function cheminPlace(depart, place) {
   return null;
 }
 function entreeClient(c) {
-  const entree = { x: c.x < 0 ? 30 : largeurSalle() - 30, y: 2210 };
+  const rueContinue = quartierPret();
+  const trottoir = { x: PORTE.x, y: VOIE_CLIENTS };
+  const entree = rueContinue
+    ? { x: PORTE.x, y: SEUIL_RUE + 6 }
+    : { x: c.x < 0 ? 30 : largeurSalle() - 30, y: 2210 };
   const chemin = cheminPlace(entree, c.place);
-  return chemin ? [entree, ...chemin, { x: c.place.x, y: c.place.y }] : null;
+  if (!chemin) return null;
+  return [...(rueContinue ? [trottoir] : []), entree, ...chemin, { x: c.place.x, y: c.place.y }];
 }
 function commandeClient(nom, carte) {
   const poids = carte.map(k => (GOUTS[nom].includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
@@ -670,8 +698,8 @@ function commandeClient(nom, carte) {
   return carte.find((_, i) => (r -= poids[i]) <= 0) || carte[0];
 }
 function arrivee(nom, place, gauche, commande, rang = 0) {
-  const x = gauche ? -40 - 60 * rang : largeurSalle() + 40 + 60 * rang;
-  const c = { nom, x, y: 2210, dir: gauche ? 2 : 6, pas: 0, place, etat: 'entre', t: 0, attente: 0, commande };
+  const x = bordDeRue(gauche, rang * 60);
+  const c = { nom, x, y: quartierPret() ? VOIE_CLIENTS : 2210, dir: gauche ? 2 : 6, pas: 0, place, etat: 'entre', t: 0, attente: 0, commande };
   c.chemin = entreeClient(c);
   return c.chemin ? c : null;
 }
@@ -702,7 +730,7 @@ function nouveauClient() {
   const dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => t.places.every(p => !p.client))));
   if (IMG['clients-paris']) dispo.push(...Object.keys(FREQ_PARISIENS).filter(n => PARISIENS[n]));
   if (!dispo.length) return;
-  const gauche = Math.random() < .5;
+  const gauche = quartierPret() ? versBordProche() : Math.random() < .5;
   if (!EVT && pauseGroupe <= 0 && (P.has('groupe') || Math.random() < (S.vus.encaisse && enServiceRepas() ? .22 : .12)) && arriveeGroupe(dispo, carte, gauche)) return;
   const frequence = n => FREQ[n] || FREQ_PARISIENS[n];
   let rr = Math.random() * dispo.reduce((a, n) => a + frequence(n), 0), nom = dispo[0];
@@ -731,10 +759,13 @@ function versCaisse(c) {
   pl.client = null; c.place = null;
 }
 function sortie(c) {
-  const cote = Math.random() < .5 ? -60 : largeurSalle() + 60;
-  const sortieRue = { x: cote < 0 ? 30 : largeurSalle() - 30, y: 2210 };
+  const gauche = quartierPret() ? versBordProche() : Math.random() < .5;
+  const cote = bordDeRue(gauche);
+  const sortieRue = quartierPret()
+    ? { x: PORTE.x, y: VOIE_CLIENTS }
+    : { x: gauche ? 30 : largeurSalle() - 30, y: 2210 };
   const dep = c.place ? cheminPlace(sortieRue, c.place)?.at(-1) || { x: c.place.x, y: c.place.y + 38 } : { x: c.x, y: c.y };
-  c.chemin = [dep, ...trajet(dep, sortieRue), { x: cote, y: 2210 }];
+  c.chemin = [dep, ...trajet(dep, sortieRue), { x: cote, y: sortieRue.y }];
   if (c.place) { c.place.client = null; c.place = null; }
   libereCommande(c);
   const i = FILE.indexOf(c); if (i >= 0) { FILE.splice(i, 1); FILE.forEach((d, k) => { if (d.etat === 'file' || d.etat === 'vers_caisse') { d.chemin = trajet(d, slotFile(k)); d.etat = 'vers_caisse'; } }); }
@@ -755,7 +786,9 @@ function majBadruk(dt) {
       if (!libre(point.x, point.y, 12)) continue;
       const chemin = trajet(ENTREE_BADRUK, point, true);
       if (!chemin) continue;
-      badruk = { ...acteur('badruk', ENTREE_BADRUK.x, ENTREE_BADRUK.y), chemin, etat: 'entre' };
+      const rue = quartierPret();
+      const depart = rue ? { x: bordDeRue(versBordProche()), y: ENTREE_BADRUK.y } : ENTREE_BADRUK;
+      badruk = { ...acteur('badruk', depart.x, depart.y), chemin: rue ? [ENTREE_BADRUK, ...chemin] : chemin, etat: 'entre' };
       break;
     }
     return;
@@ -772,7 +805,7 @@ function majBadruk(dt) {
     b.t += dt;
     if (b.t >= 5.2) {
       b.etat = 'sort';
-      b.chemin = [...trajet(b, ENTREE_BADRUK), { x: W - 25, y: SORTIE_BADRUK.y }, SORTIE_BADRUK];
+      b.chemin = [...trajet(b, ENTREE_BADRUK), { x: bordDeRue(quartierPret() && versBordProche()), y: 2030 }];
     }
   }
   if (b.etat === 'sort' && suit(b, 230, dt)) badruk = null;
@@ -946,6 +979,16 @@ function paye(c) {
   const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? 2 : 0) + (c.touriste ? 4 : 0) + (c.servi === 'lucia' ? 2 : 0) + (equipe.some(e => e.nom === 'josette') ? 1 : 0));
   bilanClient(c, false);
   S.argent += n; son('caisse', .45);
+  if (RESTAURANT === 'trattoria') {
+    const histoire = histoireMarco();
+    histoire.repas++;
+    if (histoire.commandes > 0) {
+      histoire.commandes--;
+      S.argent += 2;
+      effets.push({ type: 'texte', txt: '+2 F · épicerie', x: CAISSE.x + 45, y: CAISSE.y - 175, t: 0 });
+    }
+    sauve();
+  }
   effets.push({ type: 'texte', txt: `+${n} F`, x: CAISSE.x, y: CAISSE.y - 140, t: 0 });
   argentEl.classList.add('bump'); setTimeout(() => argentEl.classList.remove('bump'), 140);
   CAISSE.par = null; c.etat = 'sort'; sortie(c);
@@ -1570,6 +1613,7 @@ function maj(dt) {
     const v = R.vHeros * dt, y0 = heros.y, x0 = heros.x; bougeMarco(IN.x * v, IN.y * v);
     for (const pa of PASSAGES) {   // couloir : on glisse vers le milieu de l'ouverture
       if (RESTAURANT === 'trattoria' && pa.x !== PORTE.x) continue;
+      if (pa.x === PORTE.x && Math.abs(heros.x - pa.x) > 48) continue;
       const ecart = pa.x - heros.x, proche = Math.abs(ecart) < pa.demi + 90 && heros.y > pa.y0 - 50 && heros.y < pa.y1 + 50;
       const versPassage = (IN.y > 0 && heros.y < pa.y1) || (IN.y < 0 && heros.y > pa.y0 + 30);
       if (proche && versPassage && Math.abs(IN.y) > .35 && Math.abs(ecart) > 2) {
@@ -1675,10 +1719,10 @@ const EVENEMENTS = {
   touristes: { poids: 1, ok: () => true,
     debut(e) { e.dur = 40; e.vagues = 0; prochaineArrivee = .5; annonce('Un car de touristes s’arrête devant ta pizzeria !'); } },
   chat: { poids: 1.2, ok: () => true,
-    debut(e) { e.dur = 60; chat = { x: W + 40, y: 1885, etat: 'entre', t: 0, pas: 0, vole: null }; chat.chemin = [{ x: PORTE.x, y: 1885 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 353, y: 662 })]; annonce('Un chat de gouttière s’est faufilé… surveille la passe !'); },
+    debut(e) { e.dur = 60; chat = { x: bordDeRue(quartierPret() && versBordProche()), y: 1885, etat: 'entre', t: 0, pas: 0, vole: null }; chat.chemin = [{ x: PORTE.x, y: 1885 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 353, y: 662 })]; annonce('Un chat de gouttière s’est faufilé… surveille la passe !'); },
     fin() { chat = null; } },
   accordeon: { poids: 1, ok: () => true,
-    debut(e) { e.dur = 999; musicien = { x: -40, y: 1880, etat: 'arrive', t: 0, pas: 0, dir: 2 }; } ,
+    debut(e) { e.dur = 999; musicien = { x: bordDeRue(!quartierPret() || versBordProche()), y: 1880, etat: 'arrive', t: 0, pas: 0, dir: 2 }; } ,
     fin() { musicien = null; arreteMusique(); } },
   pluie: { poids: 1, ok: () => true,
     debut(e) { e.dur = 70; MOD.arrivee = 1.7; MOD.ardoise = 0; pluieSon(true); annonce('Averse sur Paris ! Les passants viennent s’abriter chez toi.'); },
@@ -1693,7 +1737,48 @@ function lanceEvt(id) {
   EVT = { id, t: 0, dur: 60 }; dernierEvt = id; EVENEMENTS[id].debut(EVT);
 }
 function finEvt() { const f = EVENEMENTS[EVT.id].fin; if (f) f(EVT); EVT = null; prochainEvt = 100 + Math.random() * 110; }
+// Acte III : une visite se débloque après plusieurs encaissements dans la Trattoria.
+function histoireMarco() {
+  return S.histoireMarco ||= { scene: 'huile', repas: 0, prochain: 5, commandes: 0 };
+}
+function visiteMarco() {
+  if (RESTAURANT !== 'trattoria' || enPause || EVT || heros.y >= SEUIL_RUE) return;
+  const h = histoireMarco();
+  if (h.scene === 'fin' || h.repas < h.prochain) return;
+  const suite = (scene, delai = 5) => {
+    h.scene = scene; h.prochain = h.repas + delai; sauve();
+  };
+  const scene = h.scene;
+  const scenes = {
+    huile: ['Le colis de Gênes', 'Un voyageur pose deux bouteilles sur le comptoir. « Marco Bellini ? On disait que tu étais parti à Lyon. » Marco se fige, puis reconnaît Nino, son ancien voisin. Nino propose de vendre son huile et ses pâtes aux habitués.', [
+      ['Prendre le dépôt-vente · +2 F sur 3 repas', () => { h.commandes = 3; suite('facture'); }],
+      ['L’inviter seulement à déjeuner', () => suite('lettre')],
+    ]],
+    facture: ['Une caisse de trop', 'Nino revient après le service. Cette fois, la caisse ne porte aucun nom. « Tu peux me la garder une nuit ? Comme autrefois. » Marco reconnaît le sceau de la famille qui lui avait fait quitter Gênes.', [
+      ['Exiger une facture', () => suite('lettre')],
+      ['Garder la caisse · 18 F', () => { S.argent += 18; suite('dette'); }],
+    ]],
+    dette: ['Le couvert du fond', 'Un homme au pardessus réclame la place du fond. « Le patron a apprécié ton petit service. Il aimerait reprendre ses habitudes du jeudi. » Nino baisse les yeux. Marco comprend enfin qui l’a retrouvé.', [
+      ['Rendre l’avance disponible et refuser', () => { const reprise = Math.min(18, S.argent); S.argent -= reprise; h.issue = 'rupture'; suite('rupture', 3); }],
+      ['Accepter la table du jeudi', () => { h.issue = 'pacte'; suite('pacte', 3); }],
+    ]],
+    lettre: ['Une lettre de sa sœur', 'Entre deux tickets, Marco déplie une lettre. Sa sœur lui écrit que les hommes qui le cherchaient à Gênes ont demandé son adresse. Il confie enfin à Nino pourquoi il avait pris le train de nuit. Les prochaines livraisons auront toutes une facture.', [
+      ['Mettre une bouteille en vitrine', () => { h.issue = 'epicerie'; h.commandes = 3; suite('fin'); }],
+    ]],
+    rupture: ['Le jeudi ordinaire', 'Jeudi, le pardessus passe devant la vitre. Marco soutient son regard. L’homme poursuit sa route. À la table du fond, une famille se partage la dernière pizza.', [
+      ['Reprendre le service', () => suite('fin')],
+    ]],
+    pacte: ['La nappe blanche', 'Jeudi soir, trois hommes laissent vingt francs sous une assiette intacte. Giulia demande pourquoi Marco a tiré le rideau. Il range les billets et remet la table pour le prochain service.', [
+      ['Ramasser les 20 F', () => { S.argent += 20; suite('fin'); }],
+    ]],
+  };
+  const [titre, texte, options] = scenes[scene];
+  CARTES.passeMarco = { sur: 'Acte III · Les affaires de famille', titre, texte, perso: 'marco' };
+  carte('passeMarco', options.map(([txt, act]) => ({ txt, act })), true);
+}
+
 function majEvt(dt) {
+  visiteMarco();
   if (repTemp.t > 0) { repTemp.t -= dt; if (repTemp.t <= 0) repTemp.v = 0; }
   if (!S.vus.encaisse) return;
   if (!EVT) {
@@ -1764,15 +1849,15 @@ function majChat(dt) {
   const vit = c.etat === 'fuit' || c.etat === 'vole' ? 300 : 190;
   if (c.etat !== 'fuit' && c.etat !== 'vole' && c.etat !== 'parti' && dist(heros, c) < 85) {
     c.etat = 'fuit'; effets.push({ type: 'texte', txt: 'Pssht !', x: heros.x, y: heros.y - 190, t: 0 }); son('bourse', .15);
-    c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: W + 60, y: 1885 }];
+    c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: bordDeRue(quartierPret() && versBordProche()), y: 1885 }];
   }
   const fini = (() => { c.bouge = false; while (c.chemin && c.chemin.length) { if (!marche(c, c.chemin[0], vit, dt)) return false; c.chemin.shift(); } return true; })();
   if (c.etat === 'entre' && fini) { c.etat = 'guette'; c.t = 0; }
   else if (c.etat === 'guette') {
     if (FOUR.passe.length && c.t > 4) {
       c.vole = FOUR.passe.pop().r; c.etat = 'vole'; effets.push({ type: 'texte', txt: 'Le chat a volé une pizza !', x: c.x, y: c.y - 120, t: 0, rouge: 1 });
-      c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: -60, y: 1885 }];
-    } else if (c.t > 20) { c.etat = 'fuit'; c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: W + 60, y: 1885 }]; }
+      c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: bordDeRue(!quartierPret() || versBordProche()), y: 1885 }];
+    } else if (c.t > 20) { c.etat = 'fuit'; c.chemin = [...trajet(c, { x: PORTE.x, y: 1860 }), { x: bordDeRue(quartierPret() && versBordProche()), y: 1885 }]; }
   } else if ((c.etat === 'fuit' || c.etat === 'vole') && fini) c.etat = 'parti';
 }
 function persoMiroir(nom, x, y, ligne, col) { cx.save(); cx.translate(x, y); cx.scale(-1, 1); perso(nom, 0, 0, ligne, col); cx.restore(); }
@@ -1820,8 +1905,8 @@ function majMusicien(dt) {
       { txt: 'Une part (5 F)', act: () => { S.argent = Math.max(0, S.argent - 5); m.etat = 'entre'; m.chemin = [{ x: PORTE.x, y: 1872 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 175, y: 1380 })]; annonce('Il joue pour ta salle : les clients patientent et donnent plus.'); } },
       { txt: 'Pas aujourd’hui', act: () => { m.etat = 'boude'; m.t = 0; musique(false); musique(true, true); MOD.patience = .9; annonce('Il boude… et joue faux exprès.'); } }], true); } }
   else if (m.etat === 'entre') { m.bouge = false; while (m.chemin && m.chemin.length) { if (!marche(m, m.chemin[0], v, dt)) break; m.chemin.shift(); } if (!m.chemin.length) { m.etat = 'joue'; m.t = 0; m.dir = 0; MOD.patience = 1.5; MOD.pourboire = 1; } }
-  else if (m.etat === 'joue' && m.t > 90) { m.etat = 'part'; MOD.patience = 1; MOD.pourboire = 0; musique(false); m.chemin = [...trajet(m, { x: PORTE.x, y: 1860 }), { x: -60, y: 1885 }]; }
-  else if (m.etat === 'boude' && m.t > 20) { m.etat = 'part'; MOD.patience = 1; musique(false); m.chemin = [{ x: -60, y: 1885 }]; }
+  else if (m.etat === 'joue' && m.t > 90) { m.etat = 'part'; MOD.patience = 1; MOD.pourboire = 0; musique(false); m.chemin = [...trajet(m, { x: PORTE.x, y: 1860 }), { x: bordDeRue(!quartierPret() || versBordProche()), y: 1885 }]; }
+  else if (m.etat === 'boude' && m.t > 20) { m.etat = 'part'; MOD.patience = 1; musique(false); m.chemin = [{ x: bordDeRue(!quartierPret() || versBordProche()), y: 1885 }]; }
   else if (m.etat === 'part') { m.bouge = false; while (m.chemin && m.chemin.length) { if (!marche(m, m.chemin[0], v, dt)) break; m.chemin.shift(); } if (!m.chemin.length) { musicien = null; MOD.patience = 1; MOD.pourboire = 0; } }
   if (m.etat === 'joue' || m.etat === 'joue_dehors' || m.etat === 'boude') { m.bouge = false; if (Math.random() < dt * 2.5) effets.push({ type: 'note', x: m.x + (Math.random() - .5) * 60, y: m.y - 150, t: 0, triste: m.etat === 'boude' }); }
 }
@@ -2425,6 +2510,13 @@ function dessineBattant(fond) {
   cx.restore();
 }
 
+function dessineClientDebout(c) {
+  ombre(c.x, c.y, 26);
+  perso(c.nom, c.x, c.y, c.dir, cadre(c));
+  if (c.etat === 'fache') texte('Hmpf !', c.x, c.y - 165, 24, '#b8362a');
+  if (c.etat === 'file') bulle(c.x, c.y - 165, 1 - c.tf / (R.patienceFile * 1.6), null, 'F');
+}
+
 function calqueSalle(temps, lh, principale, jointure) {
   const fond = decorInterieur();
   if (fond) {
@@ -2566,11 +2658,11 @@ function calqueSalle(temps, lh, principale, jointure) {
         bulle(pl.x, pl.y - 116, 1 - c.attente / R.patienceTable, c.commande);
       } });
     }
-    else L.push({ y: c.y, f: () => { ombre(c.x, c.y, 26); perso(c.nom, c.x, c.y, c.dir, cadre(c)); if (c.etat === 'fache') texte('Hmpf !', c.x, c.y - 165, 24, '#b8362a'); if (c.etat === 'file') bulle(c.x, c.y - 165, 1 - c.tf / (R.patienceFile * 1.6), null, 'F'); } });
+    else if (!jointure || c.y < SEUIL_RUE) L.push({ y: c.y, f: () => dessineClientDebout(c) });
   }
-  if (chat) L.push({ y: chat.y, f: () => dessineChat(chat, temps) });
-  if (musicien) L.push({ y: musicien.y, f: () => dessineMusicien(musicien) });
-  if (badruk) L.push({ y: badruk.y, f: () => dessineBadruk(badruk) });
+  if (chat && (!jointure || chat.y < SEUIL_RUE)) L.push({ y: chat.y, f: () => dessineChat(chat, temps) });
+  if (musicien && (!jointure || musicien.y < SEUIL_RUE)) L.push({ y: musicien.y, f: () => dessineMusicien(musicien) });
+  if (badruk && (!jointure || badruk.y < SEUIL_RUE)) L.push({ y: badruk.y, f: () => dessineBadruk(badruk) });
   if (principale && (!jointure || heros.y < SEUIL_RUE)) L.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
   for (const a of equipe) L.push({ y: a.y, f: () => {
     if (RESTAURANT === 'trattoria' && metier(a) === 'commis') {
@@ -2651,6 +2743,7 @@ function dessine(temps) {
     }
     const p = positionRue();
     const figures = quartier.figurants(p, mondeX, mondeX + lw);
+    ajouteFiguresRestaurants(figures, temps, mondeX, mondeX + lw);
     if (p.y >= SEUIL_RUE) figures.push({ y: p.y, f: () => {
       cx.save(); cx.translate(offset, 0); dessineActeur(heros, temps); cx.restore();
     } });
@@ -2796,6 +2889,43 @@ function dessineSalleVoisine(id, temps, lh) {
   } finally { restaureSalle(ici, avant); }
 }
 
+function ajouteFiguresRestaurants(figures, temps, xmin, xmax) {
+  // Les acteurs du trottoir sont triés ensemble, à l’extérieur du masque de chaque façade.
+  for (const [id, origine] of Object.entries(DEVANTURES)) {
+    const salle = id === RESTAURANT ? null : sallesEnMemoire.get(id);
+    const ajoute = (acteur, dessine) => {
+      if (!acteur || acteur.y < SEUIL_RUE || origine + acteur.x < xmin - COTE_RUE || origine + acteur.x > xmax + COTE_RUE) return;
+      figures.push({ y: acteur.y, f() {
+        cx.save(); cx.translate(origine, 0); dessine(acteur); cx.restore();
+      } });
+    };
+    for (const c of id === RESTAURANT ? clients : salle?.clients || []) ajoute(c, dessineClientDebout);
+    ajoute(id === RESTAURANT ? chat : salle?.evts[4], c => dessineChat(c, temps));
+    ajoute(id === RESTAURANT ? musicien : salle?.evts[5], dessineMusicien);
+    ajoute(id === RESTAURANT ? badruk : salle?.badruk, dessineBadruk);
+  }
+}
+
+function majClientsRueVoisine(dt) {
+  for (const [id, salle] of sallesEnMemoire) {
+    if (id === RESTAURANT) continue;
+    for (const c of salle.clients) {
+      if (c.y < SEUIL_RUE) continue;
+      if (c.etat === 'sort' || c.etat === 'fache') {
+        if (suit(c, R.vClient * 1.1, dt)) c.fini = true;
+      } else if (c.etat === 'entre') {
+        c.bouge = false;
+        // La marche sur le trottoir continue. Le service reprend quand Marco rentre.
+        while (c.chemin?.length && c.chemin[0].y >= SEUIL_RUE) {
+          if (!marche(c, c.chemin[0], R.vClient, dt)) break;
+          c.chemin.shift();
+        }
+      }
+    }
+    salle.clients = salle.clients.filter(c => !c.fini);
+  }
+}
+
 function synchroniseQuartier() {
   const large = quartierPret();
   rueActive = large && heros.y >= SEUIL_RUE;
@@ -2823,7 +2953,10 @@ function boucle(t) {
   if (!enPause) {
     const pas = brut * VITESSE, n = Math.ceil(VITESSE);
     for (let i = 0; i < n; i++) maj(pas / n);
-    if (quartierPret()) quartier.maj(brut, positionRue());
+    if (quartierPret()) {
+      quartier.maj(brut, positionRue());
+      majClientsRueVoisine(brut * VITESSE);
+    }
   }
   const large = quartierPret() && planLarge && !pose ? Math.max(0, Math.min(1, (heros.y - 1570) / 270)) : 0;
   const vueSurRue = Math.min(1, Math.max(0, (heros.y - 1470) / 370));
