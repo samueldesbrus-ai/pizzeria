@@ -87,6 +87,13 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Les quatre postes se déplacent individuellement depuis Matériel. Leurs positions sont conservées dans `S.cuisinePlan` et leurs accès sont validés avant confirmation.
 - Le second four cuit deux pizzas indépendamment du premier. Lino s’occupe de ce poste et alimente le même passe-plat.
 
+## Rue des Lilas
+
+- La rénovation et l’installation d’une table de trattoria ouvrent le quartier pour la partie. Le bouton apparaît sur le trottoir. La promenade suspend le service du restaurant courant.
+- Le joystick et les flèches déplacent Marco. Le bouton de zoom ou la touche V change de cadrage. Le bouton d’action ou E permet de saluer les commerçants et de passer les portes.
+- Les deux restaurants conservent séparément leur solde, leur équipe, leur carte et leur mobilier. La gestion reprend sur place après le passage d’une adresse à l’autre.
+- `quartier.html` lance un essai du quartier avec deux adresses accessibles et des sauvegardes séparées de la partie normale.
+
 ## Passe-plat et caisse (5 déc. 2026)
 - Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.
 - Caisse : on encaisse n'importe où dans `ZONE_CAISSE` derrière le comptoir (tapis pointillé), plus besoin de viser l'empreinte.

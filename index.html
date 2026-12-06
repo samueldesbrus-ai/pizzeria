@@ -134,15 +134,30 @@
   #accueil .lieu { font-size: 15px; font-style: italic; color: var(--creme); text-shadow: 0 2px 4px #000; }
   #charge { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--creme);
     font-size: 20px; font-style: italic; z-index: 9; background: #2b1a10; }
+  #quartier-action, #quartier-zoom { position:fixed; z-index:4; background:var(--creme); color:var(--brun);
+    border:2px solid var(--brun); border-radius:999px; font:700 15px Georgia,serif; box-shadow:0 3px 0 #4a2a1860; cursor:pointer; padding:11px 16px; }
+  #quartier-action { bottom:calc(env(safe-area-inset-bottom) + 32px); left:13px; max-width:calc(100vw - 106px); }
+  .dans-quartier #quartier-action { left:50%; transform:translateX(-50%); max-width:90vw; width:max-content; }
+  #quartier-zoom { top:calc(env(safe-area-inset-top) + 12px); right:11px; }
+  #quartier-action[hidden], #quartier-zoom[hidden] { display:none; }
+  #quartier-nom, #lieu-service { background:var(--creme); border:2px solid var(--brun); border-radius:9px; color:var(--brun); font-weight:bold; padding:6px 11px; }
+  #quartier-nom { display:none; position:fixed; top:calc(env(safe-area-inset-top) + 12px); left:11px; pointer-events:none; }
+  #quartier-nom small { display:block; font-size:11px; color:#825432; }
+  .dans-quartier #quartier-nom { display:block; }
+  #lieu-service:empty { display:none; }
+  .dans-quartier #hud, .dans-quartier #indice, .dans-quartier #btn-carnet { visibility:hidden; }
 </style>
 </head>
 <body>
 <canvas id="jeu"></canvas>
 <div id="hud">
   <div class="ligne"><div id="argent"><img src="a/pieces.webp" alt=""><span id="somme">0 F</span></div><div id="reput" title="Réputation">★ <span id="rep">1</span></div><div id="horloge" aria-label="Heure de la pizzeria">11:35</div></div>
-  <div id="objectif"></div>
+  <div id="lieu-service"></div><div id="objectif"></div>
   <div id="bandeau"></div>
 </div>
+<div id="quartier-nom">Rue des Lilas <small>Paris · 1964</small></div>
+<button type="button" id="quartier-action" hidden></button>
+<button type="button" id="quartier-zoom" aria-pressed="true" hidden>Rapprocher</button>
 <div id="indice">Glisse le doigt pour déplacer Marco</div>
 <div id="carte"><div class="c"><div class="sur"></div><h2></h2><canvas width="220" height="260"></canvas><p></p><div class="boutons"></div></div></div>
 <button id="btn-carnet" aria-label="Carnet du patron"><span>Carnet</span></button>
@@ -160,6 +175,6 @@
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
-<script type="module" src="jeu.js?v=atelier-20261206"></script>
+<script type="module" src="jeu.js?v=lilas-20261206"></script>
 </body>
 </html>

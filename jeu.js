@@ -2,6 +2,8 @@
 // Monde : le décor fait 1080 × 1920 unités. Chaque personnage est dessiné par ses pieds (x, y).
 // Lire CAHIER.md avant de modifier.
 
+import { creerQuartier } from './quartier.js?v=1964-lilas';
+
 const W = 1080, H_FOND = 1920, H = 2710;
 const P = new URLSearchParams(location.search);
 const VITESSE = +(P.get('vitesse') || 1);
@@ -9,8 +11,18 @@ const PILOTE = P.has('pilote');
 // trois parties possibles : la 1re garde l'ancienne clé de sauvegarde
 const cleDe = n => n === 1 ? 'pizzeria.v3' : 'pizzeria.v3.' + n;
 let PARTIE = 1; try { PARTIE = Math.min(3, Math.max(1, +localStorage.getItem('pizzeria.partie') || 1)); } catch (e) {}
-const CLE = cleDe(PARTIE);
-if (P.has('neuf')) try { localStorage.removeItem(CLE); } catch (e) {}
+const ESSAI_QUARTIER = P.has('essai-quartier');
+const CLE_MAISON = ESSAI_QUARTIER ? 'pizzeria.essai-lilas' : cleDe(PARTIE);
+function sauveLue(cle) {
+  try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; }
+}
+function quartierDebloque(d) {
+  return !!(d.quartierDebloque || (d.achats?.renovation && d.meubles?.some(m => m.type === 'table' && m.modele === 'trattoria')));
+}
+const RESTAURANT = P.get('restaurant') === 'trattoria' && (ESSAI_QUARTIER || quartierDebloque(sauveLue(CLE_MAISON))) ? 'trattoria' : 'pizzeria';
+const CLE = RESTAURANT === 'trattoria' ? CLE_MAISON + '.trattoria' : CLE_MAISON;
+if (P.has('neuf')) try { localStorage.removeItem(CLE); } catch {}
+const NOM_RESTAURANT = RESTAURANT === 'trattoria' ? 'La Trattoria des Lilas' : 'Mamma Mia Calzone';
 
 /* ---------------- réglages ---------------- */
 const R = {
@@ -213,14 +225,26 @@ const CATALOGUE = [
 
 /* ---------------- état et sauvegarde ---------------- */
 const S = { argent: 0, vus: {}, meubles: [{ type: 'table', x: 380, y: 1060 }], chantiers: [], achats: {}, murs: {}, pizzaiolo: null, recettes: { margherita: 1 }, carte: { margherita: 1 } };
-try { Object.assign(S, JSON.parse(localStorage.getItem(CLE)) || {}); } catch (e) {}
+const nouvelleMaison = sauveLue(CLE);
+if (!nouvelleMaison.vus && (ESSAI_QUARTIER || RESTAURANT === 'trattoria')) {
+  const essais = ESSAI_QUARTIER ? 1200 : 240;
+  Object.assign(S, {
+    argent: essais, versionTravaux: 1, quartierDebloque: true,
+    vus: { c_intro: 1, c_carnet: 1, c_four: 1, bouge: 1, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1 },
+    achats: { cloison: 1, renovation: 1, ...(RESTAURANT === 'pizzeria' ? { pizzaiolo: 1, giulia: 1 } : {}) },
+    pizzaiolo: RESTAURANT === 'pizzeria' ? 'rosa' : null,
+    meubles: [{ type: 'table', x: 660, y: 1080, modele: 'trattoria' }, { type: 'table', x: 670, y: 1420, modele: 'bistrot' }],
+    recettes: { margherita: 1, marinara: 1 }, carte: { margherita: 1, marinara: 1 },
+  });
+}
+Object.assign(S, nouvelleMaison);
 // Les anciennes parties agrandies avaient déjà payé les deux phases.
 if (!S.versionTravaux && S.achats.cloison) S.achats.renovation = 1;
 S.versionTravaux = 1;
 if (P.has('atelier')) S.argent += 500;
 const a_ = id => !!S.achats[id];
 let sansSauvegarde = false;
-function sauve() { if (sansSauvegarde) return; S.date = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} }
+function sauve() { if (sansSauvegarde) return; if (quartierDebloque(S)) S.quartierDebloque = true; S.date = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} }
 setInterval(sauve, 3000);
 addEventListener('pagehide', sauve);
 function reputation() {
@@ -299,6 +323,9 @@ addEventListener('visibilitychange', () => { if (document.hidden) sauve(); if (!
 
 /* ---------------- toile, caméra, entrées ---------------- */
 const cv = document.getElementById('jeu'), cx = cv.getContext('2d');
+const actionQuartier = document.getElementById('quartier-action');
+const zoomQuartier = document.getElementById('quartier-zoom');
+let rueActive = false, chargementRue = false, quartier;
 let dpr = 1, vw = 0, vh = 0, zoom = 1; const cam = { x: 0, y: 0 };
 function taille() { dpr = Math.min(devicePixelRatio || 1, 2.5); vw = innerWidth; vh = innerHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); zoom = vw / vh < .8 ? vw / 640 : vh / 1150; }
 addEventListener('resize', taille); taille();
@@ -336,6 +363,10 @@ const lache = e => {
 cv.addEventListener('pointerup', lache); cv.addEventListener('pointercancel', lache);
 addEventListener('keydown', e => { touches[e.key.toLowerCase()] = 1; initSon(); });
 addEventListener('keyup', e => { touches[e.key.toLowerCase()] = 0; });
+addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'e' && !e.repeat && !actionQuartier.hidden) actionQuartier.click();
+  if (e.key.toLowerCase() === 'v' && !e.repeat && rueActive) zoomQuartier.click();
+});
 function lireEntree() {
   let x = 0, y = 0;
   if (doigt.id !== null && !pose) { const dx = doigt.x - doigt.ox, dy = doigt.y - doigt.oy, d = Math.hypot(dx, dy); if (d > 6) { const k = Math.min(1, d / 55) / d; x = dx * k; y = dy * k; } }
@@ -451,7 +482,7 @@ function engage(id, nom) {
   if (id === 'commis2') a.preparation = 'annexe';
 }
 const acteur = (nom, x, y) => ({ nom, x, y, dir: 0, pas: 0, tient: null, bouge: false, chemin: null, travail: null, tTravail: 0, poste: null, pause: 0, t: 0 });
-const heros = acteur('marco', 300, 760);
+const heros = P.has('entree') ? acteur('marco', 470, 1445) : acteur('marco', 300, 760);
 let equipe = [], clients = [], effets = [], TABLES = [];
 let prochaineArrivee = 2, pauseGroupe = 0, pauseMagicien = 24;
 let heureService = Number.isFinite(S.heureService) ? S.heureService : 11 * 60 + 35;
@@ -993,6 +1024,7 @@ function confirmerVente(nom, valeur, applique) {
 function rendGestion(liste) {
   if (ongletCarnet === 'devanture') rendEnseigne(liste);
   if (ongletCarnet === 'travaux') {
+    articleGestion(liste, 'Rue des Lilas', quartierDebloque(S) ? 'Quartier ouvert. Rejoins le trottoir pour sortir.' : 'Rénove la salle et pose une table de trattoria pour ouvrir le quartier.');
     const heure = articleGestion(liste, 'Rythme des repas', S.sansRythme ? 'Arrivées régulières à toute heure.' : 'Un peu plus animé vers midi et le soir.');
     heure.appendChild(boutonCarnet(S.sansRythme ? 'Activer' : 'Désactiver', () => { S.sansRythme = !S.sansRythme; sauve(); rendCarnet(); }));
   }
@@ -1051,7 +1083,7 @@ function rendEnseigne(liste) {
   const form = document.createElement('form'); form.className = 'article enseigne';
   const label = document.createElement('label'); label.textContent = 'Nom de la pizzeria';
   const nom = document.createElement('input'); nom.type = 'text'; nom.maxLength = 36; nom.required = true;
-  nom.value = S.enseigne?.nom || 'Mamma Mia Calzone'; label.appendChild(nom);
+  nom.value = S.enseigne?.nom || NOM_RESTAURANT; label.appendChild(nom);
   const style = document.createElement('select'); style.setAttribute('aria-label', 'Style du panneau');
   for (const [id, e] of Object.entries(ENSEIGNES)) style.add(new Option(e.nom, id));
   style.value = S.enseigne?.style || 'email';
@@ -1977,6 +2009,9 @@ function salleAvecMurs(fond) {
   repeintMur(g, fond, MURS_LATERAUX.gauche, renove);
   if (a_('cloison')) repeintMur(g, fond, MURS_LATERAUX.droite, renove);
   fenetreDeParis(g);
+  if (RESTAURANT === 'trattoria' && IMG['sol-lilas']) {
+    g.drawImage(IMG['sol-lilas'], 110, 622, 867, 898);
+  }
   if (ouverte) {
     // Raccorde les carreaux à l’ancien mur bas sans recouvrir le sol d’origine.
     const raccord = document.createElement('canvas'); raccord.width = 520; raccord.height = 197;
@@ -2119,7 +2154,7 @@ function dessineAbatJour() {
 }
 function dessineEnseigne() {
   const e = ENSEIGNES[S.enseigne?.style] || ENSEIGNES.email;
-  const nom = S.enseigne?.nom || 'Mamma Mia Calzone';
+  const nom = S.enseigne?.nom || NOM_RESTAURANT;
   const x = 300, y = 1541, l = a_('cloison') ? 398 : 333, h = 63;
   cx.fillStyle = 'rgba(40,23,11,.33)'; cx.beginPath(); cx.roundRect(x - l / 2 + 3, y + 7, l, h, 5); cx.fill();
   cx.fillStyle = e.fond; cx.strokeStyle = e.bord; cx.lineWidth = 5;
@@ -2386,12 +2421,60 @@ function dessine(temps) {
   }
 }
 
+/* ---------------- liaison avec le quartier ---------------- */
+function arriveAuRestaurant(id) {
+  sauve();
+  doigt.id = null;
+  if (id === RESTAURANT) {
+    Object.assign(heros, { x: 470, y: 1445, dir: 4, bouge: false, poste: null });
+    degage(heros);
+    rueActive = false;
+    document.body.classList.remove('dans-quartier');
+    zoomQuartier.hidden = true;
+    synchroniseQuartier();
+    return;
+  }
+  const route = new URLSearchParams({ direct: '1', entree: 'quartier', restaurant: id });
+  if (ESSAI_QUARTIER) route.set('essai-quartier', '1');
+  location.replace(location.pathname + '?' + route);
+}
+
+async function entreQuartier() {
+  if (chargementRue || rueActive || !quartierDebloque(S)) return;
+  chargementRue = true; actionQuartier.disabled = true;
+  await Promise.all(['rue-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme'].map(charge));
+  chargementRue = false; actionQuartier.disabled = false;
+  if (!IMG['rue-lilas']) { annonce('La rue est indisponible. Recharge la page pour réessayer.'); return; }
+  doigt.id = null; rueActive = true;
+  for (const n of ['petrir', 'salle-calme', 'salle-pleine']) boucleSon(n, 0);
+  sauve();
+  document.body.classList.add('dans-quartier');
+  zoomQuartier.hidden = false;
+  quartier.ouvrir(RESTAURANT);
+  synchroniseQuartier();
+}
+function synchroniseQuartier() {
+  const cible = rueActive ? quartier.cible() : null;
+  const txt = rueActive
+    ? cible ? (cible.perso ? 'Saluer · ' + cible.nom : 'Entrer · ' + cible.nom) : ''
+    : !enPause && quartierDebloque(S) && heros.y >= 1845 && heros.y <= 2220 ? 'Sortir rue des Lilas' : '';
+  actionQuartier.hidden = !txt;
+  if (txt && actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
+}
+actionQuartier.onclick = () => { initSon(); if (rueActive) quartier.action(); else entreQuartier(); };
+
 /* ---------------- démarrage ---------------- */
 let avant = 0, fps = 60;
 function boucle(t) {
   const brut = Math.min(.05, (t - avant) / 1000 || 0); avant = t; if (brut > 0) fps = fps * .95 + .05 / brut;
-  if (!enPause) { const pas = brut * VITESSE, n = Math.ceil(VITESSE); for (let i = 0; i < n; i++) maj(pas / n); }
-  dessine(t); requestAnimationFrame(boucle);
+  if (rueActive) {
+    lireEntree(); quartier.maj(brut, IN); quartier.dessine();
+  } else {
+    if (!enPause) { const pas = brut * VITESSE, n = Math.ceil(VITESSE); for (let i = 0; i < n; i++) maj(pas / n); }
+    dessine(t);
+  }
+  synchroniseQuartier();
+  requestAnimationFrame(boucle);
 }
 (async () => {
   [META, ASSIS] = await Promise.all(['a/sprites.json', 'a/assis.json'].map(async url => (await fetch(url)).json()));
@@ -2401,6 +2484,12 @@ function boucle(t) {
   } catch {}
   await Promise.all(['fond-n1', 'accueil', 'assis', 'marco', 'marco-travail', 'n1-four', 'n1-four-allume', 'n1-four-fumee', 'four', 'four-allume', 'n4-four', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie',
     'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-ouverte'].map(charge));
+  if (RESTAURANT === 'trattoria') {
+    await Promise.all(['sol-lilas', 'fond-n1b'].map(charge));
+    document.getElementById('lieu-service').textContent = NOM_RESTAURANT;
+  }
+  quartier = creerQuartier({ cx, viewport: () => ({ w: vw, h: vh, dpr }), img: IMG, perso, cadre, ombre, dirDe, son,
+    entrer: arriveAuRestaurant, zoomBtn: zoomQuartier });
   document.getElementById('charge').remove();
   rebatir();
   for (const id of Object.keys(POSTE_EMB)) if (a_(id) && recrue(id)) engage(id, recrue(id));
@@ -2412,6 +2501,7 @@ function boucle(t) {
     carte('intro');
     if (P.get('evt') && EVENEMENTS[P.get('evt')]) { S.vus.encaisse = 1; prochainEvt = 3; dernierEvt = ''; forceEvt = P.get('evt'); }
     requestAnimationFrame(boucle);
+    if (ESSAI_QUARTIER && P.has('promenade')) entreQuartier();
   };
   // page d'accueil : le titre, l'illustration, un bouton (qui débloque aussi le son sur téléphone)
   const acc = document.getElementById('accueil');
@@ -2455,7 +2545,7 @@ function rendParties(acc, joue) {
       x.onclick = () => {
         if (!x.classList.contains('sur')) { x.classList.add('sur'); x.textContent = 'Effacer ?'; setTimeout(() => { x.classList.remove('sur'); x.textContent = '×'; }, 3000); return; }
         if (n === PARTIE) sansSauvegarde = true;   // sinon la sauvegarde automatique (pagehide) la remet aussitôt
-        try { localStorage.removeItem(cleDe(n)); } catch (e) {}
+        try { localStorage.removeItem(cleDe(n)); localStorage.removeItem(cleDe(n) + '.trattoria'); } catch (e) {}
         if (n === PARTIE) location.replace(location.pathname); else rendParties(acc, joue);
       };
       d.appendChild(x);
@@ -2466,4 +2556,4 @@ function rendParties(acc, joue) {
 const versAccueil = () => location.replace(location.pathname);
 
 window.JEU = { pizzaIcone, achete, CATALOGUE, get dbg() { return { enPause, pose: !!pose, carnetOuvert, carte: carteEl.classList.contains("ouverte"), pil: pil.chemin.slice(0, 3), pilIdx, IN }; }, get audio() { return AC && { etat: AC.state, sons: Object.keys(BUF).length }; }, S, heros, FOUR, PLAN, FILE,
-  get clients() { return clients; }, get equipe() { return equipe; }, get fps() { return fps; }, get tables() { return TABLES.length; }, get evt() { return EVT && { id: EVT.id, t: Math.round(EVT.t), chat: chat && chat.etat, mus: musicien && musicien.etat }; }, lance: lanceEvt, MOD };
+  get rue() { return rueActive; }, RESTAURANT, get clients() { return clients; }, get equipe() { return equipe; }, get fps() { return fps; }, get tables() { return TABLES.length; }, get evt() { return EVT && { id: EVT.id, t: Math.round(EVT.t), chat: chat && chat.etat, mus: musicien && musicien.etat }; }, lance: lanceEvt, MOD };
