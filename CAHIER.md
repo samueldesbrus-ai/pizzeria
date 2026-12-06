@@ -148,3 +148,9 @@ Dans le quartier ouvert, les clients entrent et sortent par les extrémités de 
 Après la première visite de Nino, le carnet propose un coin épicerie à droite de la Trattoria. Trois produits se vendent au comptoir. Un panier réserve une unité de chaque produit et se paie au retrait. L’état du rayon, le stock et le panier sont sauvegardés par restaurant. `epicerie.html` lance une partie d’essai indépendante avec le rayon déjà installé.
 
 Le Carnet regroupe ses entrées en Matériel, Travaux et Affaires. La rénovation remplace le formica libre et fournit un four de deux places. La Trattoria conserve un four de quatre places acquis à la pizzeria. La pluie reste visible sur le bas de la vitrine avec un fondu jusqu’au trottoir.
+
+## Le jeudi au fond
+
+`jeudi.html` lance un essai indépendant du chapitre du quai. Dans une partie normale, la visite de Nino fait suite à l’issue du pacte. La table réservée reste indisponible aux nouveaux clients pendant la visite. Marco peut ensuite rejoindre le quai depuis la porte de la Trattoria.
+
+La position au quai et le feuillet sont enregistrés. La lumière du gardien modifie le dialogue et la somme proposée. Le retour après une rupture libère la table dès la reprise du service. Maintenir l’accord rapporte de l’argent et réserve encore la table pendant trois encaissements.

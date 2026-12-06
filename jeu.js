@@ -12,7 +12,7 @@ const PILOTE = P.has('pilote');
 const cleDe = n => n === 1 ? 'pizzeria.v3' : 'pizzeria.v3.' + n;
 let PARTIE = 1; try { PARTIE = Math.min(3, Math.max(1, +localStorage.getItem('pizzeria.partie') || 1)); } catch (e) {}
 const ESSAI_QUARTIER = P.has('essai-quartier');
-const CLE_MAISON = ESSAI_QUARTIER ? (P.has('epicerie') ? 'pizzeria.essai-epicerie' : P.has('olive') ? 'pizzeria.essai-olive' : 'pizzeria.essai-lilas') : cleDe(PARTIE);
+const CLE_MAISON = ESSAI_QUARTIER ? (P.has('jeudi') ? 'pizzeria.essai-jeudi' : P.has('epicerie') ? 'pizzeria.essai-epicerie' : P.has('olive') ? 'pizzeria.essai-olive' : 'pizzeria.essai-lilas') : cleDe(PARTIE);
 function sauveLue(cle) {
   try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; }
 }
@@ -721,7 +721,7 @@ function installeClient(c) {
   clients.push(c);
 }
 function arriveeGroupe(dispo, carte, gauche) {
-  const t = TABLES.find(table => table.places.length >= 4 && table.places.every(p => !p.client));
+  const t = TABLES.find(table => table !== tableDuJeudi() && table.places.length >= 4 && table.places.every(p => !p.client));
   if (!t) return false;
   const noms = dispo.filter(n => !COUPLE[n]);
   if (!noms.length) return false;
@@ -737,9 +737,9 @@ function arriveeGroupe(dispo, carte, gauche) {
   return true;
 }
 function nouveauClient() {
-  const places = TABLES.flatMap(t => t.places).filter(p => !p.client);
+  const places = TABLES.flatMap(placesJeudi);
   const carte = carteActive(); if (!places.length || !carte.length) return;
-  const dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => t.places.every(p => !p.client))));
+  const dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => placesJeudi(t).length === t.places.length)));
   if (IMG['clients-paris']) dispo.push(...Object.keys(FREQ_PARISIENS).filter(n => PARISIENS[n]));
   if (!dispo.length) return;
   const gauche = quartierPret() ? versBordProche() : Math.random() < .5;
@@ -750,7 +750,7 @@ function nouveauClient() {
   if (EVT && EVT.id === 'touristes' && EVT.t < EVT.dur) nom = Math.random() < .5 ? 'touriste' : 'anglaise';
   if (EVT && EVT.id === 'critique' && !EVT.client && EVT.t > 8) nom = 'critique';
   if (!EVT && PARISIENS.magicien && pauseMagicien <= 0 && (P.has('magicien') || S.vus.encaisse && Math.random() < .085)) nom = 'magicien';
-  const libres = TABLES.filter(t => t.places.every(p => !p.client));
+  const libres = TABLES.filter(t => placesJeudi(t).length === t.places.length);
   const pl = COUPLE[nom] ? libres[Math.floor(Math.random() * libres.length)].places[0] : places[Math.floor(Math.random() * places.length)];
   const c = arrivee(nom, pl, gauche, commandeClient(nom, carte));
   if (!c) return;
@@ -994,6 +994,7 @@ function paye(c) {
   if (RESTAURANT === 'trattoria') {
     const histoire = histoireMarco();
     histoire.repas++;
+    if (histoire.quai?.phase === 'termine' && histoire.quai.couvertsRestants > 0) histoire.quai.couvertsRestants--;
     if (histoire.commandes > 0) {
       histoire.commandes--;
       S.argent += 2;
@@ -1967,7 +1968,153 @@ function visiteMarco() {
   carte('passeMarco', options.map(([txt, act]) => ({ txt, act })), true);
 }
 
+/* ---------------- le jeudi au fond ---------------- */
+const QUAI = {
+  largeur: 620, hauteur: 830,
+  entree: { x: 309, y: 765 },
+  caisse: { x: 200, y: 441 },
+  contact: { x: 449, y: 575 },
+  obstacles: [
+    { x0: 441, x1: 591, y0: 340, y1: 489 },
+    { x0: 508, x1: 592, y0: 515, y1: 681 },
+  ],
+};
+const phasesAuQuai = ['chercher', 'parler', 'retour'];
+const jeudi = () => RESTAURANT === 'trattoria' ? S.histoireMarco?.quai : null;
+const auQuai = () => phasesAuQuai.includes(jeudi()?.phase);
+const imagesQuai = ['chapitre-quai', 'quai-caisse', 'quai-caisse-ouverte', 'quai-registre', 'quai-nino', 'quai-pardessus', 'quai-pardessus-assis'];
+const noteJeudi = document.getElementById('mission-jeudi');
+let rondeQuai = 0, expositionQuai = 0;
+
+function ouvreJeudiSiDisponible() {
+  if (RESTAURANT !== 'trattoria') return;
+  const h = S.histoireMarco;
+  if (h?.scene !== 'fin' || h.issue !== 'pacte' || h.quai) return;
+  h.quai = { phase: 'table', dossiers: 0, vu: false };
+  sauve();
+}
+function tableDuJeudi() {
+  const mission = jeudi();
+  const reserve = mission?.phase === 'table' || mission?.phase === 'depart' ||
+    (mission?.issue === 'pacte' && mission.couvertsRestants > 0);
+  if (!reserve || TABLES.length < 2) return null;
+  const petites = TABLES.filter(t => t.places.length === 2);
+  return (petites.length ? petites : TABLES).reduce((a, b) => a.y < b.y ? a : b);
+}
+function placesJeudi(t) {
+  return t === tableDuJeudi() ? [] : t.places.filter(p => !p.client);
+}
+function carteJeudi(titre, texte, choix) {
+  CARTES.jeudi = { sur: 'Les affaires de famille · Le jeudi au fond', titre, texte };
+  carte('jeudi', choix, true);
+}
+function decritJeudi() {
+  const mission = jeudi();
+  if (!mission || (mission.phase === 'termine' && !mission.couvertsRestants)) return '';
+  const instructions = {
+    table: 'Jeudi soir · Rejoins le couvert du fond.',
+    depart: 'Emprunte la porte pour rejoindre le quai.',
+    chercher: mission.vu ? 'Le gardien t’a reconnu. Examine la caisse.' : 'Examine la caisse. Évite la lumière du gardien si tu veux passer sans être reconnu.',
+    parler: 'Parle à l’homme au pardessus.',
+    retour: 'Retourne à la Trattoria par le bas du hangar.',
+    termine: 'Table réservée · ' + (mission.couvertsRestants || 0) + ' encaissements avant sa réouverture.',
+  };
+  return instructions[mission.phase];
+}
+function interactionJeudi() {
+  const mission = jeudi();
+  if (enPause || !mission) return '';
+  if (mission.phase === 'table') {
+    const t = tableDuJeudi();
+    return dist(heros, t || CAISSE) < 225 ? 'Parler à Nino' : '';
+  }
+  if (mission.phase === 'depart') {
+    return Math.abs(heros.x - PORTE.x) < 110 && heros.y > 1510 && heros.y < 1950 && IMG['chapitre-quai'] ? 'Aller au quai' : '';
+  }
+  if (!auQuai()) return '';
+  if (mission.phase === 'chercher' && dist(mission, QUAI.caisse) < 65) return 'Examiner la caisse';
+  if (mission.phase === 'parler' && dist(mission, QUAI.contact) < 70) return 'Parler au client';
+  if (dist(mission, QUAI.entree) < 70) return mission.phase === 'retour' ? 'Rentrer à la Trattoria' : 'Revenir plus tard';
+  return '';
+}
+function agitJeudi(action) {
+  const mission = jeudi();
+  const phase = mission.phase;
+  if (phase === 'table') {
+    carteJeudi('Le couvert du fond', 'Nino pose le ticket sous une assiette intacte. « Une dernière caisse au quai. Il veut te parler là-bas. »', [
+      { txt: 'Écouter ce qu’il a à dire', act() { mission.phase = 'depart'; sauve(); } },
+      { txt: 'Reprendre le service', act() {} },
+    ]);
+  } else if (phase === 'depart') {
+    Object.assign(mission, QUAI.entree, { phase: mission.dossiers ? 'parler' : 'chercher' });
+    rondeQuai = expositionQuai = 0; sauve();
+  } else if (action === 'Revenir plus tard') {
+    mission.phase = 'depart'; sauve();
+  } else if (phase === 'chercher') {
+    carteJeudi('La caisse porte un nom', 'Sous les bouteilles, Marco reconnaît le nom de l’employé accusé à sa place. Il prend le feuillet qui porte sa propre signature.', [
+      { txt: 'Garder le feuillet', act() { mission.dossiers = 1; mission.phase = 'parler'; sauve(); } },
+    ]);
+  } else if (phase === 'parler') {
+    carteJeudi('La prochaine livraison', mission.vu
+      ? '« Le gardien t’a reconnu. Tout le quai saura que tu étais là. » Marco comprend que le silence a désormais un prix.'
+      : '« On ne demande pas que tu signes de nouveau. On demande juste que tu laisses la table libre le jeudi. » Marco replie le feuillet.',
+    [
+      { txt: 'Rompre l’accord', act() { mission.issue = 'rupture'; mission.phase = 'retour'; sauve(); } },
+      { txt: `Garder l’accord · ${mission.vu ? 12 : 24} F`, act() {
+        mission.issue = 'pacte'; mission.phase = 'retour';
+        mission.couvertsRestants = 3; S.argent += mission.vu ? 12 : 24; sauve();
+      } },
+    ]);
+  } else {
+    mission.phase = 'termine';
+    Object.assign(heros, { x: PORTE.x, y: 1460, bouge: false, poste: null });
+    degage(heros);
+    sauve();
+    carteJeudi('Retour aux Lilas', mission.issue === 'rupture'
+      ? 'Marco montre le feuillet à Giulia. Elle retire le carton « réservé » et rapproche deux chaises pour les prochains clients.'
+      : 'Giulia recompte la caisse et met le carton sur la table. Pendant les trois prochains encaissements, ce couvert reste réservé.', undefined);
+  }
+}
+function gardienQuai() {
+  return { x: 260 + Math.sin(rondeQuai * 1.6) * 114, y: 514 };
+}
+function marcheAuQuai(dt) {
+  const p = jeudi(), garde = gardienQuai();
+  lireEntree();
+  rondeQuai += dt;
+  const libreQuai = (x, y) => x >= 53 && x <= 568 && y >= 367 && y <= 783 &&
+    !QUAI.obstacles.some(o => dans(o, x, y));
+  const x = p.x + IN.x * 149 * dt, y = p.y + IN.y * 149 * dt;
+  if (libreQuai(x, p.y)) p.x = x;
+  if (libreQuai(p.x, y)) p.y = y;
+  if (IN.x || IN.y) { p.dir = dirDe(IN.x, IN.y); p.pas = (p.pas || 0) + dt; }
+  if (p.phase !== 'chercher' || p.vu) return;
+  expositionQuai = Math.hypot((p.x - garde.x) / 65, (p.y - garde.y) / 34) < 1 ? expositionQuai + dt : Math.max(0, expositionQuai - dt * 2);
+  if (expositionQuai >= .65) { p.vu = true; sauve(); }
+}
+function dessineQuai() {
+  const p = jeudi(), garde = gardienQuai();
+  const echelle = Math.min(vw / QUAI.largeur, vh / QUAI.hauteur) * dpr;
+  const x = (cv.width - QUAI.largeur * echelle) / 2, y = (cv.height - QUAI.hauteur * echelle) / 2;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#171d22'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.setTransform(echelle, 0, 0, echelle, x, y);
+  if (IMG['chapitre-quai']) cx.drawImage(IMG['chapitre-quai'], 0, 0, QUAI.largeur, QUAI.hauteur);
+  if (p.phase === 'chercher') {
+    cx.beginPath(); cx.ellipse(garde.x, garde.y, 65, 34, 0, 0, Math.PI * 2);
+    cx.fillStyle = expositionQuai > .15 ? '#de762355' : '#f7cb7044'; cx.fill();
+  }
+  const objets = [
+    { y: QUAI.caisse.y, dessin: () => obj(p.dossiers ? 'quai-caisse-ouverte' : 'quai-caisse', QUAI.caisse.x, QUAI.caisse.y, 73) },
+    { y: QUAI.contact.y, dessin: () => obj('quai-pardessus', QUAI.contact.x, QUAI.contact.y, 43) },
+    { y: garde.y, dessin: () => perso('agent', garde.x, garde.y, Math.cos(rondeQuai * 1.6) > 0 ? 2 : 6, cadre({ pas: rondeQuai, bouge: true }), .54) },
+    { y: p.y, dessin: () => perso('marco', p.x, p.y, p.dir || 0, cadre({ pas: p.pas || 0, bouge: !!(IN.x || IN.y) }), .54) },
+  ];
+  if (p.dossiers) objets.push({ y: 440, dessin: () => obj('quai-registre', 232, 427, 26) });
+  for (const o of objets.sort((a, b) => a.y - b.y)) o.dessin();
+}
+
 function majEvt(dt) {
+  ouvreJeudiSiDisponible();
   visiteMarco();
   if (repTemp.t > 0) { repTemp.t -= dt; if (repTemp.t <= 0) repTemp.v = 0; }
   if (!S.vus.encaisse) return;
@@ -2229,7 +2376,7 @@ function dessineParisien([sx, sy, w, h, ax, ay], x, y, miroir = false, pas = 0, 
   cx.drawImage(img, sx, sy, w, h, -ax, -ay, w, h);
   cx.restore();
 }
-function perso(nom, x, y, ligne, col) {
+function perso(nom, x, y, ligne, col, echelle = 1) {
   const parisien = PARISIENS[nom];
   if (parisien) {
     const profil = ligne !== 0 && ligne !== 4;
@@ -2239,7 +2386,7 @@ function perso(nom, x, y, ligne, col) {
   }
   const m = META.persos[nom], i = IMG[nom];
   if (!i || !m) return;
-  const s = 1 / m.d;
+  const s = echelle / m.d;
   cx.drawImage(i, col * m.w, ligne * m.h, m.w, m.h, x - m.ax * s, y - m.ay * s, m.w * s, m.h * s);
 }
 function dessineBadruk(b) {
@@ -2764,6 +2911,16 @@ function calqueSalle(temps, lh, principale, jointure) {
       dessinePasse();
     }
   } });
+  const reserve = tableDuJeudi();
+  if (reserve) {
+    L.push({ y: reserve.y + 3, f: () => {
+      if (jeudi().phase === 'table') {
+        obj('quai-nino', reserve.x - 100, reserve.y - 36, 61);
+        if (!enService(reserve.m)) obj('quai-pardessus-assis', reserve.x + 71, reserve.y - 10, 78);
+      }
+      texte('Réservé', reserve.x, reserve.y - 123, 21);
+    } });
+  }
   if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte) dessineEpicerie(L, jointure);
   if (RESTAURANT === 'trattoria') {
     L.push({ y: RETOUR_LILAS.coupe + 30, f: () => dessineRetourLilas(true) });
@@ -2954,6 +3111,16 @@ function dessine(temps) {
   } else calqueSalle(temps, lh, true, false);
 
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (['table', 'depart'].includes(jeudi()?.phase)) {
+    const table = tableDuJeudi() || CAISSE;
+    const x = (table.x - cam.x) * zoom, y = (table.y - 85 - cam.y) * zoom;
+    const soir = cx.createRadialGradient(x, y, 35 * zoom, x, y, 660 * zoom);
+    soir.addColorStop(0, 'rgba(255,195,104,.09)');
+    soir.addColorStop(.45, 'rgba(39,44,74,.02)');
+    soir.addColorStop(1, 'rgba(29,38,66,.23)');
+    cx.fillStyle = soir;
+    cx.fillRect(0, 0, vw, vh);
+  }
   dessinePluie(temps);
   const paroleRue = jointure && heros.y >= SEUIL_RUE ? quartier.parole(positionRue()) : null;
   if (paroleRue) bulleDialogue(paroleRue.phrase, paroleRue.x - offset, paroleRue.y);
@@ -2984,7 +3151,7 @@ const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'];
 const positionRue = () => ({ x: DEVANTURES[RESTAURANT] + heros.x, y: heros.y });
 const idSousPosition = x => Object.keys(DEVANTURES).find(id => x >= DEVANTURES[id] && x <= DEVANTURES[id] + largeurSalle(id));
 const demandeQuartier = () => chargementRue ||= Promise.all(
-  ['ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'retour-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
+  [...imagesQuai, 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'retour-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
 );
 
 function salleEnMemoire(id) {
@@ -3131,15 +3298,29 @@ function majClientsRueVoisine(dt) {
 }
 
 function synchroniseQuartier() {
+  const mission = decritJeudi();
+  if (noteJeudi.textContent !== mission) noteJeudi.textContent = mission;
+  noteJeudi.hidden = !mission || enPause;
+  const action = interactionJeudi();
+  document.body.classList.toggle('au-quai', auQuai());
+  if (auQuai()) {
+    rueActive = false;
+    document.body.classList.remove('dans-quartier');
+    zoomQuartier.hidden = true;
+    actionQuartier.hidden = !action;
+    if (action) actionQuartier.textContent = action;
+    return;
+  }
   const large = quartierPret();
   rueActive = large && heros.y >= SEUIL_RUE;
   document.body.classList.toggle('dans-quartier', rueActive);
   const service = !enPause && aServirEpicerie();
   const cible = rueActive && !enPause ? quartier.cible(positionRue()) : null;
-  actionQuartier.hidden = !cible && !service;
-  if (service) actionQuartier.textContent = acheteurEpicerie.panier ? 'Remettre le panier' : 'Vendre · ' + PRODUITS_EPICERIE[acheteurEpicerie.produit].nom;
+  actionQuartier.hidden = !cible && !service && !action;
+  if (action) actionQuartier.textContent = action;
+  if (service && !action) actionQuartier.textContent = acheteurEpicerie.panier ? 'Remettre le panier' : 'Vendre · ' + PRODUITS_EPICERIE[acheteurEpicerie.produit].nom;
   zoomQuartier.hidden = !rueActive || enPause;
-  if (cible) {
+  if (cible && !action) {
     const txt = 'Saluer · ' + cible.nom;
     if (actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
   }
@@ -3152,7 +3333,9 @@ zoomQuartier.onclick = () => {
 actionQuartier.onclick = () => {
   if (enPause) return;
   initSon();
-  if (aServirEpicerie()) servirEpicerie();
+  const action = interactionJeudi();
+  if (action) agitJeudi(action);
+  else if (aServirEpicerie()) servirEpicerie();
   else if (rueActive) quartier.action(positionRue());
 };
 
@@ -3160,6 +3343,11 @@ actionQuartier.onclick = () => {
 let avant = 0, fps = 60;
 function boucle(t) {
   const brut = Math.min(.05, (t - avant) / 1000 || 0); avant = t; if (brut > 0) fps = fps * .95 + .05 / brut;
+  if (auQuai()) {
+    if (!enPause) marcheAuQuai(brut);
+    dessineQuai(); synchroniseQuartier(); requestAnimationFrame(boucle);
+    return;
+  }
   if (quartierDebloque(S) && !chargementRue) demandeQuartier();
   if (!enPause) {
     const pas = brut * VITESSE, n = Math.ceil(VITESSE);
@@ -3192,6 +3380,11 @@ function boucle(t) {
     histoireMarco().scene = 'facture';
     S.epicerie = { ouverte: true, stock: {huile: 3, pates: 3, bocaux: 3}, panier: null };
     sauve();
+  }
+  if (RESTAURANT === 'trattoria' && ESSAI_QUARTIER && P.has('jeudi') && !S.histoireMarco) {
+    Object.assign(histoireMarco(), {scene:'fin', issue:'pacte'});
+    heureService = 20 * 60;
+    ouvreJeudiSiDisponible();
   }
   document.getElementById('charge').remove();
   rebatir();
