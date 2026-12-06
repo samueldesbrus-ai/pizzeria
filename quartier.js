@@ -1,0 +1,124 @@
+export const DEVANTURES = { pizzeria: 0, trattoria: 2760 };
+export const LARGEUR_QUARTIER = 3840;
+export const SEUIL_RUE = 1842;
+
+const COMMERCES = [
+  { x: 1396, nom: 'La fleuriste', perso: 'dame', bonjour: [
+    ['Bonjour, Madame Rose !', 'Bonjour, Marco. Du basilic pour le service ?'],
+    ['Elles sont belles, vos fleurs.', 'Tiens, prends un bouquet pour tes tables.'],
+  ] },
+  { x: 1925, nom: 'Le boulanger', perso: 'ouvrier', bonjour: [
+    ['Bonjour, Marcel ! Ça sent bon, par ici.', 'La première fournée est sortie !'],
+    ['Comment va le quartier ce matin ?', 'Tout le monde est passé pour une baguette.'],
+  ] },
+  { x: 2345, nom: 'La couturière', perso: 'jeunefemme', bonjour: [
+    ['Bonjour, Madeleine !', 'Marco ! J’ai recousu le bouton de ton tablier.'],
+    ['Vous avez encore de l’ouvrage ?', 'Un pantalon, trois ourlets et une robe pour dimanche.'],
+  ] },
+];
+const borne = (v, min, max) => Math.min(Math.max(v, min), max);
+
+export function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
+  const pietons = [
+    { nom: 'facteur', x: 1230, y: 1985, cible: 3300, v: 106 },
+    { nom: 'livreur', x: 2750, y: 2030, cible: 620, v: 135 },
+    { nom: 'mamie', x: 1570, y: 1926, cible: 770, v: 65 },
+    { nom: 'touriste', x: 2470, y: 2070, cible: 3540, v: 81 },
+    { nom: 'agent', x: 2950, y: 1960, cible: 1910, v: 75 },
+  ].map(p => ({ ...p, pas: 0, dir: 0, pause: 0, bouge: false }));
+  const voisins = COMMERCES.map(a => ({ ...a, y: 1886, tour: 0 }));
+  const chien = { x: 1100, y: 2055, dir: 1, reste: 3, pas: 0, sniff: false };
+  const oiseaux = [{ x: 1920, y: 2070 }, { x: 1969, y: 2101 }, { x: 2005, y: 2045 }];
+  let dialogue = null, temps = 0, panique = 0, prochainChien = 10;
+  const cible = marco => voisins.find(a => Math.hypot(marco.x - a.x, marco.y - a.y) < 121);
+
+  function action(marco) {
+    const voisin = cible(marco);
+    if (!voisin || dialogue?.voisin === voisin && dialogue.t < 1.8) return;
+    dialogue = { voisin, lignes: voisin.bonjour[voisin.tour++ % voisin.bonjour.length], duree: 5.3, t: 0 };
+  }
+  function maj(dt, marco) {
+    temps += dt;
+    if (dialogue && (dialogue.t += dt) > dialogue.duree) dialogue = null;
+    if (dialogue?.voisin && Math.abs(marco.x - dialogue.voisin.x) > 250) dialogue = null;
+    for (const p of pietons) {
+      if (p.pause > 0) { p.pause -= dt; continue; }
+      const dx = p.cible - p.x;
+      if (Math.abs(dx) < 10) {
+        p.cible = p.cible > LARGEUR_QUARTIER / 2 ? 80 + Math.random() * 650 : LARGEUR_QUARTIER - 80 - Math.random() * 650;
+        p.pause = .7 + Math.random() * 2.8;
+        p.bouge = false;
+        continue;
+      }
+      p.x += Math.sign(dx) * p.v * dt; p.pas += dt; p.dir = dirDe(dx, 0); p.bouge = true;
+    }
+    prochainChien -= dt;
+    if (prochainChien < 0 && Math.hypot(marco.x - chien.x, marco.y - chien.y) < 200 && !dialogue) {
+      dialogue = { lignes: ['Il livre les pizzas, lui aussi ?'], duree: 2.7, t: 0 };
+      prochainChien = 21;
+    }
+    chien.reste -= dt;
+    if (chien.reste < 0) {
+      chien.sniff = !chien.sniff;
+      chien.reste = (chien.sniff ? 1.1 : 3.4) + Math.random() * 2;
+      if (chien.x < 210 || chien.x > LARGEUR_QUARTIER - 220 || Math.random() < .18) chien.dir *= -1;
+    }
+    if (!chien.sniff) { chien.x = borne(chien.x + chien.dir * dt * 110, 140, LARGEUR_QUARTIER - 140); chien.pas += dt; }
+    if (!panique && oiseaux.some(o => Math.abs(o.x - chien.x) < 70)) panique = 1;
+    if (panique) { panique += dt; if (panique > 2.6) panique = 0; }
+  }
+  function immeubles() {
+    const fond = img['rue-lilas'];
+    if (!fond) return;
+    // Le seuil des trois boutiques arrive au même niveau que les deux façades du jeu.
+    const bas = .735, hauteur = 801;
+    cx.drawImage(fond, fond.width * .169, 0, fond.width * .616, fond.height * bas,
+      1080, SEUIL_RUE - hauteur, DEVANTURES.trattoria - 1080, hauteur);
+    for (const [px, nom, retard] of [[1793, 'dame', 4], [2588, 'monsieur', 13]]) {
+      const t = (temps + retard) % 23;
+      if (t > 7) continue;
+      cx.save();
+      cx.beginPath(); cx.rect(px - 22, 1260, 44, 75); cx.clip();
+      cx.globalAlpha = Math.min(1, t, 7 - t) * .86;
+      cx.translate(px + Math.sin(t * .75) * 5, 1351);
+      cx.scale(.47, .47);
+      perso(nom, 0, 0, 0, 0);
+      cx.restore();
+    }
+  }
+  function figurants(marco, xmin, xmax) {
+    const visible = x => x >= xmin - 120 && x <= xmax + 120;
+    const actif = cible(marco);
+    if (actif) {
+      cx.lineWidth = 3; cx.strokeStyle = '#fae1a3';
+      cx.beginPath(); cx.ellipse(actif.x, actif.y, 37, 12, 0, 0, Math.PI * 2); cx.stroke();
+    }
+    const sprites = [...pietons, ...voisins].filter(p => visible(p.x)).map(p => ({ x: p.x, y: p.y, f() {
+      ombre(p.x, p.y, 21);
+      perso(p.perso || p.nom, p.x, p.y, p.dir || 0, p.bouge ? cadre(p) : 0);
+    } }));
+    for (const [i, o] of oiseaux.entries()) {
+      if (!visible(o.x)) continue;
+      sprites.push({ x: o.x, y: o.y, f() {
+        const peur = panique && panique < 2.4 ? (Math.sin((panique - 1) / 1.4 * Math.PI) * 79) : 0;
+        const volet = peur > 10;
+        perso('pigeon', o.x + (volet ? peur * (i % 2 ? -.65 : 1) : 0), o.y - (volet ? peur : 0), volet ? 2 : i % 2, Math.floor(temps * (volet ? 10 : 3) + i) % 4);
+      } });
+    }
+    if (img.chien && visible(chien.x)) sprites.push({ x: chien.x, y: chien.y, f() {
+      const im = img.chien, w = im.width / 4, h = im.height;
+      const pose = chien.sniff ? 3 : 1 + Math.floor(chien.pas * 8) % 2;
+      ombre(chien.x, chien.y, 26);
+      cx.save(); cx.translate(chien.x, chien.y); cx.scale(chien.dir, 1);
+      cx.drawImage(im, w * pose, 0, w, h, -w * .42, -h + 3, w, h);
+      cx.restore();
+    } });
+    return sprites;
+  }
+  function parole(marco) {
+    if (!dialogue) return null;
+    const suite = dialogue.t > 2.4 && dialogue.voisin, p = suite ? dialogue.voisin : marco;
+    return { phrase: dialogue.lignes[suite ? 1 : 0], x: p.x, y: p.y - 157 };
+  }
+  return { maj, action, cible, immeubles, figurants, parole };
+}
