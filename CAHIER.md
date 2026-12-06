@@ -93,6 +93,8 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Le bouton de zoom ou la touche V change de cadrage. Le bouton d’action ou E permet de saluer les commerçants.
 - Les deux restaurants conservent séparément leur solde, leur équipe, leur carte et leur mobilier. Les commandes et la cuisson de la salle quittée sont conservées en mémoire le temps de la visite de l’autre salle, sans recharger la page.
 - `quartier.html` lance un essai du quartier avec deux adresses accessibles et des sauvegardes séparées de la partie normale.
+- `trattoria.html` lance un essai séparé de la Trattoria vert olive. Les nouvelles salles ont une tablée de six et deux tables de deux. Les salles déjà aménagées retrouvent leurs meubles et peuvent acheter la tablée dans le Carnet.
+- Les commis de la Trattoria déposent les pâtons préparés au poste de remise. Le chef ou Marco peut prendre le relais pour les garnir et les enfourner. La façade des commerces utilise des poses de face cadrées dans l’ouverture pour le salut et le clignement du chat.
 
 ## Passe-plat et caisse (5 déc. 2026)
 - Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.

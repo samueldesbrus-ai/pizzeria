@@ -74,17 +74,24 @@ export function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     const bas = .735, hauteur = 801;
     cx.drawImage(fond, fond.width * .169, 0, fond.width * .616, fond.height * bas,
       1080, SEUIL_RUE - hauteur, DEVANTURES.trattoria - 1080, hauteur);
-    for (const [px, nom, retard] of [[1793, 'dame', 4], [2588, 'monsieur', 13]]) {
-      const t = (temps + retard) % 23;
-      if (t > 7) continue;
+    const atlas = img['balcons-lilas'];
+    if (!atlas) return;
+    // Coordonnées normalisées sur la peinture de la rue. Le masque s’arrête au garde-corps.
+    const sx = (DEVANTURES.trattoria - 1080) / 616, sy = hauteur / (fond.height / fond.width * 735);
+    cx.save();
+    cx.translate(1080 - 169 * sx, SEUIL_RUE - hauteur); cx.scale(sx, sy);
+    const carreau = atlas.width / 5;
+    for (const v of [
+      { x: 725, seuil: 126, limite: [714, 77, 22, 126], l: 23, h: 26, cadre: temps % 10 > 6 && temps % 10 < 7.5 ? 1 : 0 },
+      { x: 531, seuil: 128, limite: [522, 79, 19, 128], l: 17, h: 18, cadre: (temps + 1.1) % 4.2 > 3.92 ? 3 : 2 },
+    ]) {
+      const [x, y, l, fin] = v.limite;
       cx.save();
-      cx.beginPath(); cx.rect(px - 22, 1260, 44, 75); cx.clip();
-      cx.globalAlpha = Math.min(1, t, 7 - t) * .86;
-      cx.translate(px + Math.sin(t * .75) * 5, 1351);
-      cx.scale(.47, .47);
-      perso(nom, 0, 0, 0, 0);
+      cx.beginPath(); cx.rect(x, y, l, fin - y); cx.clip();
+      cx.drawImage(atlas, v.cadre * carreau, 0, carreau, atlas.height, v.x - v.l / 2, v.seuil - v.h, v.l, v.h);
       cx.restore();
     }
+    cx.restore();
   }
   function figurants(marco, xmin, xmax) {
     const visible = x => x >= xmin - 120 && x <= xmax + 120;
