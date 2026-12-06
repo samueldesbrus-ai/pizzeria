@@ -93,6 +93,8 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Le bouton de zoom ou la touche V change de cadrage. Le bouton d’action ou E permet de saluer les commerçants.
 - Les deux restaurants conservent séparément leur solde, leur équipe, leur carte et leur mobilier. Les commandes et la cuisson de la salle quittée sont conservées en mémoire le temps de la visite de l’autre salle, sans recharger la page.
 - `quartier.html` lance un essai du quartier avec deux adresses accessibles et des sauvegardes séparées de la partie normale.
+- `trattoria.html` lance un essai séparé de la Trattoria olive et miel. La salle de 1 420 unités cadre en entier sur mobile. Le four, le plan de travail et le comptoir en retour forment la cuisine ouverte à droite. La salle dispose d’une tablée de six et de deux tables de deux. Le personnel accède à la grande table par le côté du siège à servir.
+- Les commis sortent du rideau à gauche avec leurs pâtons, qu’ils mettent à disposition au meuble de remise. L’ancien aménagement standard adopte le nouveau plan. Les meubles personnalisés sont conservés et les postes encore ancrés dans le mur reprennent leur emplacement au sol. La façade des commerces utilise des poses de face cadrées dans l’ouverture pour le salut et le clignement du chat.
 
 ## Passe-plat et caisse (5 déc. 2026)
 - Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.
@@ -138,3 +140,5 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Le passe-plat est un plateau dédié sur le pan gauche du mur de la cuisine, avec quatre places et accès des deux côtés. L’ouverture reste libre. Le panneau se dessine depuis les mêmes coordonnées sur les trois états de salle.
 - Le carnet permet de déplacer, améliorer ou revendre les meubles installés. Les tables occupées attendent la fin du service. Le four est repris contre le modèle précédent. Un placement est validé si les postes et les tables restent accessibles.
 - L’onglet Devanture porte le nom de la pizzeria, trois finitions de panneau, l’ardoise sur pied ou accrochée, les jardinières, les bancs et les réverbères. La terrasse se débloque après rénovation et ses tables sont servies. La pluie reste à l’extérieur.
+
+Dans le quartier ouvert, les clients entrent et sortent par les extrémités de la rue. Les personnages présents sur le trottoir sont dessinés avec les passants, au-delà des limites de chaque façade.
