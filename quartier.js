@@ -1,5 +1,6 @@
 export const DEVANTURES = { pizzeria: 0, trattoria: 2760 };
-export const LARGEUR_QUARTIER = 3840;
+export const LARGEUR_TRATTORIA = 1420;
+export const LARGEUR_QUARTIER = DEVANTURES.trattoria + LARGEUR_TRATTORIA;
 export const SEUIL_RUE = 1842;
 
 const COMMERCES = [
