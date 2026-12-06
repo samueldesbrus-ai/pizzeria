@@ -280,9 +280,12 @@ function initialiseSauvegarde(id) {
     }
   }
   Object.assign(s, d);
-  if (id === 'trattoria' && !s.versionLilasLarge) {
-    if (ancienMobilierLilas(s.meubles)) s.meubles = mobilierLilas();
-    s.versionLilasLarge = 1;
+  if (id === 'trattoria') {
+    s.quartierDebloque = true;
+    if (!s.versionLilasLarge) {
+      if (ancienMobilierLilas(s.meubles)) s.meubles = mobilierLilas();
+      s.versionLilasLarge = 1;
+    }
   }
   if (!s.versionTravaux && s.achats.cloison) s.achats.renovation = 1;
   s.versionTravaux = 1;
