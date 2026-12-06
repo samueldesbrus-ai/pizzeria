@@ -45,7 +45,7 @@ Cahier de conception complet (recherche, leçons des jeux précédents) : https:
 - Marco fait tout : pétrir au plan (3 s, immobile) → prendre la pâte → enfourner → la pizza cuit 6 s puis brûle 7 s plus tard (barre qui clignote, fumée) → servir à table → le client mange, puis fait la queue à la caisse → encaisser en restant derrière la caisse (1,2 s).
 - Achats sur cases au sol, payés **seulement à l'arrêt** (on ne paie plus en passant) : table, affiche, pizzaiolo (choix Enzo rapide et distrait / Rosa lente et sûre), four ×2, serveuse Giulia (sert et encaisse), photo, commis Toni (pétrit), agrandir (cloison abattue, décor N1b), tables, plante, caissier Albert.
 - La déco et l'agrandissement montent la réputation (★) : clients plus fréquents, meilleurs pourboires.
-- Porte d'entrée animée (sprite N1) avec grincement et clochette ; pas d'animation après l'agrandissement (la porte N1 ne colle pas à la nouvelle façade).
+- L’entrée s’ouvre au passage des personnages, avec grincement et clochette, dans les trois états de la salle.
 - Les objets standing 3-4 et le reste de la déco sont importés mais pas encore utilisés (trattoria, ristorante, grand restaurant).
 - Sauvegarde : clé `pizzeria.v2`.
 
@@ -53,7 +53,7 @@ Cahier de conception complet (recherche, leçons des jeux précédents) : https:
 - Postes précis (empreintes dorées, Marco s'y cale quand on lâche le doigt) ; on sert depuis n'importe quel côté de la table ; quand on enfourne dans un four plein, la pizza prête glisse sur la passe.
 - Carnet du patron (bas à droite) avec pose libre ; carte des pizzas (6 recettes, goûts par client) ; trottoir et ardoise ; objets détourés par IA (rembg isnet).
 - Pizzas oubliées sur la passe jetées au bout de 45 s ; sauvegarde `pizzeria.v3`.
-- Clients assis **de dos** sur les tabourets : haut (68 %) de la pose de marche « haut », taille fondue, petit hochement en mangeant (en attendant les planches 10, 11, 18).
+- Les sièges ont un ancrage et une orientation propres. Les clients utilisent des poses assises dédiées, dans `a/assis.webp` (importées des planches 10, 11, 18) et `a/clients-paris.webp`.
 
 ## Événements aléatoires (5 déc. 2026)
 Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamais deux fois le même de suite. Bandeau rouge sous l'objectif pour les annonces, carte à choix quand il faut décider.
@@ -71,14 +71,21 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Nouveaux clients avec fréquence (`FREQ`) : facteur, supporter, peintre, chanteuse, religieuse, agent, jeunes mariés (arrivent ensemble à une table libre), vedette (rare). Touristes et critique seulement par leurs événements ; inspecteur et livreur importés pour de futurs événements.
 - Chat et accordéoniste en vraies planches ; pizzas dessinées (planche 25) partout où une pizza cuite s'affiche ; 5 nouvelles recettes : Bianca, Funghi, Ortolana, Capricciosa (★ 1,3), Prosciutto (après les travaux).
 - Embauches au choix : serveuse Giulia / Lucia (+2 F par client qu'elle sert) / Paulette (salle plus patiente ×1,2) ; commis Toni / Momo (rapide, blagueur) ; caisse Albert / Josette (lente, +1 F par client). `S.equipe` garde le choix.
-- Planches 10, 11 et 18 (clients assis) dessinées de profil, pas de dos : non utilisées. Sofia, objets d'événements, mobilier trattoria et rue, décors 30-32, carte de Paris, déco de saison, interface, écussons, triporteur, pigeon : importés ou en attente pour la suite.
+- Sofia, objets d'événements, mobilier trattoria et rue, décors 30-32, carte de Paris, déco de saison, interface, écussons, triporteur, pigeon : importés ou en attente pour la suite.
+
+## Clients et accueil
+
+- Dix habitués s’ajoutent au tirage normal (`FREQ_PARISIENS`). L’atlas de portraits en pied comprend des poses assises de face, de dos et de profil. Ses ancrages sont dans `a/clients-paris.json`.
+- Marco et les clients échangent des salutations. En restant 2,5 s près d’un client assis, sans travailler ni rien porter, Marco lui demande si tout va bien ou si la pizza lui plaît. Ce client use sa patience 20 % moins vite et donne 2 F de plus au paiement, une fois par visite.
+- La note combine la réputation et une moyenne pondérée des avis récents. Le temps d’attente, la conversation et les départs fâchés modifient ces avis.
+- Badruk vient d’Ex Ruinis. Sa visite utilise sa planche d’origine, découpée aux limites réelles des images. Il entre après le dixième client installé, une fois par sauvegarde.
 
 ## Passe-plat et caisse (5 déc. 2026)
 - Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.
 - Caisse : on encaisse n'importe où dans `ZONE_CAISSE` derrière le comptoir (tapis pointillé), plus besoin de viser l'empreinte.
 
 ## Murs qu'on traverse (5 déc. 2026)
-- `MURS_AVANT` : la façade (y 1526-1842) et le mur de la cuisine (y 464-615) sont repris du décor et redessinés devant les personnages qui sont derrière, l'ouverture découpée : on passe sous le linteau. La porte ouverte est dessinée sans son linteau (celui de la façade sert). Tout nouveau décor : mesurer le mur, sa ligne de pied (`sol`) et l'ouverture (`trou`).
+- `MURS_AVANT` : la façade (y 1526-1842) et le mur de la cuisine (y 464-615) sont repris du décor et redessinés devant les personnages. Le battant utilise la texture de la façade courante et pivote sur sa charnière gauche. Il reste ouvert un instant après le passage. Tout nouveau décor doit préciser la ligne de pied (`sol`) et l’ouverture (`trou`).
 - Ce qui est accroché au mur de la cuisine et les pizzas du passe-plat sont dessinés après ce mur.
 - Pizzas posées (passe-plat, tables) dessinées aplaties en perspective avec leur ombre ; crue = pâte de la planche 26 + garniture crue dessinée par recette (`garnitureCrue`), froide et brûlée aussi.
 - Le sol de la cuisine devant le mur (`sol_libre`) n'est pas redessiné : seuls la planche du passe-plat et le mur passent devant.
@@ -110,3 +117,10 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 ## À trancher
 - Durée d'une journée de jeu et bilan du soir ; gains pendant l'absence ; classement (chiffre d'affaires ou nombre de restaurants) ; ce que rapporte une visite ; nombre de héros ; musique.
 - Ajout à Tabula (entrée `JEUX` dans `app.js` + salon côté serveur).
+
+## Salle, mobilier et rue — suite de la PR nº 1
+
+- La cloison s’ouvre avant la rénovation. Le premier chantier garde la salle d’origine et ouvre la pièce voisine. La rénovation apporte des finitions neuves et un abat-jour blanc dans la cuisine. Les parties déjà agrandies avant cette séparation ont la rénovation incluse.
+- Le passe-plat est un plateau dédié sur le pan gauche du mur de la cuisine, avec quatre places et accès des deux côtés. L’ouverture reste libre. Le panneau se dessine depuis les mêmes coordonnées sur les trois états de salle.
+- Le carnet permet de déplacer, améliorer ou revendre les meubles installés. Les tables occupées attendent la fin du service. Le four est repris contre le modèle précédent. Un placement est validé si les postes et les tables restent accessibles.
+- L’onglet Devanture porte le nom de la pizzeria, trois finitions de panneau, l’ardoise sur pied ou accrochée, les jardinières, les bancs et les réverbères. La terrasse se débloque après rénovation et ses tables sont servies. La pluie reste à l’extérieur.

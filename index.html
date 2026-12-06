@@ -64,17 +64,24 @@
   @keyframes appel { 50% { transform: translateY(-6px) rotate(-3deg); box-shadow: 0 10px 0 rgba(0,0,0,.25), 0 0 0 6px rgba(242,182,50,.6); } }
   #carnet { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: center; background: rgba(30,15,5,.5); z-index: 6; }
   #carnet.ouvert { display: flex; }
-  #carnet .feuille { width: min(100vw, 520px); max-height: 82vh; display: flex; flex-direction: column; background: #f8ecd2;
+  #carnet .feuille { width: min(100vw, 520px); max-height: 82vh; max-height: 82dvh; display: flex; flex-direction: column; background: #f8ecd2;
     border: 3px solid var(--brun); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
     background-image: repeating-linear-gradient(transparent 0 27px, rgba(74,42,24,.12) 27px 28px); box-shadow: 0 -8px 30px rgba(0,0,0,.4); }
-  #carnet .entete { display: flex; align-items: center; gap: 10px; font-size: 19px; }
+  #carnet .entete { display: flex; align-items: center; gap: 8px; flex: none; font-size: 19px; }
   #carnet .solde { margin-left: auto; font-size: 15px; color: #6b4a2b; }
   #carnet .parties-btn { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--brun); background: #fffaf0; color: var(--brun); }
-  #carnet .fermer { font: inherit; font-size: 28px; line-height: 1; background: none; border: 0; color: var(--brun); cursor: pointer; padding: 0 4px; }
-  #carnet .onglets { flex: none; display: flex; gap: 4px; overflow-x: auto; margin: 8px -4px; padding: 0 4px; }
+  #carnet .fermer { font: inherit; font-size: 28px; line-height: 1; background: none; border: 0; color: var(--brun); cursor: pointer; padding: 0 4px; touch-action: pan-x; }
+  #carnet .onglets { flex: none; display: flex; gap: 4px; overflow-x: auto; margin: 8px -4px; padding: 0 4px; touch-action: pan-x; }
   #carnet .onglets button { font: inherit; font-size: 14px; white-space: nowrap; padding: 6px 10px; border: 1.5px solid var(--brun); border-radius: 999px; background: #fffaf0; color: var(--brun); }
   #carnet .onglets button.actif { background: var(--brun); color: var(--creme); }
-  #carnet .liste { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+  #carnet .liste { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; touch-action: pan-y; overscroll-behavior: contain; }
+  #carnet .pied-carnet { display: flex; justify-content: flex-end; flex: none; padding-top: 6px; border-top: 1px solid rgba(74,42,24,.25); }
+  #carnet .retour-jeu { min-height: 44px; padding: 8px 18px; border: 1.5px solid var(--brun); border-radius: 999px;
+    background: #fffaf0; color: var(--brun); font: inherit; font-weight: bold; cursor: pointer; }
+  @media (max-width: 360px) {
+    #carnet .entete { font-size: 16px; gap: 5px; }
+    #carnet .solde { font-size: 13px; white-space: nowrap; }
+  }
   #carnet .article { display: flex; align-items: center; gap: 10px; background: rgba(255,250,240,.9); border: 1.5px solid rgba(74,42,24,.35); border-radius: 12px; padding: 6px 8px; }
   #carnet .article canvas { width: 58px; height: 58px; flex: none; }
   #carnet .txt { flex: 1; font-size: 15px; line-height: 1.25; } #carnet .txt small { color: #6b4a2b; font-size: 12.5px; }
@@ -84,8 +91,24 @@
   #carnet .article button.off { background: #fffaf0; color: var(--brun); }
   #pose { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 18px); display: none; gap: 8px; align-items: center;
     background: rgba(251,241,222,.95); border: 2px solid var(--brun); border-radius: 999px; padding: 6px 8px 6px 14px; z-index: 4; font-size: 14px; white-space: nowrap; }
+  #carnet .gestion { flex-direction: column; align-items: flex-start; }
+  #carnet .deco-installee { flex-wrap: wrap; }
+  #carnet .deco-installee .actions-meuble { flex: 1 1 100%; }
+  .actions-meuble { display: flex; flex-wrap: wrap; gap: 5px; }
+  #carnet .enseigne { flex-wrap: wrap; }
+  .enseigne label { display: grid; flex: 1 1 100%; gap: 4px; font-size: 15px; font-weight: bold; }
+  .enseigne input, .enseigne select { min-width: 0; padding: 8px; border: 1px solid #8a6746; border-radius: 7px; background: #fffaf0; color: var(--brun); font: inherit; }
+  #pose.apercu .ok { display: none; }
   #pose.ouverte { display: flex; }
+  body:has(#pose.ouverte) #btn-carnet { visibility: hidden; }
+  #pose .fleche-pose { display: none; }
+  #pose.mur .fleche-pose { display: inline-block; }
+  #pose.mur .pose-texte { white-space: nowrap; }
   #pose button { font: inherit; font-weight: bold; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--brun); background: #fffaf0; color: var(--brun); }
+  @media (max-width: 360px) {
+    #pose.mur { gap: 5px; padding: 5px 7px; }
+    #pose.mur button { padding-inline: 8px; }
+  }
   #pose .ok { background: var(--vert); color: var(--creme); } #pose .ok:disabled { background: #d9ccb4; color: #7d6650; }
   #accueil { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     background: #2b1a10 url(a/accueil.webp) center / cover no-repeat; padding: calc(env(safe-area-inset-top) + 4vh) 16px calc(env(safe-area-inset-bottom) + 6vh); }
@@ -124,11 +147,17 @@
 <div id="carnet"><div class="feuille">
   <div class="entete"><b>Carnet du patron</b><span class="solde"></span><button class="parties-btn">Parties</button><button class="fermer" aria-label="Fermer">×</button></div>
   <div class="onglets"></div><div class="liste"></div>
+  <div class="pied-carnet"><button type="button" class="retour-jeu">Reprendre le jeu</button></div>
 </div></div>
-<div id="pose"><span>Fais glisser pour placer</span><button class="annule">Annuler</button><button class="ok">Poser ici</button></div>
+<div id="pose">
+  <button class="fleche-pose precedent" aria-label="Crochet précédent">‹</button>
+  <span class="pose-texte" aria-live="polite">Fais glisser pour placer</span>
+  <button class="fleche-pose suivant" aria-label="Crochet suivant">›</button>
+  <button class="annule">Annuler</button><button class="ok">Poser ici</button>
+</div>
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
-<script type="module" src="jeu.js"></script>
+<script type="module" src="jeu.js?v=20261206"></script>
 </body>
 </html>
