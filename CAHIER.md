@@ -79,6 +79,13 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Marco et les clients échangent des salutations. En restant 2,5 s près d’un client assis, sans travailler ni rien porter, Marco lui demande si tout va bien ou si la pizza lui plaît. Ce client use sa patience 20 % moins vite et donne 2 F de plus au paiement, une fois par visite.
 - La note combine la réputation et une moyenne pondérée des avis récents. Le temps d’attente, la conversation et les départs fâchés modifient ces avis.
 - Badruk vient d’Ex Ruinis. Sa visite utilise sa planche d’origine, découpée aux limites réelles des images. Il entre après le dixième client installé, une fois par sauvegarde.
+- Après le premier encaissement, le magicien apparaît occasionnellement et joue un tour avec sa pizza. Une table de quatre vide peut recevoir quatre clients ensemble. Le rythme des repas peut se désactiver dans Travaux.
+
+## Cuisine ouverte
+
+- L’agrandissement ouvre la cloison et renouvelle les deux plans. Leur stock est commun et leur préparation s’effectue en parallèle.
+- Les quatre postes se déplacent individuellement depuis Matériel. Leurs positions sont conservées dans `S.cuisinePlan` et leurs accès sont validés avant confirmation.
+- Le second four cuit deux pizzas indépendamment du premier. Lino s’occupe de ce poste et alimente le même passe-plat.
 
 ## Passe-plat et caisse (5 déc. 2026)
 - Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.

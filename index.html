@@ -26,6 +26,8 @@
   #argent { display: flex; align-items: center; gap: 8px; background: var(--creme); border: 2px solid var(--brun);
     border-radius: 999px; padding: 4px 16px 4px 6px; font-size: 22px; font-weight: bold; box-shadow: 0 3px 0 rgba(0,0,0,.25);
     transition: transform .12s; }
+  #horloge { color:#745736; background:#fff3dc; border:1px solid #73573a; border-radius:12px; padding:3px 8px; font-size:clamp(11px,3vw,15px); font-weight:bold; font-variant-numeric:tabular-nums; align-self:center; }
+  #horloge.service { background:#f6dfa5; color:#71451d; }
   #hud .ligne { display: flex; gap: 8px; align-items: center; }
   #reput { background: var(--creme); border: 2px solid var(--brun); border-radius: 999px; padding: 4px 12px; font-size: 18px;
     font-weight: bold; color: #b07d12; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
@@ -137,7 +139,7 @@
 <body>
 <canvas id="jeu"></canvas>
 <div id="hud">
-  <div class="ligne"><div id="argent"><img src="a/pieces.webp" alt=""><span id="somme">0 F</span></div><div id="reput" title="Réputation">★ <span id="rep">1</span></div></div>
+  <div class="ligne"><div id="argent"><img src="a/pieces.webp" alt=""><span id="somme">0 F</span></div><div id="reput" title="Réputation">★ <span id="rep">1</span></div><div id="horloge" aria-label="Heure de la pizzeria">11:35</div></div>
   <div id="objectif"></div>
   <div id="bandeau"></div>
 </div>
@@ -158,6 +160,6 @@
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
-<script type="module" src="jeu.js?v=20261206"></script>
+<script type="module" src="jeu.js?v=atelier-20261206"></script>
 </body>
 </html>
