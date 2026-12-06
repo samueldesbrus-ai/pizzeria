@@ -1754,15 +1754,17 @@ function coucheTable(t, modele, points) {
 const DOSSIER_TRATTORIA = [[139,273],[147,263],[158,262],[170,264],[185,258],[214,257],[240,264],[246,261],
   [258,266],[263,279],[258,310],[252,349],[256,398],[254,414],[240,419],[230,412],[226,381],
   [174,381],[170,407],[160,417],[146,416],[140,410],[145,377],[144,335]];
+const NAPPE_TRATTORIA = [[94,96],[128,93],[157,95],[178,82],[219,84],[241,94],[292,94],[307,110],
+  [323,185],[322,223],[318,275],[306,292],[268,291],[259,273],[242,265],[150,265],[139,287],[82,295],[75,274],[80,210]];
 const DESSUS_TABLE = {
   formica: [[10,73],[35,14],[267,11],[291,74]],
   bistrot: [[166,128],[187,81],[237,64],[310,60],[376,75],[400,118],[380,157],[330,170],[217,169],[179,148]],
   trattoria: [[99,99],[296,100],[317,221],[82,221]],
   terrasse: [[120,266],[142,243],[223,232],[260,237],[280,254],[282,282],[246,299],[167,302],[135,285]],
 };
-function dossierChaise(t, modele) {
+function redessineMeuble(t, modele, contour) {
   cx.save();
-  coucheTable(t, modele, DOSSIER_TRATTORIA);
+  coucheTable(t, modele, contour);
   obj(modele.img, t.x, t.y, modele.largeur);
   cx.restore();
 }
@@ -2292,6 +2294,9 @@ function dessine(temps) {
   }
   for (const t of TABLES) {
     const modele = modeleTable(t.m);
+    if (t.modele === 'trattoria' && t.places[0].client && ['attend', 'mange'].includes(t.places[0].client.etat)) {
+      L.push({ y: t.y - 59.4, f: () => redessineMeuble(t, modele, NAPPE_TRATTORIA) });
+    }
     for (const pl of t.places) {
       if (pl.client?.etat !== 'mange') continue;
       const [x, y] = pl.siege.plat;
@@ -2308,13 +2313,13 @@ function dessine(temps) {
         }
       } });
     }
-    if (t.modele === 'trattoria') L.push({ y: t.y + 1, f: () => dossierChaise(t, modele) });
+    if (t.modele === 'trattoria') L.push({ y: t.y + 1, f: () => redessineMeuble(t, modele, DOSSIER_TRATTORIA) });
   }
   for (const c of clients) {
     const assis = c.etat === 'attend' || c.etat === 'mange';
     if (assis) {
       const pl = c.place;
-      L.push({ y: pl.siege.arriere ? pl.table.y - 61 : Math.min(pl.table.y, pl.y + 32), f: () => dessineClientAssis(c, temps) });
+      L.push({ y: pl.siege.arriere ? pl.table.y - 59.8 : Math.min(pl.table.y, pl.y + 32), f: () => dessineClientAssis(c, temps) });
       if (c.etat === 'attend') L.push({ y: pl.table.y + 3, f: () => {
         if (c.critique && Math.sin(temps / 700) > .7) texte('✎', pl.x + 32, pl.y - 27, 24, '#4a2a18');
         bulle(pl.x, pl.y - 116, 1 - c.attente / R.patienceTable, c.commande);
