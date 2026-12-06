@@ -89,9 +89,9 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 
 ## Rue des Lilas
 
-- La rénovation et l’installation d’une table de trattoria ouvrent le quartier pour la partie. Le bouton apparaît sur le trottoir. La promenade suspend le service du restaurant courant.
-- Le joystick et les flèches déplacent Marco. Le bouton de zoom ou la touche V change de cadrage. Le bouton d’action ou E permet de saluer les commerçants et de passer les portes.
-- Les deux restaurants conservent séparément leur solde, leur équipe, leur carte et leur mobilier. La gestion reprend sur place après le passage d’une adresse à l’autre.
+- La rénovation et l’installation d’une table de trattoria ouvrent le quartier. Longe le trottoir et franchis les portes au joystick. Les commerces s’alignent sur le même seuil que les salles, visibles en coupe dès l’approche.
+- Le bouton de zoom ou la touche V change de cadrage. Le bouton d’action ou E permet de saluer les commerçants.
+- Les deux restaurants conservent séparément leur solde, leur équipe, leur carte et leur mobilier. Les commandes et la cuisson de la salle quittée sont conservées en mémoire le temps de la visite de l’autre salle, sans recharger la page.
 - `quartier.html` lance un essai du quartier avec deux adresses accessibles et des sauvegardes séparées de la partie normale.
 
 ## Passe-plat et caisse (5 déc. 2026)

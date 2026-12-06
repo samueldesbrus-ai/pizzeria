@@ -138,14 +138,14 @@
     border:2px solid var(--brun); border-radius:999px; font:700 15px Georgia,serif; box-shadow:0 3px 0 #4a2a1860; cursor:pointer; padding:11px 16px; }
   #quartier-action { bottom:calc(env(safe-area-inset-bottom) + 32px); left:13px; max-width:calc(100vw - 106px); }
   .dans-quartier #quartier-action { left:50%; transform:translateX(-50%); max-width:90vw; width:max-content; }
-  #quartier-zoom { top:calc(env(safe-area-inset-top) + 12px); right:11px; }
+  #quartier-zoom { top:calc(env(safe-area-inset-top) + 67px); right:11px; }
   #quartier-action[hidden], #quartier-zoom[hidden] { display:none; }
   #quartier-nom, #lieu-service { background:var(--creme); border:2px solid var(--brun); border-radius:9px; color:var(--brun); font-weight:bold; padding:6px 11px; }
-  #quartier-nom { display:none; position:fixed; top:calc(env(safe-area-inset-top) + 12px); left:11px; pointer-events:none; }
+  #quartier-nom { display:none; position:fixed; top:calc(env(safe-area-inset-top) + 67px); left:11px; pointer-events:none; }
   #quartier-nom small { display:block; font-size:11px; color:#825432; }
   .dans-quartier #quartier-nom { display:block; }
   #lieu-service:empty { display:none; }
-  .dans-quartier #hud, .dans-quartier #indice, .dans-quartier #btn-carnet { visibility:hidden; }
+  .dans-quartier #objectif, .dans-quartier #lieu-service, .dans-quartier #indice { visibility:hidden; }
 </style>
 </head>
 <body>
@@ -175,6 +175,6 @@
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
-<script type="module" src="jeu.js?v=lilas-20261206"></script>
+<script type="module" src="jeu.js?v=jointure-20261206"></script>
 </body>
 </html>
