@@ -42,10 +42,16 @@ const GOUTS = {   // recettes préférées de chaque client
   marie: ['margherita', 'mamma'], mariee: ['margherita', 'mamma'], supporter: ['diavola', 'calzone'], facteur: ['funghi', 'margherita'],
   vedette: ['prosciutto', 'quattro'], touriste: ['margherita', 'calzone'], anglaise: ['margherita', 'funghi'], critique: ['napoletana', 'capricciosa'],
   inspecteur: ['bianca'], livreur: ['marinara', 'capricciosa'],
+  employe: ['margherita', 'napoletana'], fleuriste: ['ortolana', 'margherita'], yeye: ['diavola', 'margherita'],
+  mecanicien: ['marinara', 'calzone'], pianiste: ['funghi', 'quattro'], antiquaire: ['bianca', 'capricciosa'],
+  artiste: ['margherita', 'ortolana'], monsieurEcharpe: ['napoletana', 'marinara'],
+  cycliste: ['diavola', 'marinara'], infirmiere: ['margherita', 'bianca'],
 };
 // qui entre par hasard : les plus fréquents d'abord ; les autres n'arrivent que par un événement
 const FREQ = { ouvrier: 1, dame: 1, etudiant: 1, monsieur: 1, jeunehomme: 1, jeunefemme: 1, mamie: 1, facteur: .7, supporter: .6, peintre: .6,
   chanteuse: .5, religieuse: .5, agent: .5, marie: .35, vedette: .15 };
+const FREQ_PARISIENS = { employe: .65, fleuriste: .65, yeye: .7, mecanicien: .65, pianiste: .45, antiquaire: .5,
+  artiste: .65, monsieurEcharpe: .65, cycliste: .6, infirmiere: .6 };
 const PERSOS_CLIENTS = Object.keys(FREQ);
 const COUPLE = { marie: 'mariee' };
 
@@ -207,14 +213,14 @@ addEventListener('pagehide', sauve);
 function reputation() {
   let r = 1 + (a_('cloison') ? .25 : 0);
   for (const it of CATALOGUE) if (it.rep) r += it.rep * (it.place === 'mur' ? (a_(it.id) ? 1 : 0) : S.meubles.filter(m => m.type === it.id).length);
-  return Math.max(.5, r + (S.bonusRep || 0) + repTemp.v);
+  return Math.max(.5, r + (S.bonusRep || 0) + (S.noteAccueil || 0) + repTemp.v);
 }
 const capFour = () => a_('four4') ? 4 : a_('four2') ? 2 : 1;
 const tEncaissement = a => role(a).encaisser * (a_('caisse2') ? .75 : 1);
 const carteActive = () => Object.keys(RECETTES).filter(k => S.recettes[k] && S.carte[k]);
 
 /* ---------------- images ---------------- */
-const IMG = {}; let META, ASSIS;
+const IMG = {}; let META, ASSIS, PARISIENS = {};
 const charge = n => new Promise(ok => { if (IMG[n]) return ok(); const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = ok; i.src = `a/${n}.webp`; });
 
 /* ---------------- sons ---------------- */
@@ -388,6 +394,12 @@ const acteur = (nom, x, y) => ({ nom, x, y, dir: 0, pas: 0, tient: null, bouge: 
 const heros = acteur('marco', 300, 760);
 let equipe = [], clients = [], effets = [], TABLES = [];
 let prochaineArrivee = 2;
+let badruk = null, attenteBadruk = 1.5;
+const ENTREE_BADRUK = { x: PORTE.x, y: 1890 };
+const SORTIE_BADRUK = { x: W + 70, y: 2030 };
+const REPLIQUES_BADRUK = ['Je suis Badruk !', 'C’est pas ici l’auberge ?'];
+const SALUTATIONS = ['Bonjour, patron !', 'Bonsoir, Marco !', 'Ça sent bon ici !', 'Bonjour, monsieur !'];
+let conversation = null, clientSalue = null, tempsConversation = 0, prochaineSalutation = 0;
 const embauche = (nom, x = 464, y = 1465) => { const a = acteur(nom, x, y); degage(a); equipe.push(a); return a; };
 function majTables() {
   const anciennes = TABLES;
@@ -452,9 +464,12 @@ function entreeClient(c) {
 function nouveauClient() {
   const places = TABLES.flatMap(t => t.places).filter(p => !p.client);
   const carte = carteActive(); if (!places.length || !carte.length) return;
-  const dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => t.places.every(p => !p.client)))); if (!dispo.length) return;
-  let rr = Math.random() * dispo.reduce((a, n) => a + FREQ[n], 0), nom = dispo[0];
-  for (const n of dispo) { rr -= FREQ[n]; if (rr <= 0) { nom = n; break; } }
+  const dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => t.places.every(p => !p.client))));
+  if (IMG['clients-paris']) dispo.push(...Object.keys(PARISIENS));
+  if (!dispo.length) return;
+  const frequence = n => FREQ[n] || FREQ_PARISIENS[n];
+  let rr = Math.random() * dispo.reduce((a, n) => a + frequence(n), 0), nom = dispo[0];
+  for (const n of dispo) { rr -= frequence(n); if (rr <= 0) { nom = n; break; } }
   if (EVT && EVT.id === 'touristes' && EVT.t < EVT.dur) nom = Math.random() < .5 ? 'touriste' : 'anglaise';
   if (EVT && EVT.id === 'critique' && !EVT.client && EVT.t > 8) nom = 'critique';
   const poids = carte.map(k => (GOUTS[nom].includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
@@ -496,6 +511,63 @@ function marche(a, cible, v, dt) {
   a.x += dx / d * pas; a.y += dy / d * pas; a.dir = dirDe(dx, dy); a.pas += dt; a.bouge = true; return false;
 }
 function suit(a, v, dt) { a.bouge = false; while (a.chemin && a.chemin.length) { if (!marche(a, a.chemin[0], v, dt)) return false; a.chemin.shift(); } return true; }
+
+function majBadruk(dt) {
+  if (!badruk) {
+    if (S.vus.badruk || !IMG.badruk || (attenteBadruk -= dt) > 0) return;
+    attenteBadruk = 2;
+    for (const x of [235, 400, 485]) {
+      const point = { x, y: 915 };
+      if (!libre(point.x, point.y, 12)) continue;
+      const chemin = trajet(ENTREE_BADRUK, point, true);
+      if (!chemin) continue;
+      badruk = { ...acteur('badruk', ENTREE_BADRUK.x, ENTREE_BADRUK.y), chemin, etat: 'entre' };
+      break;
+    }
+    return;
+  }
+  const b = badruk;
+  if (b.etat === 'entre' && suit(b, 225, dt)) b.etat = 'attend';
+  if (b.etat === 'attend' && dist(b, heros) < 295) {
+    b.etat = 'parle';
+    b.dir = dirDe(heros.x - b.x, heros.y - b.y);
+    S.vus.badruk = 1;
+    sauve();
+  }
+  if (b.etat === 'parle') {
+    b.t += dt;
+    if (b.t >= 5.2) {
+      b.etat = 'sort';
+      b.chemin = [...trajet(b, ENTREE_BADRUK), { x: W - 25, y: SORTIE_BADRUK.y }, SORTIE_BADRUK];
+    }
+  }
+  if (b.etat === 'sort' && suit(b, 230, dt)) badruk = null;
+}
+
+function majAccueil(dt) {
+  if (conversation && ((conversation.reste -= dt) <= 0 || !conversation.client.place)) conversation = null;
+  prochaineSalutation -= dt;
+  let proche = null, distance = 144;
+  for (const c of clients) {
+    if ((c.etat !== 'attend' && c.etat !== 'mange') || !c.place) continue;
+    const d = dist(heros, c.place);
+    if (d < distance) { proche = c; distance = d; }
+  }
+  const disponible = proche && !heros.bouge && !heros.poste && !heros.tient && badruk?.etat !== 'parle';
+  if (!disponible || proche !== clientSalue) {
+    clientSalue = disponible ? proche : null;
+    tempsConversation = 0;
+  }
+  if (disponible && !proche.accueilli && (tempsConversation += dt) >= 2.5) {
+    proche.accueilli = true;
+    conversation = { client: proche, texte: proche.etat === 'attend' ? 'Merci, j’ai le temps !' : 'Merci pour la compagnie !', reste: 3 };
+    prochaineSalutation = 12;
+  }
+  if (proche && !conversation && prochaineSalutation <= 0 && badruk?.etat !== 'parle') {
+    conversation = { client: proche, texte: SALUTATIONS[Math.floor(Math.random() * SALUTATIONS.length)], reste: 2.6 };
+    prochaineSalutation = 10 + Math.random() * 9;
+  }
+}
 
 /* ---------------- postes ---------------- */
 let quiPetrit = 0;
@@ -587,9 +659,9 @@ function servir(a) {   // on sert depuis n'importe quel côté de la table
 const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); } };
 function sert(c, a) { c.servi = a && a.nom; c.etat = 'mange'; c.t = 0; libereCommande(c); marque('servi'); effets.push({ type: 'eclat', x: c.x, y: c.y - 60, t: 0, petit: 1 }); }
 function paye(c) {
-  if (c.sansSou) return payeSansSou(c);
+  if (c.sansSou) { noteClient(c, false); return payeSansSou(c); }
   const rec = RECETTES[c.commande], gout = GOUTS[c.nom].includes(c.commande) ? 2 : 0;
-  const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.touriste ? 4 : 0) + (c.servi === 'lucia' ? 2 : 0) + (equipe.some(e => e.nom === 'josette') ? 1 : 0));
+  const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? 2 : 0) + (c.touriste ? 4 : 0) + (c.servi === 'lucia' ? 2 : 0) + (equipe.some(e => e.nom === 'josette') ? 1 : 0));
   bilanClient(c, false);
   S.argent += n; son('caisse', .45);
   effets.push({ type: 'texte', txt: `+${n} F`, x: CAISSE.x, y: CAISSE.y - 140, t: 0 });
@@ -628,7 +700,14 @@ const CARTES = {
 const carteEl = document.getElementById('carte'); let enPause = false; const fileCartes = [];
 function carte(id, choix, force) { if (S.vus['c_' + id] && !force) return; S.vus['c_' + id] = 1; sauve(); fileCartes.push({ id, choix }); if (!carteEl.classList.contains('ouverte')) montreCarte(); }
 function dessinePerso(pc, nom) {
-  const g = pc.getContext('2d'), m = META.persos[nom]; g.clearRect(0, 0, pc.width, pc.height); if (!m || !IMG[nom]) return;
+  const g = pc.getContext('2d'), m = META.persos[nom]; g.clearRect(0, 0, pc.width, pc.height);
+  if (PARISIENS[nom]) {
+    const [x, y, w, h] = PARISIENS[nom].debout.face;
+    const s = Math.min(pc.width / w, pc.height / h);
+    g.drawImage(IMG['clients-paris'], x, y, w, h, (pc.width - w * s) / 2, pc.height - h * s, w * s, h * s);
+    return;
+  }
+  if (!m || !IMG[nom]) return;
   const s = Math.min(pc.width / m.w, pc.height / m.h); g.drawImage(IMG[nom], 0, 0, m.w, m.h, (pc.width - m.w * s) / 2, pc.height - m.h * s, m.w * s, m.h * s);
 }
 function majPause() { enPause = carteEl.classList.contains('ouverte') || carnetOuvert || !!pose; }
@@ -1108,6 +1187,8 @@ function maj(dt) {
   quiPetrit = 0;
   travaille(heros, dt); servir(heros);
   for (const a of equipe) { ia(a, dt); travaille(a, dt); servir(a); }
+  majBadruk(dt);
+  majAccueil(dt);
   boucleSon('petrir', quiPetrit ? .4 : 0);
   for (const q of FOUR.dedans) { const av = q.t; q.t += dt; const f = RECETTES[q.r].four; if (av < f && q.t >= f) son('ding', .35); }
   for (const p of FOUR.passe) p.t += dt;
@@ -1124,7 +1205,7 @@ function maj(dt) {
   for (const c of clients) {
     c.t += dt;
     if (c.etat === 'entre') { if (suit(c, R.vClient, dt)) { c.etat = 'attend'; c.t = 0; } }
-    else if (c.etat === 'attend') { c.attente += dt / (MOD.patience * (equipe.some(e => e.nom === 'paulette') ? 1.2 : 1)); if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
+    else if (c.etat === 'attend') { c.attente += dt * (c.accueilli ? .8 : 1) / (MOD.patience * (equipe.some(e => e.nom === 'paulette') ? 1.2 : 1)); if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
     else if (c.etat === 'mange') { if (c.t > R.repas) versCaisse(c); }
     else if (c.etat === 'vers_caisse') { if (suit(c, R.vClient, dt)) { c.etat = 'file'; c.tf = c.tf || 0; c.dir = 4; } }
     else if (c.etat === 'file') { c.tf += dt; if (c.tf > R.patienceFile * (FILE[0] === c ? 1.6 : 1)) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
@@ -1134,7 +1215,7 @@ function maj(dt) {
   majEvt(dt);
   for (const a of equipe) if (a.fin !== undefined && (a.fin -= dt) <= 0) { equipe = equipe.filter(b => b !== a); const c = { nom: a.nom, x: a.x, y: a.y, dir: 4, pas: 0, etat: 'sort', t: 0, attente: 0 }; sortie(c); clients.push(c); }
   // la porte s'ouvre quand quelqu'un passe
-  const pres = [...clients, heros, ...equipe, ...(chat ? [chat] : []), ...(musicien ? [musicien] : [])].some(c => Math.abs(c.x - PORTE.x) < 80 && c.y > 1480 && c.y < 1860);
+  const pres = [...clients, heros, ...equipe, chat, musicien, badruk].some(c => c && Math.abs(c.x - PORTE.x) < 80 && c.y > 1480 && c.y < 1860);
   if (pres && porteOuverte === 0) { son('porte', .22); setTimeout(() => son('clochette', .28), 150); }
   porteOuverte = Math.max(0, Math.min(1, porteOuverte + (pres ? dt * 5 : -dt * 3)));
   // chantiers : on paie en restant immobile dessus
@@ -1217,7 +1298,13 @@ function marqueClient(c) {
   if (EVT.id === 'critique' && !EVT.client && EVT.t > 8) { c.critique = true; EVT.client = c; }
 }
 // le moment où le client paie (ou part fâché)
+function noteClient(c, fache) {
+  const attente = c.attente / R.patienceTable + (c.tf || 0) / (2 * R.patienceFile);
+  const avis = fache ? -.45 : Math.max(-.25, .16 + (c.accueilli ? .29 : 0) - .55 * attente);
+  S.noteAccueil = (S.noteAccueil || 0) * .8 + avis * .2;
+}
 function bilanClient(c, fache) {
+  noteClient(c, fache);
   if (c.critique) {
     if (fache) { repTemp = { v: -.3, t: 180 }; CARTES.critique = { sur: 'Le Petit Parisien', titre: '« À fuir. »', perso: c.nom, texte: `C’était lui, le critique ! Il est reparti sans manger. L’article fait du bruit : moins de monde pendant quelque temps.` }; }
     else if (c.attente < 25) { S.bonusRep = (S.bonusRep || 0) + .2; CARTES.critique = { sur: 'Le Petit Parisien', titre: `« La meilleure ${RECETTES[c.commande].nom.toLowerCase()} de la rive gauche »`, perso: c.nom, texte: 'C’était lui, le critique ! Servi vite et bien : l’article fait venir tout Paris. Réputation +0,2 pour de bon.' }; son('niveau', .5); }
@@ -1382,7 +1469,13 @@ function dessinePluie(ms) {   // en coordonnées d'écran
 /* ---------------- dessin ---------------- */
 function obj(n, x, y, l, alpha = 1) { const i = IMG[n]; if (!i) return; if (!l) l = META.objets[n].l; const h = l * i.height / i.width; cx.globalAlpha = alpha; cx.drawImage(i, x - l / 2, y - h, l, h); cx.globalAlpha = 1; }
 function dessineClientAssis(c, ms) {
-  const { siege, x, y } = c.place, vues = ASSIS[c.nom];
+  const { siege, x, y } = c.place;
+  const parisien = PARISIENS[c.nom];
+  if (parisien) {
+    dessineParisien(parisien.assis[siege.vue], x, y, siege.miroir);
+    return;
+  }
+  const vues = ASSIS[c.nom];
   if (!vues || !IMG.assis) return;
   const images = vues[siege.vue] || vues.dos;
   const mange = c.etat === 'mange';
@@ -1404,7 +1497,48 @@ function dossierChaise(t, modele) {
   cx.drawImage(img, t.x - modele.largeur / 2, t.y - h, modele.largeur, h);
   cx.restore();
 }
-function perso(nom, x, y, ligne, col) { const m = META.persos[nom], i = IMG[nom]; if (!i || !m) return; const s = 1 / m.d; cx.drawImage(i, col * m.w, ligne * m.h, m.w, m.h, x - m.ax * s, y - m.ay * s, m.w * s, m.h * s); }
+function dessineParisien([sx, sy, w, h, ax, ay], x, y, miroir = false, pas = 0) {
+  cx.save();
+  cx.translate(x, y - pas);
+  if (miroir) cx.scale(-1, 1);
+  cx.drawImage(IMG['clients-paris'], sx, sy, w, h, -ax, -ay, w, h);
+  cx.restore();
+}
+function perso(nom, x, y, ligne, col) {
+  const parisien = PARISIENS[nom];
+  if (parisien) {
+    const profil = ligne !== 0 && ligne !== 4;
+    const pose = profil ? (col === 2 ? 'pas2' : 'pas1') : (ligne === 4 ? 'dos' : 'face');
+    dessineParisien(parisien.debout[pose], x, y, ligne > 4, col && !profil ? 2 : 0);
+    return;
+  }
+  const m = META.persos[nom], i = IMG[nom];
+  if (!i || !m) return;
+  const s = 1 / m.d;
+  cx.drawImage(i, col * m.w, ligne * m.h, m.w, m.h, x - m.ax * s, y - m.ay * s, m.w * s, m.h * s);
+}
+function dessineBadruk(b) {
+  const im = IMG.badruk, w = im.width / 8, h = im.height / 7, e = 1.25;
+  const pose = b.bouge ? 1 + Math.floor(b.pas * 11) % 6 : 0;
+  ombre(b.x, b.y, 32);
+  cx.drawImage(im, b.dir * w, pose * h, w, h, b.x - w * e / 2, b.y - h * e * .9, w * e, h * e);
+}
+function bulleDialogue(phrase, px, py) {
+  const x = (px - cam.x) * zoom, y = (py - cam.y) * zoom;
+  if (x < 0 || x > vw || y > vh) return;
+  cx.save();
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.font = 'bold 15px Georgia, serif';
+  const largeur = cx.measureText(phrase).width + 25;
+  const gauche = Math.max(8, Math.min(x - largeur / 2, vw - largeur - 8));
+  const haut = Math.max(62, y - 35), pointe = Math.max(gauche + 10, Math.min(x, gauche + largeur - 10));
+  cx.fillStyle = '#fbf1de'; cx.strokeStyle = '#6b3e22'; cx.lineWidth = 2; cx.lineJoin = 'round';
+  cx.beginPath(); cx.roundRect(gauche, haut, largeur, 30, 8); cx.fill(); cx.stroke();
+  cx.beginPath(); cx.moveTo(pointe - 6, haut + 29); cx.lineTo(pointe, haut + 37); cx.lineTo(pointe + 6, haut + 29); cx.fill(); cx.stroke();
+  cx.fillStyle = '#4a2a18'; cx.textAlign = 'center';
+  cx.fillText(phrase, gauche + largeur / 2, haut + 20);
+  cx.restore();
+}
 const PAS = [1, 2, 3, 2];
 const cadre = a => a.bouge ? PAS[Math.floor(a.pas * 8) % 4] : 0;
 function ombre(x, y, r) { cx.fillStyle = 'rgba(40,20,10,.22)'; cx.beginPath(); cx.ellipse(x, y - 2, r, r * .38, 0, 0, Math.PI * 2); cx.fill(); }
@@ -1500,7 +1634,7 @@ function dessineActeur(a, temps) {
   else if (tr === 'enfourne' && tv && ['marco', 'enzo', 'rosa'].includes(a.nom)) perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 1 : 0, Math.min(3, Math.floor(a.tTravail / R.enfourner * 4)));
   else if (tr === 'encaisse' && tv && (a.nom === 'marco' || metier(a) === 'caissier')) { perso(a.nom + '-travail', a.x, a.y, a.nom === 'marco' ? 2 : 0, f4); if (FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / tEncaissement(a), '#3f6b35'); }
   else {
-    const plateau = a.tient && a.tient.k === 'pizza' && META.persos[a.nom].cols >= 8 && (a.nom === 'marco' || metier(a) === 'serveuse');
+    const plateau = a.tient && a.tient.k === 'pizza' && META.persos[a.nom]?.cols >= 8 && (a.nom === 'marco' || metier(a) === 'serveuse');
     perso(a.nom, a.x, a.y, a.dir, (plateau ? 4 : 0) + cadre(a));
     if (a.tient) pizzaIcone(cx, a.x + (plateau ? 0 : 26), a.y - (plateau ? 178 : 72), plateau ? 15 : 22, a.tient.r, a.tient.k === 'pate');
     if (tr === 'encaisse' && FILE[0]) anneau(a.x, a.y - 185, FILE[0].t / tEncaissement(a), '#3f6b35');
@@ -1855,6 +1989,7 @@ function dessine(temps) {
   }
   if (chat) L.push({ y: chat.y, f: () => dessineChat(chat, temps) });
   if (musicien) L.push({ y: musicien.y, f: () => dessineMusicien(musicien) });
+  if (badruk) L.push({ y: badruk.y, f: () => dessineBadruk(badruk) });
   L.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
   for (const a of equipe) L.push({ y: a.y, f: () => { dessineActeur(a, temps); texte(a.label || NOM_AFF[a.nom] || '', a.x, a.y + 26, 18, '#fbf1de', '#4a2a18'); } });
   L.sort((a, b) => a.y - b.y); for (const o of L) o.f();
@@ -1893,6 +2028,11 @@ function dessine(temps) {
   }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dessinePluie(temps);
+  if (badruk?.etat === 'parle') bulleDialogue(REPLIQUES_BADRUK[Number(badruk.t >= 2.3)], badruk.x, badruk.y - 165);
+  else if (conversation?.client.place) {
+    const { client, texte } = conversation;
+    bulleDialogue(texte, client.place.x, client.place.y - (client.etat === 'attend' ? 155 : 109));
+  }
   if (doigt.id !== null && !pose) {
     cx.fillStyle = 'rgba(251,241,222,.25)'; cx.strokeStyle = 'rgba(74,42,24,.5)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(doigt.ox, doigt.oy, 55, 0, Math.PI * 2); cx.fill(); cx.stroke();
     cx.fillStyle = 'rgba(251,241,222,.85)'; cx.beginPath(); cx.arc(doigt.ox + IN.x * 55, doigt.oy + IN.y * 55, 24, 0, Math.PI * 2); cx.fill(); cx.stroke();
@@ -1928,7 +2068,9 @@ function boucle(t) {
     rendParties(acc, () => { acc.classList.add('cache'); initSon(); son('clochette', .5); demarre(); });
     acc.classList.remove('cache');
   }
-  Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
+  Promise.all([charge('clients-paris'), fetch('a/clients-paris.json').then(r => r.json())])
+    .then(([, paris]) => { if (IMG['clients-paris']) PARISIENS = paris; }).catch(() => {});
+  Promise.all([...PERSOS_CLIENTS, 'badruk', 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
     'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'four', 'four-allume', 'n4-four', 'comptoir', 'n3-plan', 'fond-n1b',
     'bb-table-ronde', 't-table4', 't-terrasse', 't-jardiniere', 'reverbere', 'bb-banc',
     'assiette', 'pate-crue', 'froide', 'brulee', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',

@@ -53,7 +53,7 @@ Cahier de conception complet (recherche, leçons des jeux précédents) : https:
 - Postes précis (empreintes dorées, Marco s'y cale quand on lâche le doigt) ; on sert depuis n'importe quel côté de la table ; quand on enfourne dans un four plein, la pizza prête glisse sur la passe.
 - Carnet du patron (bas à droite) avec pose libre ; carte des pizzas (6 recettes, goûts par client) ; trottoir et ardoise ; objets détourés par IA (rembg isnet).
 - Pizzas oubliées sur la passe jetées au bout de 45 s ; sauvegarde `pizzeria.v3`.
-- Clients assis **de dos** sur les tabourets : haut (68 %) de la pose de marche « haut », taille fondue, petit hochement en mangeant (en attendant les planches 10, 11, 18).
+- Les sièges ont un ancrage et une orientation propres. Les clients utilisent des poses assises dédiées, dans `a/assis.webp` (importées des planches 10, 11, 18) et `a/clients-paris.webp`.
 
 ## Événements aléatoires (5 déc. 2026)
 Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamais deux fois le même de suite. Bandeau rouge sous l'objectif pour les annonces, carte à choix quand il faut décider.
@@ -71,7 +71,14 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - Nouveaux clients avec fréquence (`FREQ`) : facteur, supporter, peintre, chanteuse, religieuse, agent, jeunes mariés (arrivent ensemble à une table libre), vedette (rare). Touristes et critique seulement par leurs événements ; inspecteur et livreur importés pour de futurs événements.
 - Chat et accordéoniste en vraies planches ; pizzas dessinées (planche 25) partout où une pizza cuite s'affiche ; 5 nouvelles recettes : Bianca, Funghi, Ortolana, Capricciosa (★ 1,3), Prosciutto (après les travaux).
 - Embauches au choix : serveuse Giulia / Lucia (+2 F par client qu'elle sert) / Paulette (salle plus patiente ×1,2) ; commis Toni / Momo (rapide, blagueur) ; caisse Albert / Josette (lente, +1 F par client). `S.equipe` garde le choix.
-- Planches 10, 11 et 18 (clients assis) dessinées de profil, pas de dos : non utilisées. Sofia, objets d'événements, mobilier trattoria et rue, décors 30-32, carte de Paris, déco de saison, interface, écussons, triporteur, pigeon : importés ou en attente pour la suite.
+- Sofia, objets d'événements, mobilier trattoria et rue, décors 30-32, carte de Paris, déco de saison, interface, écussons, triporteur, pigeon : importés ou en attente pour la suite.
+
+## Clients et accueil
+
+- Dix habitués s’ajoutent au tirage normal (`FREQ_PARISIENS`). L’atlas de portraits en pied comprend des poses assises de face, de dos et de profil. Ses ancrages sont dans `a/clients-paris.json`.
+- Les clients proches saluent de temps en temps. Si Marco reste 2,5 s près d’un client assis, sans travailler ni rien porter, celui-ci use sa patience 20 % moins vite et donne 2 F de plus au paiement. Une conversation par visite suffit.
+- La note combine la réputation et une moyenne pondérée des avis récents. Le temps d’attente, la conversation et les départs fâchés modifient ces avis.
+- Badruk vient d’Ex Ruinis. Sa visite utilise sa planche d’origine et se déclenche au début, une fois par sauvegarde.
 
 ## Passe-plat et caisse (5 déc. 2026)
 - Les pizzas prêtes attendent sur des assiettes posées sur le plateau du passe-plat (`COMPTOIR_PASSE`), plus par terre. Poste « passe » côté salle (353, 660) : la serveuse et Marco y prennent les pizzas sans entrer en cuisine ; le chat y guette.
