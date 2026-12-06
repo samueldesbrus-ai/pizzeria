@@ -142,3 +142,9 @@ Un toutes les 1 min 40 à 3 min 30 environ après le premier encaissement, jamai
 - L’onglet Devanture porte le nom de la pizzeria, trois finitions de panneau, l’ardoise sur pied ou accrochée, les jardinières, les bancs et les réverbères. La terrasse se débloque après rénovation et ses tables sont servies. La pluie reste à l’extérieur.
 
 Dans le quartier ouvert, les clients entrent et sortent par les extrémités de la rue. Les personnages présents sur le trottoir sont dessinés avec les passants, au-delà des limites de chaque façade.
+
+## Épicerie des Lilas
+
+Après la première visite de Nino, le carnet propose un coin épicerie à droite de la Trattoria. Trois produits se vendent au comptoir. Un panier réserve une unité de chaque produit et se paie au retrait. L’état du rayon, le stock et le panier sont sauvegardés par restaurant. `epicerie.html` lance une partie d’essai indépendante avec le rayon déjà installé.
+
+Le Carnet regroupe ses entrées en Matériel, Travaux et Affaires. La rénovation remplace le formica libre et fournit un four de deux places. La Trattoria conserve un four de quatre places acquis à la pizzeria. La pluie reste visible sur le bas de la vitrine avec un fondu jusqu’au trottoir.

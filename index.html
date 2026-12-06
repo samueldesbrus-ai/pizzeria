@@ -139,6 +139,8 @@
   #quartier-action { bottom:calc(env(safe-area-inset-bottom) + 32px); left:13px; max-width:calc(100vw - 106px); }
   .dans-quartier #quartier-action { left:50%; transform:translateX(-50%); max-width:90vw; width:max-content; }
   #quartier-zoom { top:calc(env(safe-area-inset-top) + 67px); right:11px; }
+  .sous-carnet { display:flex; flex-wrap:wrap; gap:5px; padding:8px 10px; }
+  .sous-carnet button[aria-pressed="true"] { background:#753f32; color:#fff9eb; }
   #quartier-action[hidden], #quartier-zoom[hidden] { display:none; }
   #quartier-nom, #lieu-service { background:var(--creme); border:2px solid var(--brun); border-radius:9px; color:var(--brun); font-weight:bold; padding:6px 11px; }
   #quartier-nom { display:none; position:fixed; top:calc(env(safe-area-inset-top) + 67px); left:11px; pointer-events:none; }
@@ -175,6 +177,6 @@
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
-<script type="module" src="jeu.js?v=trattoria-rue-continue-20261206"></script>
+<script type="module" src="jeu.js?v=epicerie-lilas-v1"></script>
 </body>
 </html>

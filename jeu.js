@@ -12,7 +12,7 @@ const PILOTE = P.has('pilote');
 const cleDe = n => n === 1 ? 'pizzeria.v3' : 'pizzeria.v3.' + n;
 let PARTIE = 1; try { PARTIE = Math.min(3, Math.max(1, +localStorage.getItem('pizzeria.partie') || 1)); } catch (e) {}
 const ESSAI_QUARTIER = P.has('essai-quartier');
-const CLE_MAISON = ESSAI_QUARTIER ? (P.has('olive') ? 'pizzeria.essai-olive' : 'pizzeria.essai-lilas') : cleDe(PARTIE);
+const CLE_MAISON = ESSAI_QUARTIER ? (P.has('epicerie') ? 'pizzeria.essai-epicerie' : P.has('olive') ? 'pizzeria.essai-olive' : 'pizzeria.essai-lilas') : cleDe(PARTIE);
 function sauveLue(cle) {
   try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; }
 }
@@ -305,6 +305,11 @@ function initialiseSauvegarde(id) {
   Object.assign(s, d);
   if (id === 'trattoria') {
     s.quartierDebloque = true;
+    const origine = sauveLue(CLE_MAISON);
+    if (origine.achats?.four4 && !s.heritageFour) {
+      s.achats.four4 = 1;
+      s.heritageFour = true;
+    }
     if (s.versionLilasLarge !== 2) {
       if (ancienMobilierLilas(s.meubles)) s.meubles = mobilierLilas();
       if (s.cuisinePlan) {
@@ -331,7 +336,9 @@ function reputation() {
   for (const it of CATALOGUE) if (it.rep) r += it.rep * (it.place === 'mur' ? (a_(it.id) ? 1 : 0) : S.meubles.filter(m => m.type === it.id).length);
   return Math.max(.5, r + (S.bonusRep || 0) + (S.noteAccueil || 0) + repTemp.v);
 }
-const capFour = () => a_('four4') ? 4 : a_('four2') ? 2 : 1;
+const capaciteAchetee = s => s.achats.four4 ? 4 : s.achats.four2 ? 2 : 1;
+const minimumFour = () => RESTAURANT === 'trattoria' || a_('cuisine2') || a_('renovation') ? 2 : 1;
+const capFour = () => Math.max(minimumFour(), capaciteAchetee(S));
 const tEncaissement = a => role(a).encaisser * (a_('caisse2') ? .75 : 1);
 const carteActive = () => Object.keys(RECETTES).filter(k => S.recettes[k] && S.carte[k]);
 
@@ -369,11 +376,12 @@ function nettoieAlpha(img) {
   g.putImageData(donnees, 0, 0);
   return toile;
 }
+const passantsDetoures = new Set(['facteur', 'livreur', 'mamie', 'touriste', 'agent']);
 const chargementsImages = {};
 const charge = n => chargementsImages[n] ||= new Promise(ok => {
   const i = new Image();
   i.onload = () => {
-    IMG[n] = META?.persos[n] || IMAGES_A_NETTOYER.has(n) ? nettoieAlpha(i) : i;
+    IMG[n] = !passantsDetoures.has(n) && (META?.persos[n] || IMAGES_A_NETTOYER.has(n)) ? nettoieAlpha(i) : i;
     ok();
   };
   i.onerror = ok;
@@ -488,6 +496,7 @@ function obstacles(meubles = S.meubles) {
   for (const k of stationsActives()) o.push(empreinte(emplacementStation(k)));
   if (RESTAURANT === 'trattoria') {
     o.push(...RETOUR_LILAS.obstacles, { x0: 441, x1: 581, y0: 548, y1: 646 });
+    if (S.epicerie?.ouverte) o.push(...MOBILIER_EPICERIE);
   }
   for (const m of meubles) o.push(empreinte(m));
   return o;
@@ -628,6 +637,9 @@ function rebatir() {
   regleComptoir();
   if (RESTAURANT === 'trattoria' || a_('cuisine2')) {
     for (const k of stationsActives()) regleStation(k, S.cuisinePlan?.[k] || (RESTAURANT === 'trattoria' ? PLAN_TRATTORIA[k] : ATELIER[k]));
+  }
+  for (const meuble of S.meubles) {
+    if (!enService(meuble)) meuble.modele = modeleMinimum(meuble);
   }
   OBST = obstacles(); grille(); majTables();
   degage(heros);
@@ -996,9 +1008,16 @@ function paye(c) {
 }
 
 /* ---------------- chantiers : ce qu'on a posé et qu'on paie en restant dessus ---------------- */
+function modeleMinimum(m) {
+  if (m.type !== 'table' || (m.modele && m.modele !== 'formica')) return m.modele;
+  if (RESTAURANT === 'trattoria') return 'lilas2';
+  if (a_('renovation')) return 'bistrot';
+  return m.modele;
+}
+
 function finChantier(ch) {
   S.chantiers = S.chantiers.filter(c => c !== ch);
-  S.meubles.push({ type: ch.type, modele: ch.modele, x: ch.x, y: ch.y, cout: ch.cout }); rebatir();
+  S.meubles.push({ type: ch.type, modele: modeleMinimum({ type: ch.type, modele: ch.modele }), x: ch.x, y: ch.y, cout: ch.cout }); rebatir();
   son('construit', .7); effets.push({ type: 'eclat', x: ch.x, y: ch.y - 40, t: 0 });
   const it = itemMeuble(ch); if (it?.rep) carte('deco'); if (it?.id === 'ardoise') carte('ardoise');
   sauve();
@@ -1098,10 +1117,34 @@ function vignette(src) {
 function rendCarnet() {
   const tabs = carnetEl.querySelector('.onglets'), liste = carnetEl.querySelector('.liste');
   const defilement = tabs.scrollLeft;
-  tabs.innerHTML = ''; for (const [k, n] of CATS) { const b = document.createElement('button'); b.textContent = n; b.className = k === ongletCarnet ? 'actif' : ''; b.onclick = () => { ongletCarnet = k; rendCarnet(); }; tabs.appendChild(b); }
+  const categories = RESTAURANT === 'trattoria' ? [...CATS, ['epicerie', 'Épicerie']] : CATS;
+  const groupes = [
+    ['Matériel', ['materiel', 'meubles', 'deco']],
+    ['Travaux', ['travaux', 'devanture']],
+    ['Affaires', ['epicerie', 'equipe', 'carte']],
+  ];
+  if (!categories.some(([id]) => id === ongletCarnet)) ongletCarnet = 'materiel';
+  const section = groupes.find(([, ids]) => ids.includes(ongletCarnet));
+  tabs.replaceChildren(...groupes.map(([nom, ids]) => {
+    const b = boutonCarnet(nom, () => {
+      if (!ids.includes(ongletCarnet)) ongletCarnet = ids.find(id => categories.some(([k]) => k === id));
+      rendCarnet();
+    });
+    if (section[1] === ids) b.classList.add('actif');
+    return b;
+  }));
   tabs.scrollLeft = defilement;
   liste.innerHTML = '';
+  const sousMenu = document.createElement('div');
+  sousMenu.className = 'actions-meuble sous-carnet';
+  for (const [id, nom] of categories.filter(([id]) => section[1].includes(id))) {
+    const b = boutonCarnet(nom, () => { ongletCarnet = id; rendCarnet(); });
+    b.setAttribute('aria-pressed', String(id === ongletCarnet));
+    sousMenu.append(b);
+  }
+  liste.append(sousMenu);
   carnetEl.querySelector('.solde').textContent = `${Math.floor(S.argent)} F · ★ ${reputation().toFixed(2).replace('.', ',')}`;
+  if (ongletCarnet === 'epicerie') { rendEpicerie(liste); return; }
   if (ongletCarnet === 'carte') {
     for (const [k, rec] of Object.entries(RECETTES)) {
       if (rec.secret && !S.recettes[k]) continue;
@@ -1124,7 +1167,7 @@ function rendCarnet() {
     return;
   }
   rendGestion(liste);
-  for (const it of CATALOGUE.filter(i => i.cat === ongletCarnet && (!i.trattoria || RESTAURANT === 'trattoria'))) {
+  for (const it of CATALOGUE.filter(i => i.cat === ongletCarnet && !['four2', 'four4'].includes(i.id) && !(i.id === 'table' && modeleMinimum({type:'table'})) && (!i.trattoria || RESTAURANT === 'trattoria'))) {
     const [prix, refus] = etatAchat(it);
     const deplace = it.place === 'mur' && a_(it.id);
     const d = document.createElement('div'); d.className = 'article';
@@ -1187,13 +1230,18 @@ function rendGestion(liste) {
       }));
     }
   }
-  if (ongletCarnet === 'materiel' && capFour() > 1) {
-    const grand = capFour() === 4, id = grand ? 'four4' : 'four2';
-    const valeur = grand ? 180 : 30;
-    const d = articleGestion(liste, grand ? 'Grand four en service' : 'Four agrandi en service',
-      grand ? 'La reprise réinstalle le four à deux places.' : 'La reprise réinstalle le four d’origine.');
-    d.appendChild(boutonCarnet('Revendre', () => confirmerVente(grand ? 'Grand four' : 'Four agrandi', valeur, () => { delete S.achats[id]; }),
-      FOUR.dedans.length > (grand ? 2 : 1)));
+  if (ongletCarnet === 'materiel') {
+    const places = capFour();
+    const d = articleGestion(liste, 'Four principal', `${places} pizza${places > 1 ? 's' : ''} par fournée`);
+    if (places < 4) {
+      const id = places === 1 ? 'four2' : 'four4';
+      const it = CATALOGUE.find(item => item.id === id);
+      const prix = it.prix();
+      d.appendChild(boutonCarnet(`Améliorer · ${places === 1 ? 2 : 4} places · ${prix} F`, () => {
+        if (S.argent < prix || capFour() !== places) return;
+        S.argent -= prix; S.achats[id] = 1; sauve(); rendCarnet(); son('construit', .6);
+      }, S.argent < prix));
+    }
   }
   for (const m of S.meubles) {
     const it = itemMeuble(m);
@@ -1205,7 +1253,7 @@ function rendGestion(liste) {
         fermeCarnet(); commencePose(CATALOGUE.find(i => i.id === 'ardoise-mur'), null, m);
       }));
     }
-    const suite = m.type === 'table' && !modeleTable(m).rue ? (m.modele === 'bistrot' ? 'trattoria' : !m.modele || m.modele === 'formica' ? 'bistrot' : null) : null;
+    const suite = m.type === 'table' && !modeleTable(m).rue ? (['bistrot', 'lilas2'].includes(m.modele) ? 'trattoria' : !m.modele || m.modele === 'formica' ? 'bistrot' : null) : null;
     if (suite) {
       const cible = CATALOGUE.find(i => i.id === 'table-' + suite);
       d.appendChild(boutonCarnet(`Améliorer · ${cible.prix()} F`, () => {
@@ -1277,6 +1325,7 @@ function achete(it, ou) {
   if (it.cat === 'materiel') son('construit', .6);
   if (it.id === 'lino') embauche('lino', POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y);
   if (it.id === 'cuisine2') { rebatir(); son('construit', .7); fermeCarnet(); carte('cuisine2'); }
+  if (it.id === 'renovation') rebatir();
   if (it.id === 'renovation' || it.id === 'terrasse') son('construit', .7);
   if (it.id === 'cloison') { charge('fond-n1b'); rebatir(); son('construit', .7); fermeCarnet(); carte('cloison'); }
   sauve(); if (carnetOuvert) rendCarnet();
@@ -1363,6 +1412,8 @@ function poseValide() {
       || (lilas ? chevauche(e, CUISINE_LILAS, 10) || RETOUR_LILAS.obstacles.some(o => chevauche(e, o, 22)) : chevauche(e, { x0: 115, x1: 407, y0: 621, y1: 676 }, 8))
       || (a_('cuisine2') && (e.y0 < 630 || stationsActives().some(k => chevauche(e, empreinte(emplacementStation(k)), 14))))) return false;
   }
+  if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte &&
+    [...MOBILIER_EPICERIE, ACCES_EPICERIE].some(o => chevauche(e, o, 12))) return false;
   return ![...S.meubles, ...S.chantiers].some(m => m !== meuble && chevauche(e, empreinte(m), 12));
 }
 function suggerePlaceTable() {
@@ -1684,6 +1735,8 @@ function maj(dt) {
     else if (c.etat === 'sort' || c.etat === 'fache') { if (suit(c, R.vClient * 1.1, dt)) c.fini = true; }
   }
   clients = clients.filter(c => !c.fini);
+  if (S.meubles.some(m => modeleMinimum(m) !== m.modele && !enService(m))) rebatir();
+  majEpicerie(dt);
   majEvt(dt);
   for (const a of equipe) if (a.fin !== undefined && (a.fin -= dt) <= 0) { equipe = equipe.filter(b => b !== a); const c = { nom: a.nom, x: a.x, y: a.y, dir: 4, pas: 0, etat: 'sort', t: 0, attente: 0 }; sortie(c); clients.push(c); }
   majPorte(dt);
@@ -1737,6 +1790,143 @@ function lanceEvt(id) {
   EVT = { id, t: 0, dur: 60 }; dernierEvt = id; EVENEMENTS[id].debut(EVT);
 }
 function finEvt() { const f = EVENEMENTS[EVT.id].fin; if (f) f(EVT); EVT = null; prochainEvt = 100 + Math.random() * 110; }
+/* ---------------- épicerie de la Trattoria ---------------- */
+const PRODUITS_EPICERIE = {
+  huile: { nom: 'Huile d’olive', lot: 15, vente: 9 },
+  pates: { nom: 'Pâtes sèches', lot: 9, vente: 5 },
+  bocaux: { nom: 'Conserves et olives', lot: 12, vente: 7 },
+};
+const COMPTOIR_EPICERIE = { x: 1130, y: 1382 };
+const ACHAT_EPICERIE = { x: 1006, y: 1388 };
+const ACCES_EPICERIE = { x0: 974, x1: 1070, y0: 1348, y1: 1430 };
+const MOBILIER_EPICERIE = [
+  { x0: 1191, x1: 1314, y0: 1192, y1: 1264 },
+  { x0: 1078, x1: 1189, y0: 1329, y1: 1385 },
+];
+let acheteurEpicerie = null, attenteEpicerie = 3;
+
+function emplacementEpicerieLibre() {
+  const encombrement = [...MOBILIER_EPICERIE, ACCES_EPICERIE];
+  if ([...S.meubles, ...S.chantiers].some(m => encombrement.some(o => chevauche(o, empreinte(m), 10)))) return false;
+  const obstaclesAvant = OBST, grilleAvant = GRILLE;
+  OBST = [...OBST, ...MOBILIER_EPICERIE];
+  grille();
+  try {
+    return !!trajet({ x: PORTE.x, y: SEUIL_RUE + 6 }, ACHAT_EPICERIE, true);
+  } finally { OBST = obstaclesAvant; GRILLE = grilleAvant; }
+}
+function rendEpicerie(liste) {
+  const etat = S.epicerie;
+  if (!etat?.ouverte) {
+    const connu = histoireMarco().scene !== 'huile';
+    const libre = emplacementEpicerieLibre();
+    const detail = !connu ? 'Le rayon se débloque après la première visite de Nino.' :
+      !libre ? 'Dégage le coin droit près de la vitrine.' : 'Étagères, balance et trois produits en rayon.';
+    const d = articleGestion(liste, 'Coin épicerie', detail);
+    d.append(boutonCarnet('Installer · 45 F', () => {
+      if (S.argent < 45 || S.epicerie?.ouverte) return;
+      S.argent -= 45;
+      S.epicerie = { ouverte: true, stock: { huile: 3, pates: 3, bocaux: 3 }, panier: null };
+      rebatir(); sauve(); rendCarnet();
+    }, !connu || !libre || S.argent < 45));
+    return;
+  }
+  for (const [id, produit] of Object.entries(PRODUITS_EPICERIE)) {
+    const d = articleGestion(liste, produit.nom, `${etat.stock[id]} en rayon · vente ${produit.vente} F`);
+    d.parentElement.prepend(vignette('ep-' + id));
+    d.append(boutonCarnet(`+3 en rayon · ${produit.lot} F`, () => {
+      if (S.argent < produit.lot || etat.stock[id] > 9) return;
+      S.argent -= produit.lot; etat.stock[id] += 3;
+      sauve(); rendCarnet();
+    }, S.argent < produit.lot || etat.stock[id] > 9));
+  }
+  const tous = Object.keys(PRODUITS_EPICERIE);
+  const disponiblePanier = id => etat.stock[id] >
+    Number(acheteurEpicerie?.etat !== 'sort' && acheteurEpicerie?.produit === id && !acheteurEpicerie.panier);
+  const detail = etat.panier ? 'Panier prêt. Le client vient le retirer au comptoir.' :
+    'Réserve une unité de chaque produit. Encaisse 24 F lors du retrait.';
+  const ligne = articleGestion(liste, 'Panier à emporter', detail);
+  ligne.parentElement.prepend(vignette('ep-sac'));
+  ligne.append(boutonCarnet('Préparer le panier', () => {
+    if (etat.panier || !tous.every(disponiblePanier)) return;
+    for (const id of tous) etat.stock[id]--;
+    etat.panier = true; sauve(); rendCarnet();
+  }, !!etat.panier || !tous.every(disponiblePanier)));
+}
+
+function majEpicerie(dt) {
+  if (RESTAURANT !== 'trattoria' || !S.epicerie?.ouverte) return;
+  const etat = S.epicerie;
+  if (!acheteurEpicerie) {
+    attenteEpicerie -= dt;
+    if (attenteEpicerie > 0) return;
+    attenteEpicerie = 8;
+    const enRayon = Object.keys(PRODUITS_EPICERIE).filter(id => etat.stock[id] > 0);
+    if (!etat.panier && !enRayon.length) return;
+    const seuil = { x: PORTE.x, y: SEUIL_RUE + 6 };
+    const chemin = trajet(seuil, ACHAT_EPICERIE, true);
+    if (!chemin) return;
+    const c = acteur('touriste', bordDeRue(false), VOIE_CLIENTS);
+    acheteurEpicerie = Object.assign(c, {
+      etat: 'entre', panier: !!etat.panier, produit: enRayon[Math.floor(Math.random() * enRayon.length)],
+      chemin: [{ x: PORTE.x, y: VOIE_CLIENTS }, seuil, ...chemin],
+    });
+    return;
+  }
+  const c = acheteurEpicerie;
+  if (c.etat === 'entre' && suit(c, R.vClient, dt)) {
+    c.etat = 'attend'; c.dir = 2;
+  }
+  if (c.etat === 'sort' && suit(c, R.vClient, dt)) acheteurEpicerie = null;
+}
+function aServirEpicerie() {
+  const c = acheteurEpicerie;
+  return RESTAURANT === 'trattoria' && c?.etat === 'attend' && dist(heros, c) < 120;
+}
+function servirEpicerie() {
+  if (!aServirEpicerie()) return;
+  const c = acheteurEpicerie;
+  const etat = S.epicerie;
+  let prix = 0;
+  if (c.panier && etat.panier) {
+    etat.panier = null; prix = 24;
+  } else if (c.produit && etat.stock[c.produit] > 0) {
+    etat.stock[c.produit]--; prix = PRODUITS_EPICERIE[c.produit].vente;
+  }
+  S.argent += prix;
+  if (prix) {
+    son('caisse', .4);
+    effets.push({ type: 'texte', txt: `+${prix} F`, x: c.x, y: c.y - 145, t: 0 });
+  }
+  c.etat = 'sort'; c.sac = !!prix;
+  c.chemin = [...trajet(c, { x: PORTE.x, y: VOIE_CLIENTS }), { x: bordDeRue(false), y: VOIE_CLIENTS }];
+  sauve();
+}
+function dessineAcheteur(c) {
+  dessineClientDebout(c);
+  if (c.sac) obj('ep-sac', c.x + 23, c.y - 33, 39);
+  if (c.etat === 'attend') texte(c.panier ? 'Retrait' : 'Épicerie', c.x, c.y - 150, 21);
+}
+function dessineEpicerie(layers, jointure) {
+  const etat = S.epicerie;
+  const stock = Object.values(etat.stock).reduce((a, b) => a + b, 0);
+  layers.push({ y: 1264, f: () => {
+    obj(stock >= 9 ? 'ep-rayon-plein' : 'ep-rayon-vide', 1250, 1264, 130);
+    if (stock > 0 && stock < 9) {
+      ['huile', 'pates', 'bocaux'].forEach((id, i) => {
+        if (etat.stock[id]) obj('ep-' + id, 1218 + i * 31, 1207, 29);
+      });
+    }
+  } });
+  layers.push({ y: COMPTOIR_EPICERIE.y, f: () => {
+    obj('ep-balance', COMPTOIR_EPICERIE.x, COMPTOIR_EPICERIE.y, 135);
+    if (etat.panier) obj('ep-sac', COMPTOIR_EPICERIE.x + 43, COMPTOIR_EPICERIE.y - 74, 34);
+  } });
+  if (acheteurEpicerie && (!jointure || acheteurEpicerie.y < SEUIL_RUE)) {
+    layers.push({ y: acheteurEpicerie.y, f: () => dessineAcheteur(acheteurEpicerie) });
+  }
+}
+
 // Acte III : une visite se débloque après plusieurs encaissements dans la Trattoria.
 function histoireMarco() {
   return S.histoireMarco ||= { scene: 'huile', repas: 0, prochain: 5, commandes: 0 };
@@ -1751,7 +1941,7 @@ function visiteMarco() {
   const scene = h.scene;
   const scenes = {
     huile: ['Le colis de Gênes', 'Un voyageur pose deux bouteilles sur le comptoir. « Marco Bellini ? On disait que tu étais parti à Lyon. » Marco se fige, puis reconnaît Nino, son ancien voisin. Nino propose de vendre son huile et ses pâtes aux habitués.', [
-      ['Prendre le dépôt-vente · +2 F sur 3 repas', () => { h.commandes = 3; suite('facture'); }],
+      ['Prendre le dépôt-vente', () => { suite('facture'); }],
       ['L’inviter seulement à déjeuner', () => suite('lettre')],
     ]],
     facture: ['Une caisse de trop', 'Nino revient après le service. Cette fois, la caisse ne porte aucun nom. « Tu peux me la garder une nuit ? Comme autrefois. » Marco reconnaît le sceau de la famille qui lui avait fait quitter Gênes.', [
@@ -1763,7 +1953,7 @@ function visiteMarco() {
       ['Accepter la table du jeudi', () => { h.issue = 'pacte'; suite('pacte', 3); }],
     ]],
     lettre: ['Une lettre de sa sœur', 'Entre deux tickets, Marco déplie une lettre. Sa sœur lui écrit que les hommes qui le cherchaient à Gênes ont demandé son adresse. Il confie enfin à Nino pourquoi il avait pris le train de nuit. Les prochaines livraisons auront toutes une facture.', [
-      ['Mettre une bouteille en vitrine', () => { h.issue = 'epicerie'; h.commandes = 3; suite('fin'); }],
+      ['Ouvrir le rayon aux habitués', () => { h.issue = 'epicerie'; suite('fin'); }],
     ]],
     rupture: ['Le jeudi ordinaire', 'Jeudi, le pardessus passe devant la vitre. Marco soutient son regard. L’homme poursuit sa route. À la table du fond, une famille se partage la dernière pizza.', [
       ['Reprendre le service', () => suite('fin')],
@@ -1966,11 +2156,20 @@ function pluieSon(on) {
 }
 function dessinePluie(ms) {   // en coordonnées d'écran
   const e = EVT && EVT.id === 'pluie' ? Math.min(1, EVT.t / 3, (EVT.dur - EVT.t) / 3) : 0; if (e <= 0) return;
-  const seuil = Math.max(0, (RUE.y0 - cam.y) * zoom);
-  if (seuil >= vh) return;
-  cx.save(); cx.beginPath(); cx.rect(0, seuil, vw, vh - seuil); cx.clip();
-  cx.fillStyle = `rgba(40,60,90,${.26 * e})`; cx.fillRect(0, seuil, vw, vh - seuil);
-  cx.strokeStyle = `rgba(215,228,248,${.7 * e})`; cx.lineWidth = 2; cx.beginPath();
+  const seuil = (SEUIL_RUE - cam.y) * zoom;
+  const debut = seuil - 135 * zoom, fin = seuil + 15 * zoom;
+  if (debut >= vh) return;
+  const voile = (r, g, b, opacite) => {
+    const degradé = cx.createLinearGradient(0, debut, 0, fin);
+    degradé.addColorStop(0, `rgba(${r},${g},${b},0)`);
+    degradé.addColorStop(1, `rgba(${r},${g},${b},${opacite * e})`);
+    return degradé;
+  };
+  cx.save();
+  cx.fillStyle = voile(40, 60, 90, .26);
+  cx.fillRect(0, Math.max(0, debut), vw, vh - Math.max(0, debut));
+  cx.strokeStyle = voile(215, 228, 248, .7);
+  cx.lineWidth = 2; cx.beginPath();
   const t = ms / 1000;
   for (let i = 0; i < 130; i++) { const x = ((i * 97.3 + t * 140) % (vw + 60)) - 30, y = ((i * 211.7 + t * 900) % (vh + 40)) - 20; cx.moveTo(x, y); cx.lineTo(x - 5, y + 18); }
   cx.stroke(); cx.restore();
@@ -2565,6 +2764,7 @@ function calqueSalle(temps, lh, principale, jointure) {
       dessinePasse();
     }
   } });
+  if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte) dessineEpicerie(L, jointure);
   if (RESTAURANT === 'trattoria') {
     L.push({ y: RETOUR_LILAS.coupe + 30, f: () => dessineRetourLilas(true) });
     L.push({ y: RETOUR_LILAS.y, f: () => {
@@ -2607,7 +2807,10 @@ function calqueSalle(temps, lh, principale, jointure) {
   } });
   L.push({ y: CAISSE.y, f: () => {
     if (RESTAURANT === 'trattoria') obj('caisse-lilas', CAISSE.x, CAISSE.y, 152);
-    else obj(a_('caisse2') ? 'comptoir' : 'n1-caisse', CAISSE.x, CAISSE.y, a_('caisse2') ? 148 : undefined);
+    else {
+      const modernisee = a_('caisse2') || a_('renovation');
+      obj(modernisee ? 'comptoir' : 'n1-caisse', CAISSE.x, CAISSE.y, modernisee ? 136 : undefined);
+    }
   } });
   if (RESTAURANT !== 'trattoria') L.push({ y: PLAN.y + 29, f: () => obj('sac-farine', PLAN.x + (a_('cuisine2') ? 55 : 71), PLAN.y + 29, 48) });
   for (const m of S.meubles) {
@@ -2781,7 +2984,7 @@ const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'];
 const positionRue = () => ({ x: DEVANTURES[RESTAURANT] + heros.x, y: heros.y });
 const idSousPosition = x => Object.keys(DEVANTURES).find(id => x >= DEVANTURES[id] && x <= DEVANTURES[id] + largeurSalle(id));
 const demandeQuartier = () => chargementRue ||= Promise.all(
-  ['rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'retour-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
+  ['ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'retour-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
 );
 
 function salleEnMemoire(id) {
@@ -2900,6 +3103,7 @@ function ajouteFiguresRestaurants(figures, temps, xmin, xmax) {
       } });
     };
     for (const c of id === RESTAURANT ? clients : salle?.clients || []) ajoute(c, dessineClientDebout);
+    if (id === 'trattoria') ajoute(acheteurEpicerie, dessineAcheteur);
     ajoute(id === RESTAURANT ? chat : salle?.evts[4], c => dessineChat(c, temps));
     ajoute(id === RESTAURANT ? musicien : salle?.evts[5], dessineMusicien);
     ajoute(id === RESTAURANT ? badruk : salle?.badruk, dessineBadruk);
@@ -2930,8 +3134,10 @@ function synchroniseQuartier() {
   const large = quartierPret();
   rueActive = large && heros.y >= SEUIL_RUE;
   document.body.classList.toggle('dans-quartier', rueActive);
+  const service = !enPause && aServirEpicerie();
   const cible = rueActive && !enPause ? quartier.cible(positionRue()) : null;
-  actionQuartier.hidden = !cible;
+  actionQuartier.hidden = !cible && !service;
+  if (service) actionQuartier.textContent = acheteurEpicerie.panier ? 'Remettre le panier' : 'Vendre · ' + PRODUITS_EPICERIE[acheteurEpicerie.produit].nom;
   zoomQuartier.hidden = !rueActive || enPause;
   if (cible) {
     const txt = 'Saluer · ' + cible.nom;
@@ -2943,7 +3149,12 @@ zoomQuartier.onclick = () => {
   zoomQuartier.textContent = planLarge ? 'Rapprocher' : 'Dézoomer';
   zoomQuartier.setAttribute('aria-pressed', String(planLarge));
 };
-actionQuartier.onclick = () => { if (rueActive && !enPause) { initSon(); quartier.action(positionRue()); } };
+actionQuartier.onclick = () => {
+  if (enPause) return;
+  initSon();
+  if (aServirEpicerie()) servirEpicerie();
+  else if (rueActive) quartier.action(positionRue());
+};
 
 /* ---------------- démarrage ---------------- */
 let avant = 0, fps = 60;
@@ -2977,6 +3188,11 @@ function boucle(t) {
     'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-ouverte'].map(charge));
   quartier = creerQuartier({ cx, img: IMG, perso, cadre, ombre, dirDe });
   if (quartierDebloque(S)) await demandeQuartier();
+  if (RESTAURANT === 'trattoria' && P.has('epicerie') && ESSAI_QUARTIER && !S.epicerie) {
+    histoireMarco().scene = 'facture';
+    S.epicerie = { ouverte: true, stock: {huile: 3, pates: 3, bocaux: 3}, panier: null };
+    sauve();
+  }
   document.getElementById('charge').remove();
   rebatir();
   preparePersonnel();
