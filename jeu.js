@@ -93,20 +93,14 @@ const CUISINE_OUVERTE = { x0: 105, x1: 975, y0: 395, y1: 640 };
 const stationsActives = () => Object.keys(ATELIER).filter(zoneActive);
 const foursActifs = () => Object.keys(FOURS).filter(zoneActive);
 const capacite = k => k === 'fourAnnexe' ? 2 : capFour();
-const PLAN_TRATTORIA = { plan: { x: 1031, y: 732 }, four: { x: 1179, y: 617 }, annexe: { x: 1020, y: 610 }, fourAnnexe: { x: 1230, y: 743 } };
+const PLAN_TRATTORIA = { plan: { x: 995, y: 732 }, four: { x: 1179, y: 617 }, annexe: { x: 1020, y: 610 }, fourAnnexe: { x: 1230, y: 743 } };
 const RIDEAU_PATE = { x: 249, y: 519 };
-const DEPOT_PATE = { x: 874, y: 729 };
-const REMISE_COMMIS = { x: 797, y: 752 };
-const RETRAIT_CUISINE = { x: 947, y: 768 };
-const RETOUR_LILAS = {
-  x: 1048, y: 978, largeur: 444, hauteur: 424,
-  obstacles: [
-    { x0: 826, x1: 925, y0: 554, y1: 903 },
-    { x0: 833, x1: 1267, y0: 812, y1: 902 },
-    { x0: 842, x1: 1267, y0: 903, y1: 945 },
-    { x0: 863, x1: 1267, y0: 946, y1: 978 },
-  ],
-};
+const DEPOT_PATE = { x: 818, y: 728, largeur: 114 };
+const REMISE_COMMIS = { x: 803, y: 748 };
+const RETRAIT_CUISINE = { x: 860, y: 748 };
+const PASSE_LILAS = { x: 1110, y: 922, largeur: 252 };
+const meubleLilas = ({ x, y, largeur }) => ({ x0: x - largeur / 2, x1: x + largeur / 2, y0: y - largeur * .29, y1: y });
+const COMPTOIRS_LILAS = [meubleLilas(DEPOT_PATE), meubleLilas(PASSE_LILAS)];
 const PREPARATION = { plan: PLAN, annexe: ANNEXE };
 const CAISSE = { x: 300, y: 772 };
 const FILE = [];
@@ -160,14 +154,17 @@ const PASSAGES = [{ x: 353, y0: 440, y1: 660, demi: 30 }, { x: 470, y0: 1470, y1
 const COMPTOIR_PASSE = { x: 194, y: 522, largeur: 180, profondeur: 49 };
 function regleComptoir() {
   const olive = RESTAURANT === 'trattoria';
-  const x = olive ? 1101 : 194, y = olive ? 844 : 522;
+  const { x, y, largeur } = olive ? PASSE_LILAS : { x: 194, y: 522, largeur: 180 };
   Object.assign(CAISSE, olive ? { x: 238, y: 1193, l: 76 } : { x: 300, y: 772, l: 58 });
   Object.assign(VOIE_FILE, { x0: CAISSE.x - 28, x1: CAISSE.x + 24, y0: CAISSE.y + 24, y1: CAISSE.y + 174 });
   POSTES.caisse = [{ x: CAISSE.x, y: CAISSE.y - 70, dir: 0 }];
   ZONES.caisse.r = [{ x0: CAISSE.x - 104, x1: CAISSE.x + 104, y0: CAISSE.y - 96, y1: CAISSE.y + 48 }];
-  Object.assign(COMPTOIR_PASSE, { x, y, largeur: olive ? 246 : 180 });
-  POSTES.passe = olive ? [{ x: 1075, y: 1004, dir: 4 }, { x: 1180, y: 1004, dir: 4 }] : [{ x: 156, y: 644, dir: 4 }, { x: 219, y: 644, dir: 4 }];
-  ZONES.passe.r = olive ? [{ x0: 1000, x1: 1245, y0: 981, y1: 1030 }, { x0: 1000, x1: 1245, y0: 782, y1: 811 }]
+  Object.assign(COMPTOIR_PASSE, { x, y: olive ? y - 90 : y, largeur });
+  POSTES.passe = olive ? [{ x: x - 43, y: y + 22, dir: 4 }, { x: x + 43, y: y + 22, dir: 4 }] : [{ x: 156, y: 644, dir: 4 }, { x: 219, y: 644, dir: 4 }];
+  ZONES.passe.r = olive ? [
+    { x0: x - 126, x1: x + 126, y0: y + 1, y1: y + 48 },
+    { x0: x - 126, x1: x + 126, y0: y - 108, y1: y - 74 },
+  ]
     : [{ x0: 111, x1: 288, y0: 449, y1: 495 }, { x0: 116, x1: 272, y0: 621, y1: 670 }];
 }
 // murs qu'on traverse : on redessine le mur (pris dans le décor) devant les personnages qui sont derrière, en laissant l'ouverture
@@ -321,7 +318,8 @@ function initialiseSauvegarde(id) {
     }
     if (s.cuisinePlan) {
       for (const [k, p] of Object.entries(s.cuisinePlan)) {
-        if (!stationLilasAuSol(p)) delete s.cuisinePlan[k];
+        const ancienPlan = k === 'plan' && p?.x === 1031 && p?.y === 732;
+        if (ancienPlan || !p || !stationLilasAuSol(p)) delete s.cuisinePlan[k];
       }
     }
   }
@@ -491,13 +489,13 @@ function stationLilasAuSol({ x, y }) {
   // Les anciens emplacements sur le mur ne sont plus valides.
   const e = { x0: x - 82, x1: x + 82, y0: y - 70, y1: y + 4 };
   return x >= 970 && x <= 1245 && y >= 592 && y <= 775 &&
-    !RETOUR_LILAS.obstacles.some(o => o.x0 < e.x1 && o.x1 > e.x0 && o.y0 < e.y1 && o.y1 > e.y0);
+    !COMPTOIRS_LILAS.some(o => o.x0 < e.x1 && o.x1 > e.x0 && o.y0 < e.y1 && o.y1 > e.y0);
 }
 function regleStation(k, { x, y }) {
   Object.assign(ATELIER[k], { x, y });
   POSTES[k] = (k === 'annexe' ? [0] : [-28, 38]).map(dx => ({ x: x + dx, y: y + 15, dir: 4 }));
   ZONES[k].r = [{ x0: x - 93, x1: x + 96, y0: y + 5, y1: y + 50 }];
-  if (RESTAURANT === 'trattoria' && PREPARATION[k]) {
+  if (RESTAURANT === 'trattoria') {
     ZONES[k].r.push(
       { x0: x - 128, x1: x - 83, y0: y - 70, y1: y + 12 },
       { x0: x + 83, x1: x + 128, y0: y - 70, y1: y + 12 },
@@ -511,7 +509,7 @@ function obstacles(meubles = S.meubles) {
   const o = [{ x0: CAISSE.x - l, x1: CAISSE.x + l, y0: CAISSE.y - 50, y1: CAISSE.y + 2 }];
   for (const k of stationsActives()) o.push(empreinte(emplacementStation(k)));
   if (RESTAURANT === 'trattoria') {
-    o.push(...RETOUR_LILAS.obstacles);
+    o.push(...COMPTOIRS_LILAS);
     if (S.epicerie?.ouverte) o.push(...MOBILIER_EPICERIE);
   }
   for (const m of meubles) o.push(empreinte(m));
@@ -992,7 +990,7 @@ function clientAServir(a) {
     if (c.etat !== 'attend' || c.commande !== a.tient.r || (a !== heros && c.reserve && c.reserve !== a)) continue;
     const t = c.place.table;
     const atteint = RESTAURANT === 'trattoria' ? distanceTable(a, t) <= 64 &&
-      !RETOUR_LILAS.obstacles.some(o => {
+      !COMPTOIRS_LILAS.some(o => {
         const cible = empreinte(t.m);
         const x = Math.max(cible.x0, Math.min(cible.x1, a.x));
         const y = Math.max(cible.y0, Math.min(cible.y1, a.y));
@@ -1008,33 +1006,27 @@ function servir(a) {
   if (!c) return false;
   a.tient = null; sert(c, a); return true;
 }
-function actionCuisine() {
-  if (RESTAURANT !== 'trattoria' || heros.y >= SEUIL_RUE || enPause) return null;
-  if (heros.tient?.k === 'pizza') {
-    if (clientAServir(heros)) return { texte: 'Servir · ' + RECETTES[heros.tient.r].nom, faire: () => servir(heros) };
-    if (dansZone('passe', heros) && FOUR.passe.length < R.passe) return { texte: 'Déposer la pizza', faire() {
-      FOUR.passe.push({ r: heros.tient.r, t: 0 }); heros.tient = null;
-    } };
-    return null;
+function serviceTrattoria() {
+  if (heros.y >= SEUIL_RUE || servir(heros)) return;
+  if (dansZone('passe', heros)) {
+    if (heros.tient?.k === 'pizza' && FOUR.passe.length < R.passe &&
+        !commandePour(null, k => k === heros.tient.r)) {
+      FOUR.passe.push({ r: heros.tient.r, t: 0 });
+      heros.tient = null;
+    } else if (!heros.tient) {
+      const demande = commandePour(null, k => FOUR.passe.some(p => p.r === k));
+      if (demande) {
+        const i = FOUR.passe.findIndex(p => p.r === demande.commande);
+        heros.tient = { k: 'pizza', r: FOUR.passe.splice(i, 1)[0].r };
+      }
+    }
   }
-  if (heros.tient) return null;
-  if (dansZone('passe', heros) && FOUR.passe.length) {
-    const demande = commandePour(null, k => FOUR.passe.some(p => p.r === k));
-    const i = demande ? FOUR.passe.findIndex(p => p.r === demande.commande) : 0;
-    return { texte: 'Prendre · ' + RECETTES[FOUR.passe[i].r].nom, faire() {
-      heros.tient = { k: 'pizza', r: FOUR.passe.splice(i, 1)[0].r };
-    } };
-  }
-  const presPreparation = Object.keys(PREPARATION).some(k => dansZone(k, heros));
-  if (PLAN.stock.length && (presPreparation || [REMISE_COMMIS, RETRAIT_CUISINE].some(p => dist(heros, p) < 46))) {
+  if (!heros.tient && PLAN.stock.length && [REMISE_COMMIS, RETRAIT_CUISINE].some(p => dist(heros, p) < 42)) {
     const demande = commandePour(null, k => PLAN.stock.includes(k));
-    const i = PLAN.stock.indexOf(demande?.commande);
-    const index = Math.max(0, i);
-    return { texte: 'Prendre un pâton · ' + RECETTES[PLAN.stock[index]].nom, faire() {
-      heros.tient = { k: 'pate', r: PLAN.stock.splice(index, 1)[0] }; marque('pate');
-    } };
+    const i = Math.max(0, PLAN.stock.indexOf(demande?.commande));
+    heros.tient = { k: 'pate', r: PLAN.stock.splice(i, 1)[0] };
+    marque('pate');
   }
-  return null;
 }
 const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); } };
 function sert(c, a) {
@@ -1485,7 +1477,7 @@ function poseValide() {
     const lilas = RESTAURANT === 'trattoria';
     const contactCaisse = { x0: CAISSE.x - 80, x1: CAISSE.x + 80, y0: CAISSE.y - 94, y1: CAISSE.y + 14 };
     if (chevauche(e, VOIE_FILE, 5) || chevauche(e, contactCaisse, 8)
-      || (lilas ? chevauche(e, CUISINE_LILAS, 10) || [REMISE_COMMIS, RETRAIT_CUISINE].some(p => dans(e, p.x, p.y)) || RETOUR_LILAS.obstacles.some(o => chevauche(e, o, 22)) : chevauche(e, { x0: 115, x1: 407, y0: 621, y1: 676 }, 8))
+      || (lilas ? chevauche(e, CUISINE_LILAS, 10) || [REMISE_COMMIS, RETRAIT_CUISINE].some(p => dans(e, p.x, p.y)) || COMPTOIRS_LILAS.some(o => chevauche(e, o, 22)) : chevauche(e, { x0: 115, x1: 407, y0: 621, y1: 676 }, 8))
       || (a_('cuisine2') && (e.y0 < 630 || stationsActives().some(k => chevauche(e, empreinte(emplacementStation(k)), 14))))) return false;
   }
   if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte &&
@@ -1578,7 +1570,7 @@ function objectif() {
   const attend = clients.find(c => c.etat === 'attend');
   const pp = POSTES.plan[0], pf = POSTES.four[0];
   if (!S.vus.petri) { txt = 'Pétris la pâte : arrête-toi devant le plan de travail'; cible = { x: pp.x, y: pp.y - 40 }; }
-  else if (!S.vus.enfourne) { txt = heros.tient ? 'Mets la pizza au four : arrête-toi devant' : 'Prends la pâte sur le plan'; cible = heros.tient ? { x: pf.x, y: pf.y - 40 } : { x: pp.x, y: pp.y - 40 }; }
+  else if (!S.vus.enfourne) { txt = heros.tient ? 'Mets la pizza au four : arrête-toi devant' : RESTAURANT === 'trattoria' ? 'Approche-toi de la desserte pour prendre un pâton' : 'Prends la pâte sur le plan'; cible = heros.tient ? { x: pf.x, y: pf.y - 40 } : RESTAURANT === 'trattoria' ? REMISE_COMMIS : { x: pp.x, y: pp.y - 40 }; }
   else if (!S.vus.sortie) { txt = 'Sors la pizza du four dès qu’elle est prête'; cible = { x: pf.x, y: pf.y - 40 }; }
   else if (!S.vus.servi) { txt = 'Porte la pizza à la table du client'; cible = attend ? { x: attend.place.table.x, y: attend.place.table.y - 90 } : null; }
   else if (!S.vus.encaisse) { txt = FILE[0] ? 'Encaisse : passe derrière la caisse' : 'Le client finit sa pizza…'; cible = FILE[0] ? { x: POSTES.caisse[0].x, y: POSTES.caisse[0].y } : null; }
@@ -1705,10 +1697,13 @@ function pilote() {
   const ch = S.chantiers[0];
   let but;
   if (FILE[0] && FILE[0].etat === 'file' && !caissier) but = POSTES.caisse[0];
-  else if (heros.tient && heros.tient.k === 'pizza') { const c = attend.find(c => c.commande === heros.tient.r); but = c ? { x: c.place.table.x, y: c.place.table.y + 60 } : { x: 470, y: 780 }; }
+  else if (heros.tient && heros.tient.k === 'pizza') { const c = attend.find(c => c.commande === heros.tient.r); but = c ? (RESTAURANT === 'trattoria' && cheminTable(heros, c.place.table)?.at(-1)) ||
+      { x: c.place.table.x, y: c.place.table.y + 60 }
+      : RESTAURANT === 'trattoria' ? POSTES.passe[0] : { x: 470, y: 780 }; }
   else if (heros.tient) but = posteLibre('four', heros);
   else if (FOUR.passe.some(p => attend.some(c => c.commande === p.r && !c.reserve))) but = posteLibre('passe', heros);
   else if (pret && !S.pizzaiolo) but = posteLibre('four', heros);
+  else if (RESTAURANT === 'trattoria' && PLAN.stock.length && !S.pizzaiolo && attend.length) but = RETRAIT_CUISINE;
   else if (ch && S.argent > 0) but = { x: ch.x, y: ch.y + 10 };
   else if ((manque() || PLAN.prog > 0) && (!S.pizzaiolo || PLAN.stock.length < 2)) but = posteLibre('plan', heros);
   else but = { x: 470, y: 780 };
@@ -1732,30 +1727,7 @@ function majPorte(dt) {
 function glisseVersPoste(z, dt) {
   if (!PREPARATION[z] && !FOURS[z]) return;
   const sp = POSTES[z].filter(q => !occupe(q, heros)).sort((a, b) => dist(heros, a) - dist(heros, b))[0]; if (!sp) return;
-  if (RESTAURANT === 'trattoria' && PREPARATION[z] && heros.y <= PREPARATION[z].y + 4) {
-    const station = PREPARATION[z];
-    heros.dir = dirDe(station.x - heros.x, station.y - 33 - heros.y);
-    return;
-  }
   const d = dist(heros, sp); if (d > 1 && d < 90) { const k = Math.min(1, 420 * dt / d); bouge(heros, (sp.x - heros.x) * k, (sp.y - heros.y) * k); }
-}
-function contournePlanCuisine(v) {
-  // Un appui vertical prolongé longe le plan bloquant du côté praticable.
-  if (RESTAURANT !== 'trattoria' || IN.y > -.65 || Math.abs(IN.x) > .28) return;
-  for (const k of Object.keys(PREPARATION).filter(zoneActive)) {
-    const plan = empreinte(emplacementStation(k));
-    if (heros.x < plan.x0 || heros.x > plan.x1 || heros.y <= plan.y1 || heros.y > plan.y1 + 16) continue;
-    const cotes = [plan.x0 - 10, plan.x1 + 10].sort((a, b) => Math.abs(a - heros.x) - Math.abs(b - heros.x));
-    for (const x of cotes) {
-      // Vérifier le dégagement latéral avant d’y engager Marco.
-      const distance = Math.abs(x - heros.x);
-      const points = Math.max(1, Math.ceil(distance / 6));
-      const traverse = Array.from({ length: points }, (_, i) => heros.x + (x - heros.x) * (i + 1) / points);
-      if (!libre(x, plan.y1 - 20) || !traverse.every(px => libre(px, heros.y))) continue;
-      bouge(heros, Math.sign(x - heros.x) * Math.min(v, distance), 0);
-      return;
-    }
-  }
 }
 function maj(dt) {
   lireEntree();
@@ -1778,7 +1750,6 @@ function maj(dt) {
       }
     }
     heros.bute = Math.hypot(heros.x - x0, heros.y - y0) < v * Math.hypot(IN.x, IN.y) * .4;   // il pousse contre un meuble
-    if (heros.bute) contournePlanCuisine(v * .85);
     const dx = heros.x - x0, dy = heros.y - y0;
     heros.dir = dx || dy ? dirDe(dx, dy) : dirDe(IN.x, IN.y);
     heros.bouge = RESTAURANT === 'trattoria' ? !!(dx || dy) : true;
@@ -1791,12 +1762,18 @@ function maj(dt) {
   } else {
     // arrêté dans une zone : il se tourne vers son meuble et se cale là où les mains tombent juste
     const z = zoneDe(heros); heros.poste = z;
-    if (z) { heros.dir = ZONES[z].dir; glisseVersPoste(z, dt); }
+    if (z) {
+      heros.dir = ZONES[z].dir;
+      if (RESTAURANT === 'trattoria') {
+        const station = ATELIER[z];
+        if (station) heros.dir = dirDe(station.x - heros.x, station.y - 36 - heros.y);
+      } else glisseVersPoste(z, dt);
+    }
   }
   quiPetrit = 0;
+  if (RESTAURANT === 'trattoria') serviceTrattoria();
   travaille(heros, dt);
   if (RESTAURANT !== 'trattoria') servir(heros);
-  else if (PILOTE) actionCuisine()?.faire();
   for (const a of equipe) { ia(a, dt); travaille(a, dt); servir(a); }
   majAccueil(dt);
   boucleSon('petrir', quiPetrit ? .4 : 0);
@@ -2892,25 +2869,11 @@ function dessinePasse() {
   cx.strokeStyle = '#b98952'; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(x - l + 6, y - 7); cx.lineTo(x + l - 6, y - 7); cx.stroke();
   peintPizzasSurPasse();
 }
-function dessineRetourLilas(principale) {
-  const img = IMG['retour-lilas'];
-  if (!img) return;
-  const { x, y, largeur, hauteur, obstacles } = RETOUR_LILAS;
-  const interieur = obstacles[1];
-  cx.save();
-  // La silhouette reste lisible lorsqu’elle passe dans la projection du plateau.
-  if (principale && heros.x > obstacles[0].x1 && heros.x < interieur.x1 &&
-      heros.y > interieur.y0 - 105 && heros.y < interieur.y0) {
-    cx.globalAlpha = .67;
-  }
-  cx.drawImage(img, x - largeur / 2, y - hauteur, largeur, hauteur);
-  cx.restore();
-}
-function profondeurActeur(a) {
-  if (RESTAURANT === 'trattoria' && a.x < 826 && a.y >= 554 && a.y < RETOUR_LILAS.y) {
-    return RETOUR_LILAS.y + (a.y - 553) / 1000;
-  }
-  return a.y;
+function dessineComptoirLilas(meuble, principale) {
+  const { x, y, largeur } = meuble;
+  const recouvreMarco = principale && Math.abs(heros.x - x) < largeur / 2 + 25 &&
+    heros.y >= y - largeur * .52 && heros.y < y;
+  obj('comptoir-lilas', x, y, largeur, recouvreMarco ? .3 : 1);
 }
 function peintPizzasSurPasse() {
   const { x, y } = COMPTOIR_PASSE;
@@ -3001,8 +2964,7 @@ function calqueSalle(temps, lh, principale, jointure) {
     cx.beginPath(); cx.roundRect(z.x0 + 6, z.y0 + 4, z.x1 - z.x0 - 12, z.y1 - z.y0 - 8, 16); cx.stroke(); cx.restore();
   }
   if (principale && RESTAURANT === 'trattoria' && PLAN.stock.length && !heros.tient) {
-    const p = heros.x < DEPOT_PATE.x ? REMISE_COMMIS : RETRAIT_CUISINE;
-    if (dist(heros, p) < 220) texte('Pâtons', p.x, p.y + 18, 19);
+    if (dist(heros, REMISE_COMMIS) < 285) texte('Pâtons', DEPOT_PATE.x, DEPOT_PATE.y + 47, 19);
   }
   for (const ch of S.chantiers) {
     const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
@@ -3042,14 +3004,15 @@ function calqueSalle(temps, lh, principale, jointure) {
   }
   if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte) dessineEpicerie(L, jointure);
   if (RESTAURANT === 'trattoria') {
-    L.push({ y: RETOUR_LILAS.y, f: () => {
-      dessineRetourLilas(principale);
+    L.push({ y: PASSE_LILAS.y, f: () => {
+      dessineComptoirLilas(PASSE_LILAS, principale);
       peintPizzasSurPasse();
     } });
-    L.push({ y: RETOUR_LILAS.y + .001, f: () => {
-      for (let i = 0; i < PLAN.stock.length; i++) {
-        dessinePaton(DEPOT_PATE.x + (i % 2 ? 17 : -16), DEPOT_PATE.y - Math.floor(i / 2) * 29, 23);
-      }
+    L.push({ y: DEPOT_PATE.y, f: () => {
+      dessineComptoirLilas(DEPOT_PATE, principale);
+      PLAN.stock.forEach((_, i) => {
+        dessinePaton(DEPOT_PATE.x + (i % 3 - 1) * 29, DEPOT_PATE.y - 44 - Math.floor(i / 3) * 13, 16);
+      });
     } });
   }
   for (const k of foursActifs()) {
@@ -3137,12 +3100,12 @@ function calqueSalle(temps, lh, principale, jointure) {
         bulle(pl.x, pl.y - 116, 1 - c.attente / R.patienceTable, c.commande);
       } });
     }
-    else if (!jointure || c.y < SEUIL_RUE) L.push({ y: profondeurActeur(c), f: () => dessineClientDebout(c) });
+    else if (!jointure || c.y < SEUIL_RUE) L.push({ y: c.y, f: () => dessineClientDebout(c) });
   }
   if (chat && (!jointure || chat.y < SEUIL_RUE)) L.push({ y: chat.y, f: () => dessineChat(chat, temps) });
   if (musicien && (!jointure || musicien.y < SEUIL_RUE)) L.push({ y: musicien.y, f: () => dessineMusicien(musicien) });
-  if (principale && (!jointure || heros.y < SEUIL_RUE)) L.push({ y: profondeurActeur(heros), f: () => dessineActeur(heros, temps) });
-  for (const a of equipe) L.push({ y: profondeurActeur(a), f: () => {
+  if (principale && (!jointure || heros.y < SEUIL_RUE)) L.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
+  for (const a of equipe) L.push({ y: a.y, f: () => {
     if (RESTAURANT === 'trattoria' && metier(a) === 'commis') {
       const passage = Math.hypot(a.x - RIDEAU_PATE.x, a.y - RIDEAU_PATE.y - 14);
       if (passage < 52) {
@@ -3268,7 +3231,7 @@ const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'];
 const positionRue = () => ({ x: DEVANTURES[RESTAURANT] + heros.x, y: heros.y });
 const idSousPosition = x => Object.keys(DEVANTURES).find(id => x >= DEVANTURES[id] && x <= DEVANTURES[id] + largeurSalle(id));
 const demandeQuartier = () => chargementRue ||= Promise.all(
-  [...imagesQuai, 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'retour-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
+  [...imagesQuai, 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
 );
 
 function salleEnMemoire(id) {
@@ -3425,12 +3388,10 @@ function synchroniseQuartier() {
   const large = quartierPret();
   rueActive = large && heros.y >= SEUIL_RUE;
   document.body.classList.toggle('dans-quartier', rueActive);
-  const cuisine = actionCuisine();
   const service = !enPause && aServirEpicerie();
   const cible = rueActive && !enPause ? quartier.cible(positionRue()) : null;
-  actionQuartier.hidden = !cible && !service && !action && !cuisine;
+  actionQuartier.hidden = !cible && !service && !action;
   if (action) actionQuartier.textContent = action;
-  if (cuisine && !action && !service) actionQuartier.textContent = cuisine.texte;
   if (service && !action) actionQuartier.textContent = acheteurEpicerie.panier ? 'Remettre le panier' : 'Vendre · ' + PRODUITS_EPICERIE[acheteurEpicerie.produit].nom;
   const zoomSalle = RESTAURANT === 'trattoria' && vw / vh < .8;
   zoomQuartier.hidden = (!rueActive && !zoomSalle) || enPause;
@@ -3453,7 +3414,6 @@ actionQuartier.onclick = () => {
   const action = interactionJeudi();
   if (action) agitJeudi(action);
   else if (aServirEpicerie()) servirEpicerie();
-  else if (RESTAURANT === 'trattoria' && !rueActive) actionCuisine()?.faire();
   else if (rueActive) quartier.action(positionRue());
 };
 
