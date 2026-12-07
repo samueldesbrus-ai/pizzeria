@@ -923,7 +923,7 @@ function travaille(a, dt) {
     const station = PREPARATION[p];
     const prend = PLAN.stock.length && (r.prendPate || (a === heros && RESTAURANT !== 'trattoria' && (!S.pizzaiolo || PLAN.stock.length >= capPlan())));
     if (prend) { a.tient = { k: 'pate', r: PLAN.stock.shift() }; marque('pate'); }
-    else if (r.petrit && PLAN.stock.length < capPlan() && !(a === heros && heros.bouge && !heros.bute)) {
+    else if (r.petrit && PLAN.stock.length < capPlan() && !(a === heros && (RESTAURANT === 'trattoria' ? IN.x || IN.y : heros.bouge && !heros.bute))) {
       if (!station.recette) station.recette = prochaineRecette() || (a === heros ? carteActive()[0] : null);
       if (!station.recette) return;
       a.travail = 'petrit'; quiPetrit++;
@@ -1739,6 +1739,24 @@ function glisseVersPoste(z, dt) {
   }
   const d = dist(heros, sp); if (d > 1 && d < 90) { const k = Math.min(1, 420 * dt / d); bouge(heros, (sp.x - heros.x) * k, (sp.y - heros.y) * k); }
 }
+function contournePlanCuisine(v) {
+  // Un appui vertical prolongé longe le plan bloquant du côté praticable.
+  if (RESTAURANT !== 'trattoria' || IN.y > -.65 || Math.abs(IN.x) > .28) return;
+  for (const k of Object.keys(PREPARATION).filter(zoneActive)) {
+    const plan = empreinte(emplacementStation(k));
+    if (heros.x < plan.x0 || heros.x > plan.x1 || heros.y <= plan.y1 || heros.y > plan.y1 + 16) continue;
+    const cotes = [plan.x0 - 10, plan.x1 + 10].sort((a, b) => Math.abs(a - heros.x) - Math.abs(b - heros.x));
+    for (const x of cotes) {
+      // Vérifier le dégagement latéral avant d’y engager Marco.
+      const distance = Math.abs(x - heros.x);
+      const points = Math.max(1, Math.ceil(distance / 6));
+      const traverse = Array.from({ length: points }, (_, i) => heros.x + (x - heros.x) * (i + 1) / points);
+      if (!libre(x, plan.y1 - 20) || !traverse.every(px => libre(px, heros.y))) continue;
+      bouge(heros, Math.sign(x - heros.x) * Math.min(v, distance), 0);
+      return;
+    }
+  }
+}
 function maj(dt) {
   lireEntree();
   if (PILOTE) pilote();
@@ -1760,8 +1778,15 @@ function maj(dt) {
       }
     }
     heros.bute = Math.hypot(heros.x - x0, heros.y - y0) < v * Math.hypot(IN.x, IN.y) * .4;   // il pousse contre un meuble
-    heros.dir = dirDe(IN.x, IN.y); heros.pas += dt; heros.bouge = true; heros.poste = zoneDe(heros);
-    if (heros.bute && heros.poste) { heros.dir = ZONES[heros.poste].dir; glisseVersPoste(heros.poste, dt); }
+    if (heros.bute) contournePlanCuisine(v * .85);
+    const dx = heros.x - x0, dy = heros.y - y0;
+    heros.dir = dx || dy ? dirDe(dx, dy) : dirDe(IN.x, IN.y);
+    heros.bouge = RESTAURANT === 'trattoria' ? !!(dx || dy) : true;
+    if (heros.bouge) heros.pas += dt;
+    heros.poste = zoneDe(heros);
+    if (RESTAURANT !== 'trattoria' && heros.bute && heros.poste) {
+      heros.dir = ZONES[heros.poste].dir; glisseVersPoste(heros.poste, dt);
+    }
     if (!S.vus.bouge) { S.vus.bouge = 1; indEl.style.opacity = 0; }
   } else {
     // arrêté dans une zone : il se tourne vers son meuble et se cale là où les mains tombent juste
@@ -2867,11 +2892,19 @@ function dessinePasse() {
   cx.strokeStyle = '#b98952'; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(x - l + 6, y - 7); cx.lineTo(x + l - 6, y - 7); cx.stroke();
   peintPizzasSurPasse();
 }
-function dessineRetourLilas() {
+function dessineRetourLilas(principale) {
   const img = IMG['retour-lilas'];
   if (!img) return;
-  const { x, y, largeur, hauteur } = RETOUR_LILAS;
+  const { x, y, largeur, hauteur, obstacles } = RETOUR_LILAS;
+  const interieur = obstacles[1];
+  cx.save();
+  // La silhouette reste lisible lorsqu’elle passe dans la projection du plateau.
+  if (principale && heros.x > obstacles[0].x1 && heros.x < interieur.x1 &&
+      heros.y > interieur.y0 - 105 && heros.y < interieur.y0) {
+    cx.globalAlpha = .67;
+  }
   cx.drawImage(img, x - largeur / 2, y - hauteur, largeur, hauteur);
+  cx.restore();
 }
 function profondeurActeur(a) {
   if (RESTAURANT === 'trattoria' && a.x < 826 && a.y >= 554 && a.y < RETOUR_LILAS.y) {
@@ -3010,7 +3043,7 @@ function calqueSalle(temps, lh, principale, jointure) {
   if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte) dessineEpicerie(L, jointure);
   if (RESTAURANT === 'trattoria') {
     L.push({ y: RETOUR_LILAS.y, f: () => {
-      dessineRetourLilas();
+      dessineRetourLilas(principale);
       peintPizzasSurPasse();
     } });
     L.push({ y: RETOUR_LILAS.y + .001, f: () => {
