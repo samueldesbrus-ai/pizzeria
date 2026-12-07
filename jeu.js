@@ -79,7 +79,7 @@ const PORTE_Z = { x0: 435, x1: 505, y0: 1500, y1: 1844 };
 const RUE = { x0: 15, x1: 1065, y0: 1838, y1: 2690 };
 const TROTTOIR = { x0: 25, x1: 1055, y0: 1850, y1: 2180 };
 const VERS_RUE = { x: 470, y: 1890 };
-const CORRIDOR_RUE = { x0: 407, x1: 535, y0: 1500, y1: 2045 };
+const CORRIDOR_RUE = { x0: 407, x1: 535, y0: 1500, y1: 2150 };
 const PORTE = { x: 470, y: 1810 };
 const FOUR = { x: 190, y: 400, dedans: [], passe: [] };
 const PLAN = { x: 420, y: 400, stock: [], prog: 0, recette: null };
@@ -95,7 +95,9 @@ const foursActifs = () => Object.keys(FOURS).filter(zoneActive);
 const capacite = k => k === 'fourAnnexe' ? 2 : capFour();
 const PLAN_TRATTORIA = { plan: { x: 1031, y: 732 }, four: { x: 1179, y: 617 }, annexe: { x: 980, y: 591 }, fourAnnexe: { x: 1230, y: 743 } };
 const RIDEAU_PATE = { x: 249, y: 519 };
-const DEPOT_PATE = { x: 511, y: 691 };
+const DEPOT_PATE = { x: 874, y: 729 };
+const REMISE_COMMIS = { x: 797, y: 752 };
+const RETRAIT_CUISINE = { x: 947, y: 768 };
 const RETOUR_LILAS = {
   x: 1048, y: 978, largeur: 444, hauteur: 424, coupe: 812,
   obstacles: [{ x0: 830, x1: 924, y0: 590, y1: 902 }, { x0: 873, x1: 1264, y0: 877, y1: 978 }],
@@ -412,7 +414,7 @@ addEventListener('visibilitychange', () => { if (document.hidden) sauve(); if (!
 const cv = document.getElementById('jeu'), cx = cv.getContext('2d');
 const actionQuartier = document.getElementById('quartier-action');
 const zoomQuartier = document.getElementById('quartier-zoom');
-let rueActive = false, chargementRue, quartier, planLarge = true, facteurVue = 1;
+let rueActive = false, chargementRue, quartier, planLarge = true, planSalle = true, facteurVue = 1;
 let dpr = 1, vw = 0, vh = 0, zoom = 1, zoomNormal = 1; const cam = { x: 0, y: 0 };
 function taille() { dpr = Math.min(devicePixelRatio || 1, 2.5); vw = innerWidth; vh = innerHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); zoomNormal = vw / vh < .8 ? vw / 640 : vh / 1150; zoom = zoomNormal * facteurVue; }
 addEventListener('resize', taille); taille();
@@ -452,7 +454,7 @@ addEventListener('keydown', e => { touches[e.key.toLowerCase()] = 1; initSon(); 
 addEventListener('keyup', e => { touches[e.key.toLowerCase()] = 0; });
 addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'e' && !e.repeat && !actionQuartier.hidden) actionQuartier.click();
-  if (e.key.toLowerCase() === 'v' && !e.repeat && rueActive) zoomQuartier.click();
+  if (e.key.toLowerCase() === 'v' && !e.repeat && !zoomQuartier.hidden) zoomQuartier.click();
 });
 function lireEntree() {
   let x = 0, y = 0;
@@ -495,7 +497,7 @@ function obstacles(meubles = S.meubles) {
   const o = [{ x0: CAISSE.x - l, x1: CAISSE.x + l, y0: CAISSE.y - 50, y1: CAISSE.y + 2 }];
   for (const k of stationsActives()) o.push(empreinte(emplacementStation(k)));
   if (RESTAURANT === 'trattoria') {
-    o.push(...RETOUR_LILAS.obstacles, { x0: 441, x1: 581, y0: 548, y1: 646 });
+    o.push(...RETOUR_LILAS.obstacles);
     if (S.epicerie?.ouverte) o.push(...MOBILIER_EPICERIE);
   }
   for (const m of meubles) o.push(empreinte(m));
@@ -532,8 +534,34 @@ function caseLibre(p) {
   }
   return best;
 }
-function vue(a, b) { const n = Math.ceil(dist(a, b) / 8); for (let k = 1; k < n; k++) { const i = Math.floor((a.x + (b.x - a.x) * k / n) / G), j = Math.floor((a.y + (b.y - a.y) * k / n) / G); if (!GRILLE[j * GW + i]) return false; } return true; }
+function vue(a, b) {
+  let x = Math.floor(a.x / G), y = Math.floor(a.y / G);
+  const finX = Math.floor(b.x / G), finY = Math.floor(b.y / G);
+  const libreCase = (i, j) => i >= 0 && i < GW && j >= 0 && j < GH && GRILLE[j * GW + i];
+  if (!libreCase(x, y) || !libreCase(finX, finY)) return false;
+  const dx = b.x - a.x, dy = b.y - a.y, sx = Math.sign(dx), sy = Math.sign(dy);
+  const deltaX = dx ? G / Math.abs(dx) : Infinity;
+  const deltaY = dy ? G / Math.abs(dy) : Infinity;
+  let prochainX = dx ? ((x + (sx > 0 ? 1 : 0)) * G - a.x) / dx : Infinity;
+  let prochainY = dy ? ((y + (sy > 0 ? 1 : 0)) * G - a.y) / dy : Infinity;
+  while (x !== finX || y !== finY) {
+    const tx = x === finX ? Infinity : prochainX;
+    const ty = y === finY ? Infinity : prochainY;
+    if (Math.abs(tx - ty) < 1e-10) {
+      // Ne pas couper un coin entre deux cases bloquées.
+      if (!libreCase(x + sx, y) || !libreCase(x, y + sy)) return false;
+      x += sx; y += sy; prochainX += deltaX; prochainY += deltaY;
+    } else if (tx < ty) {
+      x += sx; prochainX += deltaX;
+    } else {
+      y += sy; prochainY += deltaY;
+    }
+    if (!libreCase(x, y)) return false;
+  }
+  return true;
+}
 function trajet(a, b, strict = false) {
+  if (vue(a, b)) return [{ x: b.x, y: b.y }];
   const s = caseLibre(a), e = caseLibre(b); if (!s || !e) return strict ? null : [{ x: b.x, y: b.y }];
   const N = GW * GH, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), ferme = new Uint8Array(N);
   const si = s[1] * GW + s[0], ei = e[1] * GW + e[0]; g[si] = 0;
@@ -593,7 +621,7 @@ const enServiceRepas = () => (heureService >= 705 && heureService < 855) || (heu
 const rythmeRepas = () => !S.vus.encaisse || S.sansRythme ? 1 : enServiceRepas() ? 1.18 : .82;
 let badruk = null, attenteBadruk = 1.5;
 const ENTREE_BADRUK = { x: PORTE.x, y: 1890 };
-const VOIE_CLIENTS = 2110;
+const VOIE_CLIENTS = 2148;
 const COTE_RUE = 160; // hors cadre, sprite compris
 function bordDeRue(gauche, marge = 0) {
   if (!quartierPret()) return gauche ? -60 - marge : largeurSalle() + 60 + marge;
@@ -643,7 +671,7 @@ function rebatir() {
   }
   OBST = obstacles(); grille(); majTables();
   degage(heros);
-  for (const a of equipe) { degage(a); a.cibleK = null; a.butService = null; }
+  for (const a of equipe) { degage(a); a.cibleK = null; a.butService = null; a.retraitPate = null; }
   for (const c of clients) {
     if (c.etat === 'entre' && c.place) {
       if (!dansLieux(c.x, c.y)) c.chemin = entreeClient(c) || c.chemin;
@@ -701,8 +729,10 @@ function entreeClient(c) {
     ? { x: PORTE.x, y: SEUIL_RUE + 6 }
     : { x: c.x < 0 ? 30 : largeurSalle() - 30, y: 2210 };
   const chemin = cheminPlace(entree, c.place);
-  if (!chemin) return null;
-  return [...(rueContinue ? [trottoir] : []), entree, ...chemin, { x: c.place.x, y: c.place.y }];
+  const approche = rueContinue ? trajet(trottoir, entree, true) : [];
+  if (!chemin || !approche) return null;
+  const dehors = rueContinue ? [trottoir, ...approche] : [entree];
+  return [...dehors, ...chemin, { x: c.place.x, y: c.place.y }];
 }
 function commandeClient(nom, carte) {
   const poids = carte.map(k => (GOUTS[nom].includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
@@ -783,11 +813,28 @@ function sortie(c) {
   const i = FILE.indexOf(c); if (i >= 0) { FILE.splice(i, 1); FILE.forEach((d, k) => { if (d.etat === 'file' || d.etat === 'vers_caisse') { d.chemin = trajet(d, slotFile(k)); d.etat = 'vers_caisse'; } }); }
 }
 function marche(a, cible, v, dt) {
-  const dx = cible.x - a.x, dy = cible.y - a.y, d = Math.hypot(dx, dy), pas = v * dt;
-  if (d <= pas) { a.x = cible.x; a.y = cible.y; return true; }
-  a.x += dx / d * pas; a.y += dy / d * pas; a.dir = dirDe(dx, dy); a.pas += dt; a.bouge = true; return false;
+  const dx = cible.x - a.x, dy = cible.y - a.y, d = Math.hypot(dx, dy);
+  if (!d) return true;
+  const pas = Math.min(d, v * dt);
+  if (pas > 0) {
+    a.x += dx / d * pas; a.y += dy / d * pas; a.dir = dirDe(dx, dy);
+    a.pas = (a.pas || 0) + pas / v; a.bouge = true;
+  }
+  if (pas < d) return false;
+  a.x = cible.x; a.y = cible.y;
+  return true;
 }
-function suit(a, v, dt) { a.bouge = false; while (a.chemin && a.chemin.length) { if (!marche(a, a.chemin[0], v, dt)) return false; a.chemin.shift(); } return true; }
+function suit(a, v, dt, accepte = () => true) {
+  a.bouge = false;
+  let restant = dt;
+  while (a.chemin?.length && accepte(a.chemin[0])) {
+    const cible = a.chemin[0], duree = dist(a, cible) / v;
+    if (!marche(a, cible, v, restant)) return false;
+    a.chemin.shift();
+    restant = Math.max(0, restant - duree);
+  }
+  return !a.chemin?.length;
+}
 
 function majBadruk(dt) {
   if (!badruk) {
@@ -905,7 +952,7 @@ function travaille(a, dt) {
   const r = role(a);
   if (a.travail === 'enfourne') { a.tTravail += dt; if (a.tTravail > R.enfourner) a.travail = null; return; }
   a.travail = null;
-  if (RESTAURANT === 'trattoria' && a === heros && !a.tient && PLAN.stock.length && dist(a, DEPOT_PATE) < 52) {
+  if (RESTAURANT === 'trattoria' && a === heros && !a.tient && PLAN.stock.length && [REMISE_COMMIS, RETRAIT_CUISINE].some(p => dist(a, p) < 44)) {
     a.tient = { k: 'pate', r: PLAN.stock.shift() }; marque('pate');
     return;
   }
@@ -1005,7 +1052,11 @@ function paye(c) {
   effets.push({ type: 'texte', txt: `+${n} F`, x: CAISSE.x, y: CAISSE.y - 140, t: 0 });
   argentEl.classList.add('bump'); setTimeout(() => argentEl.classList.remove('bump'), 140);
   CAISSE.par = null; c.etat = 'sort'; sortie(c);
-  if (!S.vus.encaisse) { marque('encaisse'); setTimeout(() => carte('carnet'), 600); }
+  if (!S.vus.encaisse) {
+    marque('encaisse');
+    btnCarnet.classList.remove('cache');
+    setTimeout(() => carte('carnet'), 600);
+  }
 }
 
 /* ---------------- chantiers : ce qu'on a posé et qu'on paie en restant dessus ---------------- */
@@ -1067,7 +1118,9 @@ function montreCarte() {
     if (o.perso) { const p = document.createElement('canvas'); p.width = 150; p.height = 180; dessinePerso(p, o.perso); b.appendChild(p); }
     b.appendChild(document.createTextNode(o.txt)); b.onclick = () => { o.act && o.act(); fermeCarte(); }; boutons.appendChild(b);
   }
-  boutons.classList.toggle('choix', !!f.choix); carteEl.classList.add('ouverte'); majPause(); son('carte', .4);
+  boutons.classList.toggle('choix', !!f.choix); carteEl.classList.add('ouverte');
+  boutons.querySelector('button')?.focus({ preventScroll: true });
+  majPause(); son('carte', .4);
   if (PILOTE) setTimeout(() => boutons.querySelector('button').click(), 50);
 }
 function fermeCarte() { carteEl.classList.remove('ouverte'); initSon(); montreCarte(); }
@@ -1247,7 +1300,11 @@ function rendGestion(liste) {
   for (const m of S.meubles) {
     const it = itemMeuble(m);
     if (!it || it.cat !== ongletCarnet) continue;
-    const d = articleGestion(liste, it.nom, enService(m) ? 'Table occupée' : 'Installé'), occupé = enService(m);
+    const occupé = enService(m);
+    const derniereTable = m.type === 'table' && !modeleTable(m).rue &&
+      !S.meubles.some(autre => autre !== m && autre.type === 'table' && !modeleTable(autre).rue);
+    const detail = occupé ? 'Table occupée' : derniereTable ? 'Dernière table de la salle' : 'Installé';
+    const d = articleGestion(liste, it.nom, detail);
     d.appendChild(boutonCarnet('Déplacer', () => { fermeCarnet(); commencePose(it, null, m); }, occupé));
     if (m.type === 'ardoise' && !a_('ardoise-mur') && crochetsLibres('ardoise-mur').length) {
       d.appendChild(boutonCarnet('Accrocher', () => {
@@ -1264,7 +1321,7 @@ function rendGestion(liste) {
     const valeur = Math.floor((m.cout ?? (m.type === 'table' && m.x === 380 && m.y === 1060 ? 0 : m.type === 'table' ? 15 : it.prix())) / 2);
     d.appendChild(boutonCarnet('Revendre', () => confirmerVente(it.nom, valeur, () => {
       S.meubles.splice(S.meubles.indexOf(m), 1);
-    }), occupé));
+    }), occupé || derniereTable));
   }
 }
 function articleGestion(liste, nom, detail) {
@@ -1375,15 +1432,22 @@ function commencePose(it, ou, meuble = null) {
   poseEl.classList.add('ouverte'); majPause();
   if (ou) { if (poseValide()) valideePose(); if (pose) fermePose(); }
 }
+function postesAccessibles(depart) {
+  const atteint = p => libre(p.x, p.y, 8) && !!trajet(depart, p, true);
+  const indispensables = RESTAURANT === 'trattoria'
+    ? ['passe', ...stationsActives()]
+    : ['passe', 'plan', ...(a_('cuisine2') ? ['annexe'] : [])];
+  if (!atteint(VERS_RUE) || !indispensables.every(k => POSTES[k].some(atteint))) return false;
+  return RESTAURANT !== 'trattoria' || [REMISE_COMMIS, RETRAIT_CUISINE, { x: RIDEAU_PATE.x, y: RIDEAU_PATE.y + 14 }].every(atteint);
+}
 function placementAccessible(candidat, meuble) {
   const meubles = [...S.meubles.filter(m => m !== meuble), ...S.chantiers, candidat];
   const avantObstacles = OBST, avantGrille = GRILLE;
   OBST = obstacles(meubles); grille();
   try {
     const depart = POSTES.caisse[0];
-    const postes = [VERS_RUE, POSTES.passe[0], POSTES.plan[0]];
-    if (a_('cuisine2')) postes.push(POSTES.annexe[0]);
-    return postes.every(p => trajet(depart, p, true)) && meubles.filter(m => m.type === 'table').every(m =>
+    const accessibles = postesAccessibles(depart);
+    return accessibles && meubles.filter(m => m.type === 'table').every(m =>
       approchesTable(m).some(p => trajet(depart, p, true)));
   } finally { OBST = avantObstacles; GRILLE = avantGrille; }
 }
@@ -1404,13 +1468,13 @@ function poseValide() {
   const e = empreinte(pose);
   const coins = [[e.x0, e.y0], [e.x1, e.y0], [e.x0, e.y1], [e.x1, e.y1]];
   if (it.place === 'rue') {
-    if (!coins.every(([px, py]) => px >= TROTTOIR.x0 && px <= largeurSalle() - 25 && py >= TROTTOIR.y0 && py <= TROTTOIR.y1) || chevauche(e, CORRIDOR_RUE, 8)) return false;
+    if (e.y1 > 2108 || !coins.every(([px, py]) => px >= TROTTOIR.x0 && px <= largeurSalle() - 25 && py >= TROTTOIR.y0 && py <= TROTTOIR.y1) || chevauche(e, CORRIDOR_RUE, 8)) return false;
   } else {
     if (!coins.every(([px, py]) => dansSalle(px, py)) || chevauche(e, CORRIDOR_RUE, 8)) return false;
     const lilas = RESTAURANT === 'trattoria';
     const contactCaisse = { x0: CAISSE.x - 80, x1: CAISSE.x + 80, y0: CAISSE.y - 94, y1: CAISSE.y + 14 };
     if (chevauche(e, VOIE_FILE, 5) || chevauche(e, contactCaisse, 8)
-      || (lilas ? chevauche(e, CUISINE_LILAS, 10) || RETOUR_LILAS.obstacles.some(o => chevauche(e, o, 22)) : chevauche(e, { x0: 115, x1: 407, y0: 621, y1: 676 }, 8))
+      || (lilas ? chevauche(e, CUISINE_LILAS, 10) || [REMISE_COMMIS, RETRAIT_CUISINE].some(p => dans(e, p.x, p.y)) || RETOUR_LILAS.obstacles.some(o => chevauche(e, o, 22)) : chevauche(e, { x0: 115, x1: 407, y0: 621, y1: 676 }, 8))
       || (a_('cuisine2') && (e.y0 < 630 || stationsActives().some(k => chevauche(e, empreinte(emplacementStation(k)), 14))))) return false;
   }
   if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte &&
@@ -1443,9 +1507,7 @@ function valideePose() {
     const avantObstacles = OBST, avantGrille = GRILLE;
     OBST = obstacles(); grille();
     const depart = POSTES.caisse[0];
-    const accessible = stationsActives().every(id => POSTES[id].some(poste =>
-      libre(poste.x, poste.y, 8) && trajet(depart, poste, true))) &&
-      (RESTAURANT !== 'trattoria' || libre(DEPOT_PATE.x, DEPOT_PATE.y, 8) && trajet(depart, DEPOT_PATE, true));
+    const accessible = postesAccessibles(depart);
     OBST = avantObstacles; GRILLE = avantGrille;
     if (!accessible) {
       if (it.installation) delete S.achats[k];
@@ -1542,7 +1604,8 @@ function ia(a, dt) {
     const seuil = { x: RIDEAU_PATE.x, y: RIDEAU_PATE.y + 14 };
     a.poste = null;
     if (a.tient?.k === 'pate') {
-      if (va(a, DEPOT_PATE, dt) && PLAN.stock.length < capPlan()) {
+      const depot = libre(REMISE_COMMIS.x, REMISE_COMMIS.y, 8) ? REMISE_COMMIS : RETRAIT_CUISINE;
+      if (va(a, depot, dt) && PLAN.stock.length < capPlan()) {
         PLAN.stock.push(a.tient.r);
         a.tient = null;
       }
@@ -1565,7 +1628,12 @@ function ia(a, dt) {
     const four = FOURS[k], pret = four.dedans.some(q => q.t >= RECETTES[q.r].four);
     if (!a.tient && !pret && four.dedans.length < capacite(k) && PLAN.stock.length) {
       if (RESTAURANT === 'trattoria') {
-        if (va(a, DEPOT_PATE, dt) && PLAN.stock.length) { a.tient = { k: 'pate', r: PLAN.stock.shift() }; }
+        a.retraitPate ||= libre(RETRAIT_CUISINE.x, RETRAIT_CUISINE.y, 8) && trajet(a, RETRAIT_CUISINE, true)
+          ? RETRAIT_CUISINE : REMISE_COMMIS;
+        if (va(a, a.retraitPate, dt) && PLAN.stock.length) {
+          a.tient = { k: 'pate', r: PLAN.stock.shift() };
+          a.retraitPate = null;
+        }
         a.poste = null;
         return;
       }
@@ -1651,9 +1719,9 @@ function majPorte(dt) {
   porteOuverte = Math.max(0, Math.min(1, porteOuverte + (maintienPorte > 0 ? dt / .26 : -dt / .38)));
 }
 function glisseVersPoste(z, dt) {
-  if (!PREPARATION[z] && z !== 'four') return;
+  if (!PREPARATION[z] && !FOURS[z]) return;
   const sp = POSTES[z].filter(q => !occupe(q, heros)).sort((a, b) => dist(heros, a) - dist(heros, b))[0]; if (!sp) return;
-  const d = dist(heros, sp); if (d > 1 && d < 90) { const k = Math.min(1, 420 * dt / d); heros.x += (sp.x - heros.x) * k; heros.y += (sp.y - heros.y) * k; }
+  const d = dist(heros, sp); if (d > 1 && d < 90) { const k = Math.min(1, 420 * dt / d); bouge(heros, (sp.x - heros.x) * k, (sp.y - heros.y) * k); }
 }
 function maj(dt) {
   lireEntree();
@@ -1933,7 +2001,7 @@ function histoireMarco() {
   return S.histoireMarco ||= { scene: 'huile', repas: 0, prochain: 5, commandes: 0 };
 }
 function visiteMarco() {
-  if (RESTAURANT !== 'trattoria' || enPause || EVT || heros.y >= SEUIL_RUE) return;
+  if (RESTAURANT !== 'trattoria' || enPause || heros.y >= SEUIL_RUE || auQuai()) return;
   const h = histoireMarco();
   if (h.scene === 'fin' || h.repas < h.prochain) return;
   const suite = (scene, delai = 5) => {
@@ -2056,8 +2124,8 @@ function agitJeudi(action) {
     ]);
   } else if (phase === 'parler') {
     carteJeudi('La prochaine livraison', mission.vu
-      ? '« Le gardien t’a reconnu. Tout le quai saura que tu étais là. » Marco comprend que le silence a désormais un prix.'
-      : '« On ne demande pas que tu signes de nouveau. On demande juste que tu laisses la table libre le jeudi. » Marco replie le feuillet.',
+      ? '« Le gardien t’a reconnu. Tout le quai saura que tu étais là. » Si Marco accepte, la table reste réservée pendant trois encaissements.'
+      : '« On demande juste que tu laisses la table libre. » Si Marco accepte, la table reste réservée pendant trois encaissements.',
     [
       { txt: 'Rompre l’accord', act() { mission.issue = 'rupture'; mission.phase = 'retour'; sauve(); } },
       { txt: `Garder l’accord · ${mission.vu ? 12 : 24} F`, act() {
@@ -2067,6 +2135,7 @@ function agitJeudi(action) {
     ]);
   } else {
     mission.phase = 'termine';
+    histoireMarco().issue = mission.issue;
     Object.assign(heros, { x: PORTE.x, y: 1460, bouge: false, poste: null });
     degage(heros);
     sauve();
@@ -2116,6 +2185,7 @@ function dessineQuai() {
 function majEvt(dt) {
   ouvreJeudiSiDisponible();
   visiteMarco();
+  if (enPause) return;
   if (repTemp.t > 0) { repTemp.t -= dt; if (repTemp.t <= 0) repTemp.v = 0; }
   if (!S.vus.encaisse) return;
   if (!EVT) {
@@ -2885,6 +2955,10 @@ function calqueSalle(temps, lh, principale, jointure) {
     cx.save(); cx.globalAlpha = on ? .85 : .3 + .1 * Math.sin(temps / 300); cx.strokeStyle = '#f2b632'; cx.lineWidth = 4; cx.setLineDash([10, 7]);
     cx.beginPath(); cx.roundRect(z.x0 + 6, z.y0 + 4, z.x1 - z.x0 - 12, z.y1 - z.y0 - 8, 16); cx.stroke(); cx.restore();
   }
+  if (principale && RESTAURANT === 'trattoria' && PLAN.stock.length && !heros.tient) {
+    const p = heros.x < DEPOT_PATE.x ? REMISE_COMMIS : RETRAIT_CUISINE;
+    if (dist(heros, p) < 220) texte('Pâtons', p.x, p.y + 18, 19);
+  }
   for (const ch of S.chantiers) {
     const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
     obj('case', ch.x, ch.y + 40, 170, pres ? 1 : .85);
@@ -2928,9 +3002,10 @@ function calqueSalle(temps, lh, principale, jointure) {
       dessineRetourLilas(false);
       peintPizzasSurPasse();
     } });
-    L.push({ y: DEPOT_PATE.y - 43, f: () => {
-      obj('comptoir-lilas', DEPOT_PATE.x, DEPOT_PATE.y - 43, 140);
-      for (let i = 0; i < PLAN.stock.length; i++) dessinePaton(DEPOT_PATE.x - 43 + 22 * i, DEPOT_PATE.y - 100, 23);
+    L.push({ y: RETOUR_LILAS.coupe + 31, f: () => {
+      for (let i = 0; i < PLAN.stock.length; i++) {
+        dessinePaton(DEPOT_PATE.x + (i % 2 ? 17 : -16), DEPOT_PATE.y - Math.floor(i / 2) * 29, 23);
+      }
     } });
   }
   for (const k of foursActifs()) {
@@ -3077,7 +3152,7 @@ function dessine(temps) {
   zoom = zoomNormal * facteurVue;
   const k = zoom * dpr, lw = vw / zoom, lh = vh / zoom, centre = pose || heros;
   const limite = jointure ? LARGEUR_QUARTIER : largeurSalle();
-  const vueSalle = RESTAURANT === 'trattoria' && vw / vh < .8 && !pose;
+  const vueSalle = RESTAURANT === 'trattoria' && planSalle && vw / vh < .8 && !pose;
   const rue = vueSalle ? Math.max(0, Math.min(1, (heros.y - 1470) / 370)) : 1;
   const cxSalle = largeurSalle() / 2;
   const milieu = cxSalle + (centre.x - cxSalle) * rue;
@@ -3285,12 +3360,8 @@ function majClientsRueVoisine(dt) {
       if (c.etat === 'sort' || c.etat === 'fache') {
         if (suit(c, R.vClient * 1.1, dt)) c.fini = true;
       } else if (c.etat === 'entre') {
-        c.bouge = false;
         // La marche sur le trottoir continue. Le service reprend quand Marco rentre.
-        while (c.chemin?.length && c.chemin[0].y >= SEUIL_RUE) {
-          if (!marche(c, c.chemin[0], R.vClient, dt)) break;
-          c.chemin.shift();
-        }
+        suit(c, R.vClient, dt, p => p.y >= SEUIL_RUE);
       }
     }
     salle.clients = salle.clients.filter(c => !c.fini);
@@ -3319,16 +3390,20 @@ function synchroniseQuartier() {
   actionQuartier.hidden = !cible && !service && !action;
   if (action) actionQuartier.textContent = action;
   if (service && !action) actionQuartier.textContent = acheteurEpicerie.panier ? 'Remettre le panier' : 'Vendre · ' + PRODUITS_EPICERIE[acheteurEpicerie.produit].nom;
-  zoomQuartier.hidden = !rueActive || enPause;
+  const zoomSalle = RESTAURANT === 'trattoria' && vw / vh < .8;
+  zoomQuartier.hidden = (!rueActive && !zoomSalle) || enPause;
+  const eloigne = rueActive ? planLarge : planSalle;
+  const texteZoom = eloigne ? 'Rapprocher' : 'Dézoomer';
+  if (zoomQuartier.textContent !== texteZoom) zoomQuartier.textContent = texteZoom;
+  zoomQuartier.setAttribute('aria-pressed', String(eloigne));
   if (cible && !action) {
     const txt = 'Saluer · ' + cible.nom;
     if (actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
   }
 }
 zoomQuartier.onclick = () => {
-  planLarge = !planLarge;
-  zoomQuartier.textContent = planLarge ? 'Rapprocher' : 'Dézoomer';
-  zoomQuartier.setAttribute('aria-pressed', String(planLarge));
+  if (rueActive) planLarge = !planLarge;
+  else if (RESTAURANT === 'trattoria') planSalle = !planSalle;
 };
 actionQuartier.onclick = () => {
   if (enPause) return;
@@ -3351,7 +3426,7 @@ function boucle(t) {
   if (quartierDebloque(S) && !chargementRue) demandeQuartier();
   if (!enPause) {
     const pas = brut * VITESSE, n = Math.ceil(VITESSE);
-    for (let i = 0; i < n; i++) maj(pas / n);
+    for (let i = 0; i < n && !enPause && !auQuai(); i++) maj(pas / n);
     if (quartierPret()) {
       quartier.maj(brut, positionRue());
       majClientsRueVoisine(brut * VITESSE);
@@ -3360,7 +3435,7 @@ function boucle(t) {
   const large = quartierPret() && planLarge && !pose ? Math.max(0, Math.min(1, (heros.y - 1570) / 270)) : 0;
   const vueSurRue = Math.min(1, Math.max(0, (heros.y - 1470) / 370));
   const cadreSalle = 640 / LARGEUR_TRATTORIA;
-  const salleLarge = RESTAURANT === 'trattoria' && vw / vh < .8 && !pose ? cadreSalle + (1 - cadreSalle) * vueSurRue : 1;
+  const salleLarge = RESTAURANT === 'trattoria' && planSalle && vw / vh < .8 && !pose ? cadreSalle + (1 - cadreSalle) * vueSurRue : 1;
   facteurVue += (salleLarge * (1 - .30 * large) - facteurVue) * (1 - Math.exp(-9 * brut));
   dessine(t);
   synchroniseQuartier();
@@ -3368,10 +3443,10 @@ function boucle(t) {
 }
 (async () => {
   [META, ASSIS] = await Promise.all(['a/sprites.json', 'a/assis.json'].map(async url => (await fetch(url)).json()));
-  try {
-    const [, cabaret] = await Promise.all([charge('cabaret'), fetch('a/cabaret.json').then(r => r.json())]);
-    if (IMG.cabaret) { ATLAS_CABARET = cabaret; Object.assign(PARISIENS, cabaret.persos); }
-  } catch {}
+  Promise.all([charge('cabaret'), fetch('a/cabaret.json').then(r => r.json())])
+    .then(([, cabaret]) => {
+      if (IMG.cabaret) { ATLAS_CABARET = cabaret; Object.assign(PARISIENS, cabaret.persos); }
+    }).catch(() => {});
   await Promise.all(['fond-n1', 'accueil', 'assis', 'marco', 'marco-travail', 'n1-four', 'n1-four-allume', 'n1-four-fumee', 'four', 'four-allume', 'n4-four', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie',
     'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-ouverte'].map(charge));
   quartier = creerQuartier({ cx, img: IMG, perso, cadre, ombre, dirDe });
@@ -3390,10 +3465,13 @@ function boucle(t) {
   rebatir();
   preparePersonnel();
   if (S.vus.bouge) indEl.style.opacity = 0;
-  if (!S.vus.encaisse) btnCarnet.classList.add('cache');
+  btnCarnet.classList.toggle('cache', !S.vus.encaisse);
   const demarre = () => {
     carte('intro');
-    if (P.get('evt') && EVENEMENTS[P.get('evt')]) { S.vus.encaisse = 1; prochainEvt = 3; dernierEvt = ''; forceEvt = P.get('evt'); }
+    if (P.get('evt') && EVENEMENTS[P.get('evt')]) {
+      S.vus.encaisse = 1; btnCarnet.classList.remove('cache');
+      prochainEvt = 3; dernierEvt = ''; forceEvt = P.get('evt');
+    }
     requestAnimationFrame(boucle);
   };
   // page d'accueil : le titre, l'illustration, un bouton (qui débloque aussi le son sur téléphone)
@@ -3410,7 +3488,6 @@ function boucle(t) {
     'bb-table-ronde', 't-table4', 't-terrasse', 't-jardiniere', 'reverbere', 'bb-banc',
     'assiette', 'pate-crue', 'froide', 'brulee', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
     ...Object.keys(RECETTES).map(k => 'p-' + k).filter(n => META.objets[n])].map(charge));
-  setInterval(() => { if (S.vus.encaisse && btnCarnet.classList.contains('cache')) { btnCarnet.classList.remove('cache'); btnCarnet.classList.add('appel'); } }, 500);
 })();
 
 /* ---------------- les parties (page d'accueil) ---------------- */

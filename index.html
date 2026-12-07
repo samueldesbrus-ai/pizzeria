@@ -69,7 +69,7 @@
   #carnet .feuille { width: min(100vw, 520px); max-height: 82vh; max-height: 82dvh; display: flex; flex-direction: column; background: #f8ecd2;
     border: 3px solid var(--brun); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
     background-image: repeating-linear-gradient(transparent 0 27px, rgba(74,42,24,.12) 27px 28px); box-shadow: 0 -8px 30px rgba(0,0,0,.4); }
-  #carnet .entete { display: flex; align-items: center; gap: 8px; flex: none; font-size: 19px; }
+  #carnet .entete { flex-wrap:wrap; display: flex; align-items: center; gap: 8px; flex: none; font-size: 19px; }
   #carnet .solde { margin-left: auto; font-size: 15px; color: #6b4a2b; }
   #carnet .parties-btn { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--brun); background: #fffaf0; color: var(--brun); }
   #carnet .fermer { font: inherit; font-size: 28px; line-height: 1; background: none; border: 0; color: var(--brun); cursor: pointer; padding: 0 4px; touch-action: pan-x; }
@@ -128,7 +128,6 @@
   #accueil .partie small { display: block; font-size: 12.5px; color: #6b4a2b; }
   #accueil .partie button.jouer { font-size: 16px; padding: 8px 14px; box-shadow: 0 3px 0 var(--brun); animation: none; flex: none; }
   #accueil .partie.vide button.jouer { background: var(--vert); }
-  #accueil .partie:first-child:not(.vide) button.jouer, #accueil .parties:not(:has(.partie:not(.vide))) .partie:first-child button.jouer { animation: battement 1.6s ease-in-out infinite; }
   #accueil .partie button.effacer { font-size: 18px; padding: 4px 9px; background: transparent; color: var(--brun); border: 1.5px solid rgba(74,42,24,.4); box-shadow: none; animation: none; flex: none; }
   #accueil .partie button.effacer.sur { font-size: 13px; background: var(--rouge); color: var(--creme); border-color: var(--brun); }
   #accueil .lieu { font-size: 15px; font-style: italic; color: var(--creme); text-shadow: 0 2px 4px #000; }
@@ -145,6 +144,9 @@
   .au-quai #mission-jeudi { top:calc(env(safe-area-inset-top) + 14px); }
   .au-quai #hud, .au-quai #indice, .au-quai #btn-carnet { display:none; }
   .au-quai #quartier-action { left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); }
+  #carnet .fermer, #carnet .onglets button, #carnet .sous-carnet button { min-height:44px; }
+  button:focus-visible { outline:3px solid #253d49; outline-offset:3px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; scroll-behavior:auto !important; } }
   #quartier-action[hidden], #quartier-zoom[hidden] { display:none; }
   #quartier-nom, #lieu-service { background:var(--creme); border:2px solid var(--brun); border-radius:9px; color:var(--brun); font-weight:bold; padding:6px 11px; }
   #quartier-nom { display:none; position:fixed; top:calc(env(safe-area-inset-top) + 67px); left:11px; pointer-events:none; }
@@ -166,10 +168,10 @@
 <button type="button" id="quartier-action" hidden></button>
 <button type="button" id="quartier-zoom" aria-pressed="true" hidden>Rapprocher</button>
 <div id="indice">Glisse le doigt pour déplacer Marco</div>
-<div id="carte"><div class="c"><div class="sur"></div><h2></h2><canvas width="220" height="260"></canvas><p></p><div class="boutons"></div></div></div>
+<div id="carte" role="dialog" aria-modal="true" aria-labelledby="titre-carte"><div class="c"><div class="sur"></div><h2 id="titre-carte"></h2><canvas width="220" height="260"></canvas><p></p><div class="boutons"></div></div></div>
 <button id="btn-carnet" aria-label="Carnet du patron"><span>Carnet</span></button>
-<div id="carnet"><div class="feuille">
-  <div class="entete"><b>Carnet du patron</b><span class="solde"></span><button class="parties-btn">Parties</button><button class="fermer" aria-label="Fermer">×</button></div>
+<div id="carnet" role="dialog" aria-modal="true" aria-labelledby="titre-carnet"><div class="feuille">
+  <div class="entete"><b id="titre-carnet">Carnet du patron</b><span class="solde"></span><button class="parties-btn">Parties</button><button class="fermer" aria-label="Fermer">×</button></div>
   <div class="onglets"></div><div class="liste"></div>
   <div class="pied-carnet"><button type="button" class="retour-jeu">Reprendre le jeu</button></div>
 </div></div>
@@ -182,6 +184,6 @@
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
-<script type="module" src="jeu.js?v=quai-jeudi-v1"></script>
+<script type="module" src="jeu.js?v=audit-playtest-v1"></script>
 </body>
 </html>
