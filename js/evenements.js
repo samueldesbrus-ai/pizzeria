@@ -23,7 +23,7 @@ const EVENEMENTS = {
     fin() { chat = null; } },
   accordeon: { poids: 1, ok: () => true,
     debut(e) { e.dur = 999; musicien = { x: bordDeRue(!quartierPret() || versBordProche()), y: 1880, etat: 'arrive', t: 0, pas: 0, dir: 2 }; } ,
-    fin() { musicien = null; arreteMusique(); } },
+    fin() { musicien = null; musique(false); } },
   pluie: { poids: 1, ok: () => true,
     debut(e) { e.dur = 70; MOD.arrivee = 1.7; MOD.ardoise = 0; pluieSon(true); annonce('Averse sur Paris ! Les passants viennent s’abriter chez toi.'); },
     fin() { MOD.arrivee = 1; MOD.ardoise = 1; pluieSon(false); } },
@@ -67,7 +67,7 @@ function majEvt(dt) {
 // un client qui arrive pendant l'événement
 function marqueClient(c) {
   if (!EVT) return;
-  if (EVT.id === 'touristes' && EVT.t < EVT.dur) { c.touriste = true; const k = carteActive().includes('margherita') ? 'margherita' : carteActive()[0]; c.commande = k; }
+  if (EVT.id === 'touristes' && EVT.t < EVT.dur) { c.touriste = true; const k = carteActive().includes('margherita') ? 'margherita' : carteActive()[0]; if (k !== c.commande && faisable(k)) { rend(c.commande); c.qualite = consomme(k); c.commande = k; } }
   if (EVT.id === 'critique' && !EVT.client && EVT.t > 8) { c.critique = true; EVT.client = c; }
 }
 // le moment où le client paie (ou part fâché)
@@ -141,9 +141,9 @@ function majMusicien(dt) {
   if (m.etat === 'arrive') { if (marche(m, { x: 610, y: 1880 }, v, dt)) { m.etat = 'joue_dehors'; m.t = 0; m.dir = 0; musique(true);
     CARTES.accordeon = { sur: 'Sur le trottoir', titre: 'L’accordéoniste', perso: 'accordeoniste', texte: 'Un accordéoniste s’installe devant ta porte et attaque une tarentelle. « Une petite part pour l’artiste, patron ? »' };
     carte('accordeon', [
-      { txt: 'Une part (5 F)', act: () => { S.argent = Math.max(0, S.argent - 5); m.etat = 'entre'; m.chemin = [{ x: PORTE.x, y: 1872 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 175, y: 1380 })]; annonce('Il joue pour ta salle : les clients patientent et donnent plus.'); } },
+      { txt: 'Une part (1,50 F)', act: () => { S.argent = Math.max(0, S.argent - 1.5); m.etat = 'entre'; m.chemin = [{ x: PORTE.x, y: 1872 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 175, y: 1380 })]; annonce('Il joue pour ta salle : les clients patientent et donnent plus.'); } },
       { txt: 'Pas aujourd’hui', act: () => { m.etat = 'boude'; m.t = 0; musique(false); musique(true, true); MOD.patience = .9; annonce('Il boude… et joue faux exprès.'); } }], true); } }
-  else if (m.etat === 'entre') { m.bouge = false; while (m.chemin && m.chemin.length) { if (!marche(m, m.chemin[0], v, dt)) break; m.chemin.shift(); } if (!m.chemin.length) { m.etat = 'joue'; m.t = 0; m.dir = 0; MOD.patience = 1.5; MOD.pourboire = 1; } }
+  else if (m.etat === 'entre') { m.bouge = false; while (m.chemin && m.chemin.length) { if (!marche(m, m.chemin[0], v, dt)) break; m.chemin.shift(); } if (!m.chemin.length) { m.etat = 'joue'; m.t = 0; m.dir = 0; MOD.patience = 1.5; MOD.pourboire = .25; } }
   else if (m.etat === 'joue' && m.t > 90) { m.etat = 'part'; MOD.patience = 1; MOD.pourboire = 0; musique(false); m.chemin = [...trajet(m, { x: PORTE.x, y: 1860 }), { x: bordDeRue(!quartierPret() || versBordProche()), y: 1885 }]; }
   else if (m.etat === 'boude' && m.t > 20) { m.etat = 'part'; MOD.patience = 1; musique(false); m.chemin = [{ x: bordDeRue(!quartierPret() || versBordProche()), y: 1885 }]; }
   else if (m.etat === 'part') { m.bouge = false; while (m.chemin && m.chemin.length) { if (!marche(m, m.chemin[0], v, dt)) break; m.chemin.shift(); } if (!m.chemin.length) { musicien = null; MOD.patience = 1; MOD.pourboire = 0; } }

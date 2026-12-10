@@ -76,6 +76,7 @@ function maj(dt) {
     effets.push({ type: 'fumee', x: four.x, y: four.y - 150, t: 0 }); carte('brule');
   }
   if (S.vus.encaisse) avanceJournee(dt);
+  majReserve(dt);
   S.heureService = heureService;
   pauseGroupe -= dt; pauseMagicien -= dt;
   if (P.has('magicien') && !S.vus.magicienEssai && !clients.some(c => c.nom === 'magicien')) pauseMagicien = 0;
@@ -119,13 +120,13 @@ function maj(dt) {
   // chantiers : on paie en restant immobile dessus
   for (const ch of [...S.chantiers]) {
     if (heros.bouge || Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) > 80 || S.argent <= 0) { ch.tic = 0; continue; }
-    const n = Math.min(S.argent, ch.cout - ch.paye, Math.max(ch.cout / 1.5, 12) * dt); S.argent -= n; ch.paye += n;
+    const n = Math.min(S.argent, ch.cout - ch.paye, Math.max(ch.cout / 1.5, 4) * dt); S.argent -= n; ch.paye += n;
     ch.tic = (ch.tic || 0) + dt; if (ch.tic > .12) { ch.tic = 0; son('bourse', .2); }
     if (ch.paye >= ch.cout - 1e-6) finChantier(ch);
   }
   tAmb -= dt; if (tAmb <= 0) { tAmb = .5; const r = Math.min(1, clients.filter(c => c.etat !== 'sort' && c.etat !== 'fache').length / Math.max(2, TABLES.reduce((n, t) => n + t.places.length, 0)));
     boucleSon('salle-calme', .08 + .45 * Math.min(1, r * 2)); boucleSon('salle-pleine', .6 * Math.pow(Math.max(0, (r - .35) / .65), 1.2)); }
   for (const e of effets) e.t += dt; effets = effets.filter(e => e.t < (e.type === 'fumee' ? 2.5 : 1.2));
-  if (S.argent !== somme) { somme = S.argent; sommeEl.textContent = `${Math.floor(S.argent)} F`; }
+  if (S.argent !== somme) { somme = S.argent; sommeEl.textContent = francs(Math.floor(S.argent * 20) / 20); }
   objectif();
 }

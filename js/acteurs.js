@@ -23,7 +23,7 @@ const POSTE_EMB = { giulia: 'serveuse', toni: 'commis', albert: 'caissier', serv
 const CANDIDATS = { serveuse: ['giulia', 'lucia', 'paulette'], commis: ['toni', 'momo'], caissier: ['albert', 'josette'] };
 const role = a => a.role || ROLES[a.nom];
 const recrue = id => S.equipe?.[id] || (['giulia', 'toni', 'albert'].includes(id) ? S.equipe?.[POSTE_EMB[id]] || id : null);
-const candidatsDisponibles = id => CANDIDATS[POSTE_EMB[id]].filter(n => !equipe.some(a => a.nom === n));
+const candidatsDisponibles = id => CANDIDATS[POSTE_EMB[id]].filter(n => !equipe.some(a => a.nom === n) && enCourse?.nom !== n);   // enCourse : parti chez l'épicier (js/reserve.js)
 function engage(id, nom) {
   const a = embauche(nom);
   if (id === 'commis2') a.preparation = 'annexe';
@@ -138,15 +138,21 @@ function entreeClient(c) {
   return [...dehors, ...chemin, { x: c.place.x, y: c.place.y }];
 }
 function commandeClient(nom, carte) {
-  const poids = carte.map(k => (GOUTS[nom].includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
+  carte = carte.filter(faisable);   // la réserve décide de ce qui reste sur l'ardoise
+  if (!carte.length) return null;
+  const poids = carte.map(k => ((GOUTS[nom] || []).includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
   let r = Math.random() * poids.reduce((a, b) => a + b, 0);
   return carte.find((_, i) => (r -= poids[i]) <= 0) || carte[0];
 }
 function arrivee(nom, place, gauche, commande, rang = 0) {
   const x = bordDeRue(gauche, rang * 60);
+  if (!commande || !faisable(commande)) commande = commandeClient(nom, carteActive());
+  if (!commande) return null;
   const c = { nom, x, y: quartierPret() ? VOIE_CLIENTS : 2210, dir: gauche ? 2 : 6, pas: 0, place, etat: 'entre', t: 0, attente: 0, commande };
   c.chemin = entreeClient(c);
-  return c.chemin ? c : null;
+  if (!c.chemin) return null;
+  c.qualite = consomme(commande);   // les ingrédients partent à la commande
+  return c;
 }
 function installeClient(c) {
   c.place.client = c;
@@ -172,6 +178,7 @@ function arriveeGroupe(dispo, carte, gauche) {
 function nouveauClient() {
   const places = TABLES.flatMap(placesJeudi);
   const carte = carteActive(); if (!places.length || !carte.length) return;
+  if (!carteServie().length) { signaleReserveVide(); return; }
   const dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => placesJeudi(t).length === t.places.length)));
   if (IMG['clients-paris']) dispo.push(...Object.keys(FREQ_PARISIENS).filter(n => PARISIENS[n]));
   if (!dispo.length) return;

@@ -469,7 +469,7 @@ function dessineArdoise(x, y, fixee = false, alpha = 1) {
   }
   obj('ardoise', x, y, 104, alpha);
   texte('PIZZE', x, y - 46, 16, '#fbf1de', '#2f3a33');
-  texte('dès 8 F', x, y - 27, 14, '#fbf1de', '#2f3a33');
+  texte('dès 2,50 F', x, y - 27, 14, '#fbf1de', '#2f3a33');
 }
 function dessinePasse() {
   const { x, y, largeur, profondeur } = COMPTOIR_PASSE;
@@ -584,7 +584,7 @@ function calqueSalle(temps, lh, principale, jointure) {
   for (const ch of S.chantiers) {
     const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
     obj('case', ch.x, ch.y + 40, 170, pres ? 1 : .85);
-    texte(itemMeuble(ch)?.nom || ch.type, ch.x, ch.y - 22, 24); texte(`${Math.ceil(ch.cout - ch.paye)} F`, ch.x, ch.y + 8, 28, ch.paye > 0 ? '#3f6b35' : '#b8362a');
+    texte(itemMeuble(ch)?.nom || ch.type, ch.x, ch.y - 22, 24); texte(francs(Math.ceil((ch.cout - ch.paye) * 2) / 2), ch.x, ch.y + 8, 28, ch.paye > 0 ? '#3f6b35' : '#b8362a');
     if (!pres || heros.bouge) texte(pres ? 'Arrête-toi pour payer' : 'Arrête-toi dessus', ch.x, ch.y + 34, 17, '#4a2a18');
   }
   const L = [];

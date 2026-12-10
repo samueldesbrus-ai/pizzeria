@@ -24,28 +24,33 @@ const largeurSalle = (id = RESTAURANT) => id === 'trattoria' ? LARGEUR_TRATTORIA
 const nomRestaurant = () => RESTAURANT === 'trattoria' ? 'La Trattoria des Lilas' : 'Mamma Mia Calzone';
 
 /* ---------------- réglages ---------------- */
+// L'argent du jeu est en francs de 1964 (décision de Samuel, 10 déc.) : Margherita à 3 F, une journée de SMIG parisien ≈ 15 F.
+const francs = v => { const c = Math.round(v * 100) / 100; return (Number.isInteger(c) ? String(c) : c.toFixed(2).replace('.', ',')) + '\u00a0F'; };   // espace insécable : « 6 F » ne se coupe pas
+const arrondiF = v => Math.round(v * 20) / 20;   // aux 5 centimes
+const F64 = v => v ? Math.max(.5, Math.round(v / 3 * 2) / 2) : 0;   // anciens montants du jeu → francs de 1964 (÷ 3, à 50 centimes)
 const R = {
   vHeros: 320, vClient: 165, brule: 7, encaisser: 1.2, enfourner: .3,
-  pourboireMax: 3, patienceTable: 65, patienceFile: 35, repas: 6, arrivee: 15, stockPlan: 3, passe: 4,
+  pourboireMax: 1, patienceTable: 65, patienceFile: 35, repas: 6, arrivee: 15, stockPlan: 3, passe: 4,
 };
 // la carte des pizzas : prix, temps de pâte, temps de four, clientèle
 const RECETTES = {
-  margherita: { nom: 'Margherita', prix: 10, pate: 3, four: 6, cout: 0, desc: 'Tomate, mozzarella, basilic. La reine.' },
-  marinara: { nom: 'Marinara', prix: 8, pate: 2.2, four: 5, cout: 20, desc: 'Tomate, ail, origan. Vite faite, pas chère : les ouvriers adorent.' },
-  napoletana: { nom: 'Napoletana', prix: 12, pate: 3.2, four: 6, cout: 40, desc: 'Anchois et olives noires. Le goût du pays.' },
-  diavola: { nom: 'Diavola', prix: 13, pate: 3, four: 6, cout: 60, desc: 'Salami piquant. Les jeunes en raffolent.' },
-  quattro: { nom: 'Quattro formaggi', prix: 15, pate: 3.5, four: 7, cout: 90, desc: 'Quatre fromages. Attire la clientèle chic.', rep: 1.5 },
-  montanara: { nom: 'Montanara', prix: 14, pate: 3, four: 4, cout: 0, secret: 1, desc: 'Frite, puis dorée au four. La recette de nonna.' },
-  nerano: { nom: 'Nerano', prix: 15, pate: 3.2, four: 6, cout: 0, secret: 1, desc: 'Courgettes frites et provolone. Le secret de l’oncle Gennaro.' },
-  scarpariello: { nom: 'Scarpariello', prix: 13, pate: 2.8, four: 5, cout: 0, secret: 1, desc: 'Tomates cerises et pecorino : la pizza des cordonniers.' },
-  mamma: { nom: 'La Mamma Mia', prix: 18, pate: 4, four: 7, cout: 0, secret: 1, desc: 'En forme de cœur. La recette de la Mamma, faite avec amour.' },
-  bianca: { nom: 'Bianca', prix: 11, pate: 2.6, four: 5, cout: 30, desc: 'Sans tomate : huile d’olive, romarin, fleur de sel.' },
-  funghi: { nom: 'Funghi', prix: 12, pate: 3, four: 6, cout: 50, desc: 'Champignons de Paris. Les Parisiens s’y retrouvent.' },
-  ortolana: { nom: 'Ortolana', prix: 14, pate: 3.4, four: 6, cout: 80, desc: 'Légumes grillés du marché. Les dames de la rive gauche adorent.' },
-  capricciosa: { nom: 'Capricciosa', prix: 15, pate: 3.8, four: 7, cout: 110, desc: 'Jambon, champignons, artichauts, olives : un peu de tout.', rep: 1.3 },
-  prosciutto: { nom: 'Prosciutto', prix: 16, pate: 3.2, four: 6, cout: 140, desc: 'Jambon cru et roquette posés à la sortie du four. Chic.', travaux: 1 },
-  calzone: { nom: 'Calzone', prix: 16, pate: 4.2, four: 9, cout: 120, desc: 'Pliée en chausson. Longue à cuire, chère, copieuse.', travaux: 1 },
-};
+  margherita: { nom: 'Margherita', prix: 3, pate: 3, four: 6, cout: 0, desc: 'Tomate, mozzarella, basilic. La reine.' },
+  marinara: { nom: 'Marinara', prix: 2.5, pate: 2.2, four: 5, cout: 20, desc: 'Tomate, ail, origan. Vite faite, pas chère : les ouvriers adorent.' },
+  napoletana: { nom: 'Napoletana', prix: 3.5, pate: 3.2, four: 6, cout: 40, desc: 'Anchois et olives noires. Le goût du pays.' },
+  diavola: { nom: 'Diavola', prix: 4, pate: 3, four: 6, cout: 60, desc: 'Salami piquant. Les jeunes en raffolent.' },
+  quattro: { nom: 'Quattro formaggi', prix: 4.5, pate: 3.5, four: 7, cout: 90, desc: 'Quatre fromages. Attire la clientèle chic.', rep: 1.5 },
+  montanara: { nom: 'Montanara', prix: 4.2, pate: 3, four: 4, cout: 0, secret: 1, desc: 'Frite, puis dorée au four. La recette de nonna.' },
+  nerano: { nom: 'Nerano', prix: 4.5, pate: 3.2, four: 6, cout: 0, secret: 1, desc: 'Courgettes frites et provolone. Le secret de l’oncle Gennaro.' },
+  scarpariello: { nom: 'Scarpariello', prix: 4, pate: 2.8, four: 5, cout: 0, secret: 1, desc: 'Tomates cerises et pecorino : la pizza des cordonniers.' },
+  mamma: { nom: 'La Mamma Mia', prix: 5.5, pate: 4, four: 7, cout: 0, secret: 1, desc: 'En forme de cœur. La recette de la Mamma, faite avec amour.' },
+  bianca: { nom: 'Bianca', prix: 3.2, pate: 2.6, four: 5, cout: 30, desc: 'Sans tomate : huile d’olive, romarin, fleur de sel.' },
+  funghi: { nom: 'Funghi', prix: 3.5, pate: 3, four: 6, cout: 50, desc: 'Champignons de Paris. Les Parisiens s’y retrouvent.' },
+  ortolana: { nom: 'Ortolana', prix: 4, pate: 3.4, four: 6, cout: 80, desc: 'Légumes grillés du marché. Les dames de la rive gauche adorent.' },
+  capricciosa: { nom: 'Capricciosa', prix: 4.5, pate: 3.8, four: 7, cout: 110, desc: 'Jambon, champignons, artichauts, olives : un peu de tout.', rep: 1.3 },
+  prosciutto: { nom: 'Prosciutto', prix: 5, pate: 3.2, four: 6, cout: 140, desc: 'Jambon cru et roquette posés à la sortie du four. Chic.', travaux: 1 },
+  calzone: { nom: 'Calzone', prix: 5, pate: 4.2, four: 9, cout: 120, desc: 'Pliée en chausson. Longue à cuire, chère, copieuse.', travaux: 1 },
+};for (const r of Object.values(RECETTES)) r.cout = F64(r.cout);   // prix pour apprendre la recette
+
 const GOUTS = {   // recettes préférées de chaque client
   ouvrier: ['marinara', 'margherita', 'diavola'], dame: ['quattro', 'napoletana'], etudiant: ['margherita', 'marinara'],
   monsieur: ['napoletana', 'calzone'], jeunehomme: ['diavola', 'calzone'], jeunefemme: ['margherita', 'quattro'], mamie: ['marinara', 'napoletana'],
@@ -69,6 +74,7 @@ Object.assign(GOUTS, {
   glacier: ['margherita', 'marinara'], lyceenne: ['margherita', 'diavola'], poete: ['bianca', 'marinara'], elegante: ['prosciutto', 'quattro'],
   ramoneur: ['calzone', 'diavola'], bourgeoise: ['prosciutto', 'capricciosa'], disquaire: ['diavola', 'funghi'], rocker: ['diavola', 'calzone'],
   bouquiniste: ['napoletana', 'quattro'], couturiere: ['ortolana', 'margherita'], concierge: ['marinara', 'calzone'], maman: ['margherita', 'funghi'],
+  moustachu: ['calzone', 'quattro'], rousse: ['ortolana', 'napoletana'],
 });
 Object.assign(FREQ, { marin: .5, jazzman: .45, photographe: .5, secretaire: .6, postier: .55, vendeuse: .6, professeur: .5, hippie: .4,
   glacier: .5, lyceenne: .55, poete: .45, elegante: .4, ramoneur: .45, bourgeoise: .45, disquaire: .5, rocker: .5, bouquiniste: .5,
@@ -245,39 +251,39 @@ const ENSEIGNES = {
   lettres: { nom: 'Rouge et or', fond: '#732f28', bord: '#d3a762', texte: '#fff1cb' },
 };
 const CATALOGUE = [
-  { id: 'table', cat: 'meubles', nom: 'Table en formica', desc: 'Deux places.', prix: () => 15 + 12 * Math.max(0, nb('table') - 1), place: 'sol', img: 'n1-table' },
+  { id: 'table', cat: 'meubles', nom: 'Table en formica', desc: 'Deux places.', prix: () => F64(15 + 12 * Math.max(0, nb('table') - 1)), place: 'sol', img: 'n1-table' },
   ...Object.entries(MODELES_TABLE).filter(([id]) => id !== 'formica').map(([id, m]) => ({
     id: 'table-' + id, type: 'table', modele: id, cat: m.rue ? 'devanture' : 'meubles', nom: m.nom, img: m.img,
     desc: m.rue ? 'Deux places sous le parasol. À poser sur le trottoir.' : `${m.places.length} places dans la salle.`,
-    prix: () => m.prix, place: m.rue ? 'rue' : 'sol', trattoria: id === 'lilas2', requis: m.rue ? 'terrasse' : id === 'trattoria' ? 'renovation' : null,
+    prix: () => F64(m.prix), place: m.rue ? 'rue' : 'sol', trattoria: id === 'lilas2', requis: m.rue ? 'terrasse' : id === 'trattoria' ? 'renovation' : null,
   })),
-  { id: 'plante', cat: 'deco', nom: 'Plante verte', desc: 'Un peu de vie dans la salle. Réputation +0,25.', prix: () => 40, place: 'sol', img: 'plante', rep: .25, max: 3 },
-  { id: 'drapeau', cat: 'deco', nom: 'Petit drapeau', desc: 'Le tricolore du pays. Réputation +0,1.', prix: () => 20, place: 'sol', img: 'drapeau', rep: .1, max: 2 },
-  { id: 'ardoise', cat: 'devanture', nom: 'Ardoise sur pied', desc: 'Place-la sur le trottoir pour attirer les passants.', prix: () => 15, place: 'rue', img: 'ardoise', max: 2 },
-  { id: 'ardoise-mur', cat: 'devanture', nom: 'Ardoise à accrocher', desc: 'Même effet, accrochée à la devanture.', prix: () => 15, place: 'mur', facade: true, img: 'ardoise', max: 1 },
-  { id: 'jardiniere', cat: 'devanture', nom: 'Jardinière fleurie', desc: 'Décore le trottoir. Réputation +0,15.', prix: () => 30, place: 'rue', img: 't-jardiniere', rep: .15, max: 4 },
-  { id: 'reverbere', cat: 'devanture', nom: 'Réverbère', desc: 'Une lumière chaude sur le trottoir.', prix: () => 45, place: 'rue', img: 'reverbere', max: 3 },
-  { id: 'banc', cat: 'devanture', nom: 'Banc en bois', desc: 'Un banc pour habiller la devanture.', prix: () => 30, place: 'rue', img: 'bb-banc', max: 3 },
-  { id: 'affiche', cat: 'deco', nom: 'Affiche Vespa', desc: 'Accrochée au mur. Réputation +0,25.', prix: () => 10, place: 'mur', img: 'affiche', rep: .25, max: 1 },
-  { id: 'photo', cat: 'deco', nom: 'Photo de famille', desc: 'La mamma veille sur la maison. Réputation +0,15.', prix: () => 25, place: 'mur', img: 'photo', rep: .15, max: 1 },
-  { id: 'guirlande', cat: 'deco', nom: 'Guirlande d’ampoules', desc: 'L’ambiance des soirs d’été. Réputation +0,3.', prix: () => 50, place: 'mur', img: 'guirlande', rep: .3, max: 1, travaux: 1 },
-  { id: 'tableau', cat: 'deco', nom: 'Tableau de la Renaissance', desc: 'Une vraie croûte de maître. Réputation +0,6.', prix: () => 120, place: 'mur', img: 'tableau', rep: .6, max: 1, travaux: 1 },
-  { id: 'pizzaiolo', cat: 'equipe', nom: 'Pizzaiolo', desc: 'Tient le four : enfourne et pose les pizzas cuites sur la passe. Tu choisis entre deux candidats.', prix: () => 55, max: 1 },
-  { id: 'giulia', cat: 'equipe', nom: 'Une serveuse', desc: 'Sert les clients, encaisse quand elle a le temps. Trois candidates.', prix: () => 80, max: 1 },
-  { id: 'toni', cat: 'equipe', nom: 'Un commis', desc: 'Pétrit la pâte toute la journée. Deux candidats.', prix: () => 100, max: 1 },
-  { id: 'albert', cat: 'equipe', nom: 'Une caisse', desc: 'Tient la caisse : tu deviens patron. Deux candidats.', prix: () => 160, max: 1 },
-  { id: 'serveuse2', cat: 'equipe', nom: 'Deuxième serveuse', desc: 'Une collègue pour répartir les commandes.', prix: () => 180, requis: 'giulia', travaux: 1, max: 1, img: 'lucia' },
-  { id: 'serveuse3', cat: 'equipe', nom: 'Troisième serveuse', desc: 'Une équipe complète pour le coup de feu.', prix: () => 320, requis: 'serveuse2', cuisine: true, max: 1, img: 'paulette' },
-  { id: 'commis2', cat: 'equipe', nom: 'Deuxième commis', desc: 'Pétrit en parallèle dans l’extension de la cuisine.', prix: () => 220, requis: 'toni', cuisine: true, max: 1, img: 'momo' },
-  { id: 'four2', cat: 'materiel', nom: 'Four agrandi', desc: 'Deux pizzas à la fois dans un nouveau four en briques.', prix: () => 60, max: 1, img: 'four' },
-  { id: 'fourAnnexe', cat: 'materiel', nom: 'Second four', desc: 'Un four indépendant de deux places. Il peut être déplacé dans la cuisine.', prix: () => 230, cuisine: true, max: 1, img: 'four' },
-  { id: 'lino', cat: 'equipe', nom: 'Lino, deuxième pizzaiolo', desc: 'Rapide au second four. Parfois distrait par les formes dans la pâte.', prix: () => 245, requis: 'fourAnnexe', cuisine: true, max: 1, img: 'lino' },
-  { id: 'four4', cat: 'materiel', nom: 'Grand four', desc: 'Quatre pizzas à la fois pour les services les plus chargés.', prix: () => 360, requis: 'four2', cuisine: true, max: 1, img: 'n4-four' },
-  { id: 'caisse2', cat: 'materiel', nom: 'Comptoir avec caisse à touches', desc: 'Un comptoir neuf qui réduit le temps d’encaissement de 25 %.', prix: () => 140, travaux: 1, max: 1, img: 'comptoir' },
-  { id: 'cloison', cat: 'travaux', nom: 'Ouvrir le mur', desc: 'Ouvre la boutique voisine en conservant la salle et son mobilier.', prix: () => 180, max: 1, img: 'fond-n1b' },
-  { id: 'renovation', cat: 'travaux', nom: 'Rénover la salle', desc: 'Refais le sol, les lambris et la devanture. La cuisine reçoit un abat-jour blanc.', prix: () => 175, travaux: 1, max: 1, img: 'fond-n1b' },
-  { id: 'terrasse', cat: 'travaux', nom: 'Ouvrir une terrasse', desc: 'Permet d’installer et de servir des tables sur le trottoir.', prix: () => 190, requis: 'renovation', max: 1, img: 't-terrasse' },
-  { id: 'cuisine2', cat: 'travaux', nom: 'Agrandir la cuisine', desc: 'Ouvre la cuisine, renouvelle le plan principal et installe un second plan. Réorganise les postes depuis Matériel.', prix: () => 260, travaux: 1, max: 1, img: 'n3-plan' },
+  { id: 'plante', cat: 'deco', nom: 'Plante verte', desc: 'Un peu de vie dans la salle. Réputation +0,25.', prix: () => F64(40), place: 'sol', img: 'plante', rep: .25, max: 3 },
+  { id: 'drapeau', cat: 'deco', nom: 'Petit drapeau', desc: 'Le tricolore du pays. Réputation +0,1.', prix: () => F64(20), place: 'sol', img: 'drapeau', rep: .1, max: 2 },
+  { id: 'ardoise', cat: 'devanture', nom: 'Ardoise sur pied', desc: 'Place-la sur le trottoir pour attirer les passants.', prix: () => F64(15), place: 'rue', img: 'ardoise', max: 2 },
+  { id: 'ardoise-mur', cat: 'devanture', nom: 'Ardoise à accrocher', desc: 'Même effet, accrochée à la devanture.', prix: () => F64(15), place: 'mur', facade: true, img: 'ardoise', max: 1 },
+  { id: 'jardiniere', cat: 'devanture', nom: 'Jardinière fleurie', desc: 'Décore le trottoir. Réputation +0,15.', prix: () => F64(30), place: 'rue', img: 't-jardiniere', rep: .15, max: 4 },
+  { id: 'reverbere', cat: 'devanture', nom: 'Réverbère', desc: 'Une lumière chaude sur le trottoir.', prix: () => F64(45), place: 'rue', img: 'reverbere', max: 3 },
+  { id: 'banc', cat: 'devanture', nom: 'Banc en bois', desc: 'Un banc pour habiller la devanture.', prix: () => F64(30), place: 'rue', img: 'bb-banc', max: 3 },
+  { id: 'affiche', cat: 'deco', nom: 'Affiche Vespa', desc: 'Accrochée au mur. Réputation +0,25.', prix: () => F64(10), place: 'mur', img: 'affiche', rep: .25, max: 1 },
+  { id: 'photo', cat: 'deco', nom: 'Photo de famille', desc: 'La mamma veille sur la maison. Réputation +0,15.', prix: () => F64(25), place: 'mur', img: 'photo', rep: .15, max: 1 },
+  { id: 'guirlande', cat: 'deco', nom: 'Guirlande d’ampoules', desc: 'L’ambiance des soirs d’été. Réputation +0,3.', prix: () => F64(50), place: 'mur', img: 'guirlande', rep: .3, max: 1, travaux: 1 },
+  { id: 'tableau', cat: 'deco', nom: 'Tableau de la Renaissance', desc: 'Une vraie croûte de maître. Réputation +0,6.', prix: () => F64(120), place: 'mur', img: 'tableau', rep: .6, max: 1, travaux: 1 },
+  { id: 'pizzaiolo', cat: 'equipe', nom: 'Pizzaiolo', desc: 'Tient le four : enfourne et pose les pizzas cuites sur la passe. Tu choisis entre deux candidats.', prix: () => F64(55), max: 1 },
+  { id: 'giulia', cat: 'equipe', nom: 'Une serveuse', desc: 'Sert les clients, encaisse quand elle a le temps. Trois candidates.', prix: () => F64(80), max: 1 },
+  { id: 'toni', cat: 'equipe', nom: 'Un commis', desc: 'Pétrit la pâte toute la journée. Deux candidats.', prix: () => F64(100), max: 1 },
+  { id: 'albert', cat: 'equipe', nom: 'Une caisse', desc: 'Tient la caisse : tu deviens patron. Deux candidats.', prix: () => F64(160), max: 1 },
+  { id: 'serveuse2', cat: 'equipe', nom: 'Deuxième serveuse', desc: 'Une collègue pour répartir les commandes.', prix: () => F64(180), requis: 'giulia', travaux: 1, max: 1, img: 'lucia' },
+  { id: 'serveuse3', cat: 'equipe', nom: 'Troisième serveuse', desc: 'Une équipe complète pour le coup de feu.', prix: () => F64(320), requis: 'serveuse2', cuisine: true, max: 1, img: 'paulette' },
+  { id: 'commis2', cat: 'equipe', nom: 'Deuxième commis', desc: 'Pétrit en parallèle dans l’extension de la cuisine.', prix: () => F64(220), requis: 'toni', cuisine: true, max: 1, img: 'momo' },
+  { id: 'four2', cat: 'materiel', nom: 'Four agrandi', desc: 'Deux pizzas à la fois dans un nouveau four en briques.', prix: () => F64(60), max: 1, img: 'four' },
+  { id: 'fourAnnexe', cat: 'materiel', nom: 'Second four', desc: 'Un four indépendant de deux places. Il peut être déplacé dans la cuisine.', prix: () => F64(230), cuisine: true, max: 1, img: 'four' },
+  { id: 'lino', cat: 'equipe', nom: 'Lino, deuxième pizzaiolo', desc: 'Rapide au second four. Parfois distrait par les formes dans la pâte.', prix: () => F64(245), requis: 'fourAnnexe', cuisine: true, max: 1, img: 'lino' },
+  { id: 'four4', cat: 'materiel', nom: 'Grand four', desc: 'Quatre pizzas à la fois pour les services les plus chargés.', prix: () => F64(360), requis: 'four2', cuisine: true, max: 1, img: 'n4-four' },
+  { id: 'caisse2', cat: 'materiel', nom: 'Comptoir avec caisse à touches', desc: 'Un comptoir neuf qui réduit le temps d’encaissement de 25 %.', prix: () => F64(140), travaux: 1, max: 1, img: 'comptoir' },
+  { id: 'cloison', cat: 'travaux', nom: 'Ouvrir le mur', desc: 'Ouvre la boutique voisine en conservant la salle et son mobilier.', prix: () => F64(180), max: 1, img: 'fond-n1b' },
+  { id: 'renovation', cat: 'travaux', nom: 'Rénover la salle', desc: 'Refais le sol, les lambris et la devanture. La cuisine reçoit un abat-jour blanc.', prix: () => F64(175), travaux: 1, max: 1, img: 'fond-n1b' },
+  { id: 'terrasse', cat: 'travaux', nom: 'Ouvrir une terrasse', desc: 'Permet d’installer et de servir des tables sur le trottoir.', prix: () => F64(190), requis: 'renovation', max: 1, img: 't-terrasse' },
+  { id: 'cuisine2', cat: 'travaux', nom: 'Agrandir la cuisine', desc: 'Ouvre la cuisine, renouvelle le plan principal et installe un second plan. Réorganise les postes depuis Matériel.', prix: () => F64(260), travaux: 1, max: 1, img: 'n3-plan' },
 ];
 
 /* ---------------- état et sauvegarde ---------------- */
@@ -294,10 +300,11 @@ function ancienMobilierLilas(meubles) {
 }
 function initialiseSauvegarde(id) {
   const d = sauveLue(cleRestaurant(id));
-  const s = { argent: 0, vus: {}, meubles: [{ type: 'table', x: 380, y: 1060 }], chantiers: [], achats: {}, murs: {}, pizzaiolo: null, recettes: { margherita: 1 }, carte: { margherita: 1 } };
+  const ancienFranc = !!d.vus && !d.francs1964;
+  const s = { argent: 0, francs1964: 1, vus: {}, meubles: [{ type: 'table', x: 380, y: 1060 }], chantiers: [], achats: {}, murs: {}, pizzaiolo: null, recettes: { margherita: 1 }, carte: { margherita: 1 } };
   if (!d.vus && (ESSAI_QUARTIER || id === 'trattoria')) {
     Object.assign(s, {
-      argent: ESSAI_QUARTIER && id === 'pizzeria' ? 1200 : 240, versionTravaux: 1, quartierDebloque: true,
+      argent: ESSAI_QUARTIER && id === 'pizzeria' ? 400 : 80, versionTravaux: 1, quartierDebloque: true,
       vus: { c_intro: 1, c_carnet: 1, c_four: 1, bouge: 1, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1 },
       achats: { cloison: 1, renovation: 1, ...(id === 'pizzeria' ? { pizzaiolo: 1, giulia: 1 } : {}) },
       pizzaiolo: id === 'pizzeria' ? 'rosa' : null,
@@ -343,10 +350,17 @@ function initialiseSauvegarde(id) {
   }
   if (!s.versionTravaux && s.achats.cloison) s.achats.renovation = 1;
   s.versionTravaux = 1;
+  if (ancienFranc) {   // partie commencée avant le passage aux francs de 1964 : tout est divisé par 3
+    s.argent = Math.round(s.argent / 3 * 100) / 100;
+    for (const m of [...s.meubles, ...s.chantiers]) { if (m.cout) m.cout /= 3; if (m.paye) m.paye /= 3; }
+    if (s.coutArdoiseMur) s.coutArdoiseMur /= 3;
+    if (s.journee) { s.journee.argentDebut /= 3; s.journee.recettes /= 3; }
+    s.francs1964 = 1;
+  }
   return s;
 }
 let S = initialiseSauvegarde(RESTAURANT);
-if (P.has('atelier')) S.argent += 500;
+if (P.has('atelier')) S.argent += 170;
 const a_ = id => !!S.achats[id];
 let sansSauvegarde = false;
 function sauve() { if (sansSauvegarde) return; if (quartierDebloque(S)) S.quartierDebloque = true; S.date = Date.now(); try { localStorage.setItem(cleRestaurant(RESTAURANT), JSON.stringify(S)); } catch (e) {} }

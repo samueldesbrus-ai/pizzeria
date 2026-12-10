@@ -36,7 +36,7 @@ function etatAchat(it) {   // [prix, raison du refus ou '']
   if (it.cuisine && !a_('cuisine2')) return [prix, 'Après l’extension cuisine'];
   if (it.requis && !a_(it.requis)) return [prix, 'Requiert ' + CATALOGUE.find(i => i.id === it.requis).nom];
   if (it.place === 'mur' && !crochetsLibres(it.id).length) return [prix, 'Plus de place au mur'];
-  if (it.place !== 'sol' && it.place !== 'rue' && S.argent < prix) return [prix, `Il manque ${Math.ceil(prix - S.argent)} F`];
+  if (it.place !== 'sol' && it.place !== 'rue' && S.argent < prix) return [prix, `Il manque ${francs(Math.ceil((prix - S.argent) * 2) / 2)}`];
   return [prix, ''];
 }
 function vignette(src) {
@@ -48,11 +48,11 @@ function vignette(src) {
 function rendCarnet() {
   const tabs = carnetEl.querySelector('.onglets'), liste = carnetEl.querySelector('.liste');
   const defilement = tabs.scrollLeft;
-  const categories = RESTAURANT === 'trattoria' ? [...CATS, ['epicerie', 'Épicerie']] : CATS;
+  const categories = [['reserve', 'Réserve'], ...CATS, ...(RESTAURANT === 'trattoria' ? [['epicerie', 'Épicerie']] : [])];
   const groupes = [
     ['Matériel', ['materiel', 'meubles', 'deco']],
     ['Travaux', ['travaux', 'devanture']],
-    ['Affaires', ['epicerie', 'equipe', 'carte']],
+    ['Affaires', ['reserve', 'epicerie', 'equipe', 'carte']],
   ];
   if (!categories.some(([id]) => id === ongletCarnet)) ongletCarnet = 'materiel';
   const section = groupes.find(([, ids]) => ids.includes(ongletCarnet));
@@ -74,19 +74,20 @@ function rendCarnet() {
     sousMenu.append(b);
   }
   liste.append(sousMenu);
-  carnetEl.querySelector('.solde').textContent = `${Math.floor(S.argent)} F · ★ ${reputation().toFixed(2).replace('.', ',')}`;
+  carnetEl.querySelector('.solde').textContent = `${francs(Math.floor(S.argent * 20) / 20)} · ★ ${reputation().toFixed(2).replace('.', ',')}`;
   if (ongletCarnet === 'epicerie') { rendEpicerie(liste); return; }
+  if (ongletCarnet === 'reserve') { rendReserve(liste); return; }
   if (ongletCarnet === 'carte') {
     for (const [k, rec] of Object.entries(RECETTES)) {
       if (rec.secret && !S.recettes[k]) continue;
       const d = document.createElement('div'); d.className = 'article';
       const ic = document.createElement('canvas'); ic.width = 90; ic.height = 90; pizzaIcone(ic.getContext('2d'), 45, 45, 38, k); d.appendChild(ic);
       const t = document.createElement('div'); t.className = 'txt';
-      t.innerHTML = `<b>${rec.nom}</b> — ${rec.prix} F<br><small>${rec.desc}<br>Pâte ${String(rec.pate).replace('.', ',')} s · four ${rec.four} s</small>`; d.appendChild(t);
+      t.innerHTML = `<b>${rec.nom}</b> — ${francs(rec.prix)} · matière ${francs(coutMatiere(k))}${S.recettes[k] && !faisable(k) ? ' · <i>rayée : réserve vide</i>' : ''}<br><small>${rec.desc}<br>Pâte ${String(rec.pate).replace('.', ',')} s · four ${rec.four} s</small>`; d.appendChild(t);
       const b = document.createElement('button');
       if (!S.recettes[k]) {
-        const bloque = rec.travaux && !a_('cloison') ? 'Après les travaux' : rec.rep && reputation() < rec.rep ? `★ ${String(rec.rep).replace('.', ',')} requise` : S.argent < rec.cout ? `${rec.cout} F` : '';
-        b.textContent = bloque || `Apprendre · ${rec.cout} F`; b.disabled = !!bloque;
+        const bloque = rec.travaux && !a_('cloison') ? 'Après les travaux' : rec.rep && reputation() < rec.rep ? `★ ${String(rec.rep).replace('.', ',')} requise` : S.argent < rec.cout ? francs(rec.cout) : '';
+        b.textContent = bloque || `Apprendre · ${francs(rec.cout)}`; b.disabled = !!bloque;
         b.onclick = () => { S.argent -= rec.cout; S.recettes[k] = 1; S.carte[k] = 1; son('niveau', .4); sauve(); rendCarnet(); fermeCarnet(); carte('recette'); };
       } else {
         const actif = !!S.carte[k]; b.textContent = actif ? 'À la carte' : 'Retirée'; b.className = actif ? 'on' : 'off';
@@ -104,7 +105,7 @@ function rendCarnet() {
     const d = document.createElement('div'); d.className = 'article';
     const src = (RESTAURANT === 'trattoria' && { four2: 'four-lilas', four4: 'four-lilas', fourAnnexe: 'four-lilas', caisse2: 'caisse-lilas', cuisine2: 'plan-lilas' }[it.id]) || it.img || { pizzaiolo: 'enzo', giulia: 'giulia', toni: 'toni', albert: 'albert' }[it.id];
     if (src) d.appendChild(vignette(src));
-    const t = document.createElement('div'); t.className = 'txt'; t.innerHTML = `<b>${it.nom}</b>${deplace ? '' : ' — ' + prix + ' F'}<br><small>${it.desc}</small>`; d.appendChild(t);
+    const t = document.createElement('div'); t.className = 'txt'; t.innerHTML = `<b>${it.nom}</b>${deplace ? '' : ' — ' + francs(prix)}<br><small>${it.desc}</small>`; d.appendChild(t);
     const b = document.createElement('button');
     b.textContent = deplace ? 'Déplacer' : refus || (it.place ? 'Placer' : 'Acheter'); b.disabled = !!refus && !deplace;
     b.onclick = () => achete(it);
@@ -116,7 +117,7 @@ function rendCarnet() {
         commencePose(CATALOGUE.find(i => i.id === 'ardoise'));
         pose.depuisMur = true;
       }, nb('ardoise') >= 2));
-      const reprise = Math.floor((it.id === 'ardoise-mur' ? S.coutArdoiseMur ?? prix : prix) / 2);
+      const reprise = Math.floor(it.id === 'ardoise-mur' ? S.coutArdoiseMur ?? prix : prix) / 2;
       actions.appendChild(boutonCarnet('Revendre', () => confirmerVente(it.nom, reprise, () => {
         delete S.murs[it.id]; delete S.achats[it.id];
         if (it.id === 'ardoise-mur') delete S.coutArdoiseMur;
@@ -134,11 +135,11 @@ const itemMeuble = m => CATALOGUE.find(it => it.id === (m.type === 'table' && m.
 const enService = m => TABLES.some(t => t.m === m && t.places.some(p => p.client));
 function confirmerVente(nom, valeur, applique) {
   const id = 'vente';
-  CARTES[id] = { sur: 'Carnet', titre: 'Confirmer la revente', texte: `${nom} · reprise ${valeur} F.` };
+  CARTES[id] = { sur: 'Carnet', titre: 'Confirmer la revente', texte: `${nom} · reprise ${francs(valeur)}.` };
   fermeCarnet();
   carte(id, [
     { txt: 'Garder', act: ouvreCarnet },
-    { txt: `Revendre · ${valeur} F`, act: () => { applique(); S.argent += valeur; rebatir(); sauve(); ouvreCarnet(); } }
+    { txt: `Revendre · ${francs(valeur)}`, act: () => { applique(); S.argent += valeur; rebatir(); sauve(); ouvreCarnet(); } }
   ], true);
 }
 function rendGestion(liste) {
@@ -168,7 +169,7 @@ function rendGestion(liste) {
       const id = places === 1 ? 'four2' : 'four4';
       const it = CATALOGUE.find(item => item.id === id);
       const prix = it.prix();
-      d.appendChild(boutonCarnet(`Améliorer · ${places === 1 ? 2 : 4} places · ${prix} F`, () => {
+      d.appendChild(boutonCarnet(`Améliorer · ${places === 1 ? 2 : 4} places · ${francs(prix)}`, () => {
         if (S.argent < prix || capFour() !== places) return;
         S.argent -= prix; S.achats[id] = 1; sauve(); rendCarnet(); son('construit', .6);
       }, S.argent < prix));
@@ -191,11 +192,11 @@ function rendGestion(liste) {
     const suite = m.type === 'table' && !modeleTable(m).rue ? (['bistrot', 'lilas2'].includes(m.modele) ? 'trattoria' : !m.modele || m.modele === 'formica' ? 'bistrot' : null) : null;
     if (suite) {
       const cible = CATALOGUE.find(i => i.id === 'table-' + suite);
-      d.appendChild(boutonCarnet(`Améliorer · ${cible.prix()} F`, () => {
+      d.appendChild(boutonCarnet(`Améliorer · ${francs(cible.prix())}`, () => {
         fermeCarnet(); commencePose(cible, null, m);
       }, occupé || !!etatAchat(cible)[1] || S.argent < cible.prix()));
     }
-    const valeur = Math.floor((m.cout ?? (m.type === 'table' && m.x === 380 && m.y === 1060 ? 0 : m.type === 'table' ? 15 : it.prix())) / 2);
+    const valeur = Math.floor(m.cout ?? (m.type === 'table' && m.x === 380 && m.y === 1060 ? 0 : m.type === 'table' ? 5 : it.prix())) / 2;
     d.appendChild(boutonCarnet('Revendre', () => confirmerVente(it.nom, valeur, () => {
       S.meubles.splice(S.meubles.indexOf(m), 1);
     }), occupé || derniereTable));
@@ -241,7 +242,7 @@ function achete(it, ou) {
     const m = POSTE_EMB[it.id], candidats = candidatsDisponibles(it.id);
     if (!candidats.length) return;
     fermeCarnet(); son('niveau', .5);
-    carte(m, candidats.map(n => ({ txt: `${NOM_AFF[n]} · ${prix} F`, perso: n, act: () => {
+    carte(m, candidats.map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
       S.argent -= prix; S.achats[it.id] = 1;
       S.equipe = S.equipe || {}; S.equipe[it.id] = n;
       engage(it.id, n); sauve();
@@ -250,7 +251,7 @@ function achete(it, ou) {
   }
   if (it.id === 'pizzaiolo') {
     fermeCarnet(); son('niveau', .5);
-    carte('pizzaiolo', ['enzo', 'rosa'].map(n => ({ txt: `${NOM_AFF[n]} · ${prix} F`, perso: n, act: () => {
+    carte('pizzaiolo', ['enzo', 'rosa'].map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
       S.argent -= prix; S.achats.pizzaiolo = 1; S.pizzaiolo = n;
       embauche(n); sauve();
     } })), true);
@@ -418,7 +419,7 @@ function valideePose() {
     }
     if (meuble) {
       const prix = (meuble.modele || 'formica') !== (modele || 'formica') ? it.prix() : 0;
-      const cout = meuble.cout ?? (meuble.type === 'table' && meuble.x === 380 && meuble.y === 1060 ? 0 : meuble.type === 'table' ? 15 : it.prix());
+      const cout = meuble.cout ?? (meuble.type === 'table' && meuble.x === 380 && meuble.y === 1060 ? 0 : meuble.type === 'table' ? 5 : it.prix());
       S.argent -= prix;
       Object.assign(meuble, candidat, { cout: cout + prix });
       rebatir(); son('construit', .6);

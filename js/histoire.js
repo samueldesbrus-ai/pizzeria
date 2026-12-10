@@ -21,10 +21,10 @@ function visiteMarco() {
     ]],
     facture: ['Une caisse de trop', 'Nino revient après le service. Cette fois, la caisse ne porte aucun nom. « Tu peux me la garder une nuit ? Comme autrefois. » Marco reconnaît le sceau de la famille qui lui avait fait quitter Naples.', [
       ['Exiger une facture', () => suite('lettre')],
-      ['Garder la caisse · 18 F', () => { S.argent += 18; suite('dette'); }],
+      ['Garder la caisse · 6 F', () => { S.argent += 6; suite('dette'); }],
     ]],
     dette: ['Le couvert du fond', 'Un homme au pardessus réclame la place du fond. « Le patron a apprécié ton petit service. Il aimerait reprendre ses habitudes du jeudi. » Nino baisse les yeux. Marco comprend enfin qui l’a retrouvé.', [
-      ['Rendre l’avance disponible et refuser', () => { const reprise = Math.min(18, S.argent); S.argent -= reprise; h.issue = 'rupture'; suite('rupture', 3); }],
+      ['Rendre l’avance disponible et refuser', () => { const reprise = Math.min(6, S.argent); S.argent -= reprise; h.issue = 'rupture'; suite('rupture', 3); }],
       ['Accepter la table du jeudi', () => { h.issue = 'pacte'; suite('pacte', 3); }],
     ]],
     lettre: ['Une lettre de sa sœur', 'Entre deux tickets, Marco déplie une lettre. Sa sœur lui écrit que les hommes qui le cherchaient à Naples ont demandé son adresse. Il confie enfin à Nino pourquoi il avait pris le train de nuit. Les prochaines livraisons auront toutes une facture.', [
@@ -34,7 +34,7 @@ function visiteMarco() {
       ['Reprendre le service', () => suite('fin')],
     ]],
     pacte: ['La nappe blanche', 'Jeudi soir, trois hommes laissent vingt francs sous une assiette intacte. Giulia demande pourquoi Marco a tiré le rideau. Il range les billets et remet la table pour le prochain service.', [
-      ['Ramasser les 20 F', () => { S.argent += 20; suite('fin'); }],
+      ['Ramasser les 7 F', () => { S.argent += 7; suite('fin'); }],
     ]],
   };
   const [titre, texte, options] = scenes[scene];
@@ -96,6 +96,6 @@ function agitJeudi() {
   };
   carteJeudi('Le couvert du fond', 'Nino pose le ticket sous une assiette intacte. À côté de lui, l’homme au pardessus parle doucement : « On demande juste que tu laisses cette table libre le jeudi. Comme autrefois, à Naples. »', [
     { txt: 'Rompre l’accord', act() { conclut('rupture'); } },
-    { txt: 'Garder l’accord · 24 F', act() { mission.couvertsRestants = 3; S.argent += 24; conclut('pacte'); } },
+    { txt: 'Garder l’accord · 8 F', act() { mission.couvertsRestants = 3; S.argent += 8; conclut('pacte'); } },
   ]);
 }

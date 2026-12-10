@@ -37,7 +37,7 @@ function va(a, but, dt) {
     a.chemin = trajet(a, but, true);
   }
   if (!a.chemin) { a.bouge = false; return false; }
-  return suit(a, role(a).v, dt);
+  return suit(a, role(a).v * moralEquipe(), dt);
 }
 function ia(a, dt) {
   const r = role(a); a.t += dt;
@@ -130,7 +130,7 @@ function pilAchat() {
   achete(it, ou); pilIdx++;
 }
 function pilote() {
-  pilAchat();
+  pilAchat(); pilReserve();
   const attend = clients.filter(c => c.etat === 'attend');
   const pret = FOUR.dedans.some(q => q.t >= RECETTES[q.r].four);
   const caissier = equipe.some(e => metier(e) === 'caissier');

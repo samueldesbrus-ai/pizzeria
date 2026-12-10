@@ -149,8 +149,8 @@ function sert(c, a) {
 }
 function paye(c) {
   if (c.sansSou) { noteClient(c, false); return payeSansSou(c); }
-  const rec = RECETTES[c.commande], gout = GOUTS[c.nom].includes(c.commande) ? 2 : 0;
-  const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? 2 : 0) + (c.touriste ? 4 : 0) + (c.servi === 'lucia' ? 2 : 0) + (equipe.some(e => e.nom === 'josette') ? 1 : 0));
+  const rec = RECETTES[c.commande], gout = (GOUTS[c.nom] || []).includes(c.commande) ? .5 : 0;
+  const n = arrondiF(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c));
   bilanClient(c, false);
   S.argent += n; noteServi(n); son('caisse', .45);
   if (RESTAURANT === 'trattoria') {
@@ -159,12 +159,12 @@ function paye(c) {
     if (histoire.quai?.phase === 'termine' && histoire.quai.couvertsRestants > 0) histoire.quai.couvertsRestants--;
     if (histoire.commandes > 0) {
       histoire.commandes--;
-      S.argent += 2;
-      effets.push({ type: 'texte', txt: '+2 F · épicerie', x: CAISSE.x + 45, y: CAISSE.y - 175, t: 0 });
+      S.argent += .5;
+      effets.push({ type: 'texte', txt: '+0,50 F · épicerie', x: CAISSE.x + 45, y: CAISSE.y - 175, t: 0 });
     }
     sauve();
   }
-  effets.push({ type: 'texte', txt: `+${n} F`, x: CAISSE.x, y: CAISSE.y - 140, t: 0 });
+  effets.push({ type: 'texte', txt: '+' + francs(n), x: CAISSE.x, y: CAISSE.y - 140, t: 0 });
   argentEl.classList.add('bump'); setTimeout(() => argentEl.classList.remove('bump'), 140);
   CAISSE.par = null; c.etat = 'sort'; sortie(c);
   if (!S.vus.encaisse) {
@@ -201,7 +201,7 @@ const CARTES = {
   pizzaiolo: { sur: 'Embauche', titre: 'Choisis ton pizzaiolo', texte: 'Il tient le four : il enfourne tes pâtes et pose les pizzas cuites sur la passe. Enzo est rapide mais tête en l’air ; Rosa est plus lente mais ne laisse rien brûler.' },
   serveuse: { sur: 'Embauche', titre: 'Choisis une serveuse', texte: 'Elle prend les pizzas sur la passe, sert et encaisse quand elle a le temps. Giulia file comme une Vespa mais rêvasse ; Lucia est lente et élégante, ses clients laissent plus ; Paulette fait rire toute la salle, qui patiente mieux.' },
   commis: { sur: 'Embauche', titre: 'Choisis ton commis', texte: 'Il pétrit la pâte toute la journée. Toni est lent mais sérieux ; Momo est rapide mais blague avec tout le monde.' },
-  caissier: { sur: 'Embauche', titre: 'Choisis ta caisse', texte: 'Te voilà patron ! Monsieur Albert encaisse vite ; Madame Josette est lente mais arrondit toujours à son avantage (+1 F par client).' },
+  caissier: { sur: 'Embauche', titre: 'Choisis ta caisse', texte: 'Te voilà patron ! Monsieur Albert encaisse vite ; Madame Josette est lente mais arrondit toujours à son avantage (+25 centimes par client).' },
   recette: { sur: 'Nouvelle pizza', titre: 'La carte s’allonge', texte: 'Chaque client a ses pizzas préférées : plus ta carte lui plaît, plus il revient et laisse de pourboire. Mais chaque recette a son temps de pâte et de four. Tu peux retirer une pizza de la carte quand tu veux.' },
   cloison: { sur: 'Travaux', titre: 'La boutique voisine est à toi', texte: 'Le mur est ouvert. Tu peux meubler la pièce à droite et rénover la salle plus tard dans le carnet.' },
   cuisine2: { sur: 'Travaux', titre: 'La cuisine s’ouvre', texte: 'Les deux plans de travail partagent le stock de pâte. Dans Matériel, tu peux déplacer chaque poste et installer un second four.' },

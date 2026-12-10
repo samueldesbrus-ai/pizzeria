@@ -4,9 +4,9 @@
 
 /* ---------------- épicerie de la Trattoria ---------------- */
 const PRODUITS_EPICERIE = {
-  huile: { nom: 'Huile d’olive', lot: 15, vente: 9 },
-  pates: { nom: 'Pâtes sèches', lot: 9, vente: 5 },
-  bocaux: { nom: 'Conserves et olives', lot: 12, vente: 7 },
+  huile: { nom: 'Huile d’olive', lot: 5, vente: 3 },
+  pates: { nom: 'Pâtes sèches', lot: 3, vente: 1.5 },
+  bocaux: { nom: 'Conserves et olives', lot: 4, vente: 2.5 },
 };
 const COMPTOIR_EPICERIE = { x: 1130, y: 1382 };
 const ACHAT_EPICERIE = { x: 1006, y: 1388 };
@@ -35,18 +35,18 @@ function rendEpicerie(liste) {
     const detail = !connu ? 'Le rayon se débloque après la première visite de Nino.' :
       !libre ? 'Dégage le coin droit près de la vitrine.' : 'Étagères, balance et trois produits en rayon.';
     const d = articleGestion(liste, 'Coin épicerie', detail);
-    d.append(boutonCarnet('Installer · 45 F', () => {
-      if (S.argent < 45 || S.epicerie?.ouverte) return;
-      S.argent -= 45;
+    d.append(boutonCarnet('Installer · 15 F', () => {
+      if (S.argent < 15 || S.epicerie?.ouverte) return;
+      S.argent -= 15;
       S.epicerie = { ouverte: true, stock: { huile: 3, pates: 3, bocaux: 3 }, panier: null };
       rebatir(); sauve(); rendCarnet();
-    }, !connu || !libre || S.argent < 45));
+    }, !connu || !libre || S.argent < 15));
     return;
   }
   for (const [id, produit] of Object.entries(PRODUITS_EPICERIE)) {
-    const d = articleGestion(liste, produit.nom, `${etat.stock[id]} en rayon · vente ${produit.vente} F`);
+    const d = articleGestion(liste, produit.nom, `${etat.stock[id]} en rayon · vente ${francs(produit.vente)}`);
     d.parentElement.prepend(vignette('ep-' + id));
-    d.append(boutonCarnet(`+3 en rayon · ${produit.lot} F`, () => {
+    d.append(boutonCarnet(`+3 en rayon · ${francs(produit.lot)}`, () => {
       if (S.argent < produit.lot || etat.stock[id] > 9) return;
       S.argent -= produit.lot; etat.stock[id] += 3;
       sauve(); rendCarnet();
@@ -56,7 +56,7 @@ function rendEpicerie(liste) {
   const disponiblePanier = id => etat.stock[id] >
     Number(acheteurEpicerie?.etat !== 'sort' && acheteurEpicerie?.produit === id && !acheteurEpicerie.panier);
   const detail = etat.panier ? 'Panier prêt. Le client vient le retirer au comptoir.' :
-    'Réserve une unité de chaque produit. Encaisse 24 F lors du retrait.';
+    'Réserve une unité de chaque produit. Encaisse 8 F lors du retrait.';
   const ligne = articleGestion(liste, 'Panier à emporter', detail);
   ligne.parentElement.prepend(vignette('ep-sac'));
   ligne.append(boutonCarnet('Préparer le panier', () => {
@@ -101,14 +101,14 @@ function servirEpicerie() {
   const etat = S.epicerie;
   let prix = 0;
   if (c.panier && etat.panier) {
-    etat.panier = null; prix = 24;
+    etat.panier = null; prix = 8;
   } else if (c.produit && etat.stock[c.produit] > 0) {
     etat.stock[c.produit]--; prix = PRODUITS_EPICERIE[c.produit].vente;
   }
   S.argent += prix;
   if (prix) {
     son('caisse', .4);
-    effets.push({ type: 'texte', txt: `+${prix} F`, x: c.x, y: c.y - 145, t: 0 });
+    effets.push({ type: 'texte', txt: '+' + francs(prix), x: c.x, y: c.y - 145, t: 0 });
   }
   c.etat = 'sort'; c.sac = !!prix;
   c.chemin = [...trajet(c, { x: PORTE.x, y: VOIE_CLIENTS }), { x: bordDeRue(false), y: VOIE_CLIENTS }];

@@ -106,6 +106,7 @@ def t_epicerie(nav):
     j.ferme_cartes()
     j.p.locator('#btn-carnet').click()
     j.p.get_by_role('button', name='Affaires').first.click()
+    j.p.get_by_role('button', name='Épicerie', exact=True).first.click()
     j.p.get_by_role('button', name='Préparer le panier').first.click()
     j.p.get_by_role('button', name='Reprendre le jeu').first.click()
     j.p.reload(); j.attend('S.epicerie?.panier', 15)
@@ -135,9 +136,40 @@ def t_journee(nav):
     j.attend("momentDuJour()?.id === 'soir'", 5)
     j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
     j.js("clients.length = 0"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
-    assert 'bilan' in j.js("document.querySelector('#carte h2').textContent"), 'carte du bilan'
+    assert 'comptes' in j.js("document.querySelector('#carte h2').textContent"), 'carte du bilan'
     j.capture('bilan'); j.p.click('#carte .boutons button')
     j.attend("S.jour === 2 && momentDuJour()?.id === 'matin'", 5)
+    j.fin()
+
+
+def t_economie(nav):
+    """Francs de 1964, réserve, ruptures, achats en gros, urgence, crédit, salaires du soir."""
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&vitesse=3')
+    j.ferme_cartes()
+    assert j.js("RECETTES.margherita.prix === 3 && S.argent === 80"), 'prix de 1964'
+    j.attend("journee().conso.farine > 0", 30)
+    # rupture : plus de mozzarella, la Margherita est rayée, les clients prennent autre chose
+    j.js("reserve().mozzarella = { maison: 0, italie: 0 }")
+    assert j.js("!faisable('margherita') && faisable('marinara')"), 'rupture'
+    j.js("prochaineArrivee = 0"); j.p.wait_for_timeout(1500)
+    assert j.js("clients.filter(c => c.t < 3).every(c => c.commande !== 'margherita')"), 'aucune Margherita commandée en rupture'
+    # course d'urgence en plein service : quelqu'un quitte son poste puis revient
+    n = j.js("equipe.length")
+    assert j.js("courseUrgence('mozzarella', 'maison')"), 'urgence'
+    assert j.js(f"equipe.length === {n} - 1 && !!S.urgence"), 'un employé part en course'
+    j.js("S.urgence.reste = .1"); j.attend(f"!S.urgence && equipe.length === {n} && stockDe('mozzarella') === 10", 5)
+    # le matin, achat en gros avec remise, puis à crédit quand l'argent manque
+    j.js("heureService = 500")
+    a = j.js("S.argent"); assert j.js("acheteIngredient('farine', LOTS[1], 'maison')"), 'achat en gros'
+    assert abs(j.js("S.argent") - (a - 6.75)) < 1e-6, 'remise de 10 %'
+    j.js("S.argent = 0"); assert j.js("acheteIngredient('olives', LOTS[0], 'italie') && S.credit.fois === 1 && Math.abs(S.credit.du - 4.4) < 1e-6"), 'crédit'
+    # le soir : salaires impayés faute d'argent, puis bilan et lendemain
+    j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
+    j.js("clients.length = 0"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
+    texte = j.js("document.querySelector('#carte p').textContent")
+    assert 'Salaires' in texte and 'grise mine' in texte, texte
+    j.capture('bilan-economie'); j.p.click('#carte .boutons button')
+    j.attend("S.jour === 2 && S.impayes === 1 && moralEquipe() < 1", 5)
     j.fin()
 
 
