@@ -84,20 +84,33 @@ def silhouettes(chemin):
     return grille
 
 
+def largeur_tete(img):
+    """Largeur de la tête : le haut de la silhouette (28 %), que les bras n'atteignent pas."""
+    al = np.array(img)[..., 3] > 40; ys = np.nonzero(al.any(1))[0]
+    if not len(ys): return 0
+    top, bas = ys[0], ys[-1]; bande = al[top:top + max(3, int((bas - top) * .28))]
+    xs = np.nonzero(bande.any(0))[0]
+    return xs[-1] - xs[0] if len(xs) else 0
+
+
 def cycle(bloc):
-    """Lignes d'un personnage (immobile + 2 ou 3 pas) → 4 images par direction, toutes à la taille de l'immobile.
-    Une ligne coupée par le bord de la planche ou bien trop petite est écartée ; avec 2 pas, la marche
-    alterne pas, immobile, pas (le moteur boucle sur les images 1 à 3)."""
-    ref = np.median([f.height for f, _, _ in bloc[0]])
+    """Lignes d'un personnage (immobile + 1 à 3 pas) → 4 images par direction.
+    Chaque ligne est ramenée à la taille de tête de l'immobile (la tête ne doit pas gonfler pendant la marche ;
+    les planches dessinent les lignes du bas plus petites, avec d'autres proportions). Une ligne coupée par le bord
+    est écartée. L'immobile n'entre jamais dans la marche : le moteur joue les images 1, 2, 3, 2."""
+    tete_ref = [largeur_tete(f) for f, _, _ in bloc[0]]
     bons = [bloc[0]]
     for l in bloc[1:]:
-        k = ref / np.median([f.height for f, _, _ in l])
-        if any(c for _, _, c in l) or k > 1.3: continue   # coupée par le bord, ou dessinée en miniature (autres proportions)
-        bons.append(l if abs(k - 1) < .03 else [(f.resize((round(f.width * k), round(f.height * k)), Image.LANCZOS), ax * k, c) for f, ax, c in l])
+        if any(c for _, _, c in l): continue   # coupée par le bord de la planche
+        kt = float(np.median([r / max(largeur_tete(f), 1) for (f, _, _), r in zip(l, tete_ref)]))   # pour caler la tête
+        kh = float(np.median([r.height / max(f.height, 1) for (f, _, _), (r, _, _) in zip(l, bloc[0])]))   # pour caler la hauteur
+        if abs(kt / kh - 1) > .2: continue   # proportions trop différentes (lignes « miniatures » du bas des planches)
+        k = (kt * kh) ** .5   # compromis : la tête et la hauteur s’écartent chacune de 9 % au plus
+        bons.append(l if abs(k - 1) < .02 else [(f.resize((round(f.width * k), round(f.height * k)), Image.LANCZOS), ax * k, c) for f, ax, c in l])
     pas = bons[1:]
     if len(pas) >= 3: ordre = [bons[0], pas[0], pas[1], pas[2]]
-    elif len(pas) == 2: ordre = [bons[0], pas[0], bons[0], pas[1]]
-    elif len(pas) == 1: ordre = [bons[0], pas[0], bons[0], pas[0]]
+    elif len(pas) == 2: ordre = [bons[0], pas[0], pas[1], pas[0]]   # deux pas qui alternent
+    elif len(pas) == 1: ordre = [bons[0], pas[0], bons[0], pas[0]]  # un seul pas : planche à compléter
     else: sys.exit('aucun pas exploitable')
     return [[(ordre[f][d][0], ordre[f][d][1]) for f in range(4)] for d in range(8)], len(pas)
 

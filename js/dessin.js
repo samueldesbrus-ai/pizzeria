@@ -115,6 +115,9 @@ function bulleDialogue(phrase, px, py) {
   cx.restore();
 }
 const PAS = [1, 2, 3, 2];
+// Les jambes avancent avec la distance parcourue, pas avec le temps : un cycle complet (4 images, deux pas) couvre deux foulées.
+const foulee = nom => (META.persos[nom] || META.persos[String(nom).replace(/-travail$/, '')] || {}).foulee || 55;
+function avancePas(a, distance, nom = a.nom) { a.pas = (a.pas || 0) + distance / (4 * foulee(nom)); }
 const cadre = a => a.bouge ? PAS[Math.floor(a.pas * 8) % 4] : 0;
 function ombre(x, y, r) { cx.fillStyle = 'rgba(40,20,10,.22)'; cx.beginPath(); cx.ellipse(x, y - 2, r, r * .38, 0, 0, Math.PI * 2); cx.fill(); }
 function anneau(x, y, frac, coul) {

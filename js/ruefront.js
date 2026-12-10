@@ -107,7 +107,7 @@ function majRueFace(dt) {
   else if (cible < bascule) bascule = Math.max(0, bascule - dt / .9);
   for (const p of passantsFace) {
     if (p.pause > 0) { p.pause -= dt; continue; }
-    p.x += p.v * dt; p.pas += Math.abs(p.v) * dt / 90;
+    p.x += p.v * dt; avancePas(p, Math.abs(p.v) * dt);
     if (p.x < RUE_X[0] + 40 || p.x > RUE_X[1] - 40) { p.v = -p.v; p.pause = 1 + Math.random() * 3; }
   }
 }

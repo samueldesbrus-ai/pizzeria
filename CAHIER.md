@@ -111,6 +111,8 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 ## Images
 - Sources : `planches/` (lots ChatGPT de Samuel). `outils/import_planches.py` (lots 1-2), `outils/import_l3.py` (lot 3), `outils/import_assis.py` (poses assises) découpent dans `a/` et complètent `a/sprites.json`.
 - Personnages : 8 lignes = directions (bas, bas-droite, droite, haut-droite, haut, haut-gauche, gauche, bas-gauche) ; colonne 0 immobile, 1-3 marche ; qui porte une pizza a les colonnes 4-7. Hauteurs dans le monde : Marco 150, Giulia 135, clients 129 à 146. Densité 1,3 px par unité.
+- Marche : les jambes avancent avec la distance parcourue (`avancePas`, dessin.js), un cycle de 4 images couvrant deux foulées. `foulee` (unités du monde, 42 à 72, 55 par défaut) est mesurée sur l'écart des pieds en profil (`/tmp/analyse/foulee.py`, à refaire après un import). Plus de glissade : le corps et les pieds vont au même train.
+- Lot 4 (`outils/import_l4.py`) : chaque ligne de marche est calée sur la tête **et** la hauteur de la ligne immobile (moyenne des deux) ; une ligne aux proportions trop différentes (les « miniatures » du bas des planches) est écartée, quitte à n'avoir qu'un ou deux pas.
 - Objets détourés par IA (rembg isnet), sauf la case de chantier (pointillés clairs, détourage classique).
 - `a/clients-paris.webp` : dix habitués en petit format, à remplacer un par un par de vraies planches (décision de Samuel).
 - En réserve pour la suite : Sofia (héroïne jouable), objets d'événements, déco de saison, triporteur, pigeon, ristorante et grand restaurant, carte de Paris, écussons.

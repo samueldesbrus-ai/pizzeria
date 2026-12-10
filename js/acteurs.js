@@ -228,7 +228,7 @@ function marche(a, cible, v, dt) {
   const pas = Math.min(d, v * dt);
   if (pas > 0) {
     a.x += dx / d * pas; a.y += dy / d * pas; a.dir = dirDe(dx, dy);
-    a.pas = (a.pas || 0) + pas / v; a.bouge = true;
+    avancePas(a, pas); a.bouge = true;
   }
   if (pas < d) return false;
   a.x = cible.x; a.y = cible.y;

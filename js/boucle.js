@@ -41,7 +41,7 @@ function maj(dt) {
     const dx = heros.x - x0, dy = heros.y - y0;
     heros.dir = dx || dy ? dirDe(dx, dy) : dirDe(IN.x, IN.y);
     heros.bouge = RESTAURANT === 'trattoria' ? !!(dx || dy) : true;
-    if (heros.bouge) heros.pas += dt;
+    if (dx || dy) avancePas(heros, Math.hypot(dx, dy), 'marco'); else if (heros.bouge) heros.pas += dt * .5;   // il pousse sur place : il piétine doucement
     heros.poste = zoneDe(heros);
     if (RESTAURANT !== 'trattoria' && heros.bute && heros.poste) {
       heros.dir = ZONES[heros.poste].dir; glisseVersPoste(heros.poste, dt);

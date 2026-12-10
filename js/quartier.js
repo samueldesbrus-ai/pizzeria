@@ -57,7 +57,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
         p.bouge = false;
         continue;
       }
-      p.x += Math.sign(dx) * p.v * dt; p.pas += dt; p.dir = dirDe(dx, 0); p.bouge = true;
+      p.x += Math.sign(dx) * p.v * dt; avancePas(p, p.v * dt); p.dir = dirDe(dx, 0); p.bouge = true;
     }
     prochainChien -= dt;
     if (prochainChien < 0 && Math.hypot(marco.x - chien.x, marco.y - chien.y) < 200 && !dialogue) {
