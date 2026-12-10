@@ -124,37 +124,12 @@ function majChat(dt) {
 }
 function persoMiroir(nom, x, y, ligne, col) { cx.save(); cx.translate(x, y); cx.scale(-1, 1); perso(nom, 0, 0, ligne, col); cx.restore(); }
 function dessineChat(c, ms) {
-  if (IMG.chat) {
-    const f = Math.floor(ms / 110) % 4;
-    ombre(c.x, c.y, 16);
-    if (c.etat === 'guette') perso('chat', c.x, c.y, 8, Math.min(3, Math.floor(c.t / 1.2)) );
-    else if (c.vole) { const g = c.dir >= 5 && c.dir <= 7; (g ? persoMiroir : perso)('chat', c.x, c.y, 9, f); }
-    else perso('chat', c.x, c.y, c.dir || 0, c.bouge ? 1 + f % 3 : 0);
-    if (c.etat === 'guette' && Math.sin(ms / 500) > .6) texte('Miaou', c.x, c.y - 70, 20, '#4a2a18');
-    return;
-  }
-  const t = ms / 1000, assis = c.etat === 'guette', d = c.dir === undefined ? 1 : (c.dir >= 1 && c.dir <= 3 ? 1 : c.dir >= 5 && c.dir <= 7 ? -1 : 1);
-  cx.save(); cx.translate(c.x, c.y); cx.scale(d * .8, .8);
-  ombre(0, 0, 26);
-  const col = '#d9822b', fonce = '#9a4f17', jambe = c.bouge ? Math.sin(t * 22) * 6 : 0;
-  cx.strokeStyle = '#4a2a18'; cx.lineWidth = 3; cx.lineJoin = 'round';
-  // queue
-  cx.beginPath(); cx.moveTo(-22, assis ? -12 : -26); cx.quadraticCurveTo(-46, assis ? -8 : -50 + Math.sin(t * 4) * 6, -38, assis ? -34 : -62); cx.lineWidth = 9; cx.strokeStyle = '#4a2a18'; cx.stroke(); cx.lineWidth = 5; cx.strokeStyle = col; cx.stroke();
-  cx.lineWidth = 3; cx.strokeStyle = '#4a2a18'; cx.fillStyle = col;
-  if (!assis) for (const [px, s] of [[-14, 1], [14, -1]]) { cx.beginPath(); cx.rect(px - 4 + jambe * s, -16, 8, 16); cx.fill(); cx.stroke(); }
-  // corps
-  cx.beginPath(); assis ? cx.ellipse(-4, -22, 20, 22, 0, 0, Math.PI * 2) : cx.ellipse(0, -28, 28, 15, 0, 0, Math.PI * 2); cx.fill(); cx.stroke();
-  cx.strokeStyle = fonce; for (let i = -1; i <= 1; i++) { cx.beginPath(); cx.moveTo(i * 9 - 3, assis ? -40 : -42); cx.lineTo(i * 9 + 1, assis ? -30 : -32); cx.stroke(); }
-  // tête
-  const hx = assis ? 6 : 24, hy = assis ? -50 : -40;
-  cx.strokeStyle = '#4a2a18'; cx.fillStyle = col;
-  cx.beginPath(); cx.moveTo(hx - 13, hy - 6); cx.lineTo(hx - 10, hy - 24); cx.lineTo(hx - 1, hy - 12); cx.lineTo(hx + 6, hy - 24); cx.lineTo(hx + 12, hy - 6); cx.closePath(); cx.fill(); cx.stroke();
-  cx.beginPath(); cx.arc(hx, hy, 14, 0, Math.PI * 2); cx.fill(); cx.stroke();
-  cx.fillStyle = '#2a1a10'; cx.beginPath(); cx.arc(hx + 2, hy - 2, 2.4, 0, Math.PI * 2); cx.arc(hx + 9, hy - 2, 2.4, 0, Math.PI * 2); cx.fill();
-  cx.fillStyle = '#e88a8a'; cx.beginPath(); cx.arc(hx + 7, hy + 4, 2, 0, Math.PI * 2); cx.fill();
-  if (c.vole) pizzaIcone(cx, hx + 16, hy + 8, 11, c.vole);
-  cx.restore();
-  if (assis && Math.sin(t * 2) > .6) texte('Miaou', c.x, c.y - 90, 20, '#4a2a18');
+  const f = Math.floor(ms / 110) % 4;
+  ombre(c.x, c.y, 16);
+  if (c.etat === 'guette') perso('chat', c.x, c.y, 8, Math.min(3, Math.floor(c.t / 1.2)) );
+  else if (c.vole) { const g = c.dir >= 5 && c.dir <= 7; (g ? persoMiroir : perso)('chat', c.x, c.y, 9, f); }
+  else perso('chat', c.x, c.y, c.dir || 0, c.bouge ? 1 + f % 3 : 0);
+  if (c.etat === 'guette' && Math.sin(ms / 500) > .6) texte('Miaou', c.x, c.y - 70, 20, '#4a2a18');
 }
 
 // l'accordéoniste : il joue sur le trottoir ; offre-lui une part et il joue pour ta salle
@@ -173,23 +148,10 @@ function majMusicien(dt) {
   if (m.etat === 'joue' || m.etat === 'joue_dehors' || m.etat === 'boude') { m.bouge = false; if (Math.random() < dt * 2.5) effets.push({ type: 'note', x: m.x + (Math.random() - .5) * 60, y: m.y - 150, t: 0, triste: m.etat === 'boude' }); }
 }
 function dessineMusicien(m) {
-  if (IMG.accordeoniste) {
-    ombre(m.x, m.y, 26);
-    const joue = m.etat === 'joue' || m.etat === 'joue_dehors' || m.etat === 'boude';
-    if (joue) perso('accordeoniste', m.x, m.y, 8, Math.floor(performance.now() / (m.etat === 'boude' ? 420 : 190)) % 4);
-    else perso('accordeoniste', m.x, m.y, m.dir, m.bouge ? cadre(m) : 0);
-    if (m.etat === 'boude') texte('Hmpf…', m.x, m.y - 175, 20, '#6b4a2b');
-    return;
-  }
-  ombre(m.x, m.y, 26); perso('monsieur', m.x, m.y, m.dir, m.bouge ? cadre(m) : 0);
-  if (m.dir === 0 || m.etat.startsWith('joue') || m.etat === 'boude') {   // l'accordéon, en attendant sa planche
-    const s = Math.sin(performance.now() / (m.etat === 'boude' ? 400 : 160)) * 7;
-    cx.fillStyle = '#c8342a'; cx.strokeStyle = '#4a2a18'; cx.lineWidth = 3;
-    cx.fillRect(m.x - 34 - s / 2, m.y - 92, 22, 36); cx.strokeRect(m.x - 34 - s / 2, m.y - 92, 22, 36);
-    cx.fillRect(m.x + 12 + s / 2, m.y - 92, 22, 36); cx.strokeRect(m.x + 12 + s / 2, m.y - 92, 22, 36);
-    cx.fillStyle = '#f6ecd6'; cx.fillRect(m.x - 12 - s / 2, m.y - 88, 24 + s, 28); cx.strokeRect(m.x - 12 - s / 2, m.y - 88, 24 + s, 28);
-    cx.strokeStyle = '#8a6a4a'; for (let i = 1; i < 4; i++) { const x = m.x - 12 - s / 2 + i * (24 + s) / 4; cx.beginPath(); cx.moveTo(x, m.y - 88); cx.lineTo(x, m.y - 60); cx.stroke(); }
-  }
+  ombre(m.x, m.y, 26);
+  const joue = m.etat === 'joue' || m.etat === 'joue_dehors' || m.etat === 'boude';
+  if (joue) perso('accordeoniste', m.x, m.y, 8, Math.floor(performance.now() / (m.etat === 'boude' ? 420 : 190)) % 4);
+  else perso('accordeoniste', m.x, m.y, m.dir, m.bouge ? cadre(m) : 0);
   if (m.etat === 'boude') texte('Hmpf…', m.x, m.y - 175, 20, '#6b4a2b');
 }
 

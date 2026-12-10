@@ -1,0 +1,155 @@
+"""Tests de bout en bout de Mamma Mia Calzone, au format téléphone (Chromium headless).
+
+Usage : python3 outils/test_jeu.py [nom_du_test ...]
+Sans argument, tous les tests s'enchaînent. Chaque test a son propre navigateur (sauvegardes vierges).
+Le jeu est servi depuis le dépôt par un petit serveur local lancé ici même.
+Les scripts du jeu (js/) partagent la portée globale : les tests lisent directement heros, S, clients, etc.
+"""
+import functools, http.server, socketserver, sys, threading, time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+RACINE = Path(__file__).resolve().parents[1]
+PORT = 8791
+CAPTURES = Path('/tmp/pizzeria-tests'); CAPTURES.mkdir(exist_ok=True)
+
+
+def serveur():
+    class Silencieux(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    gestion = functools.partial(Silencieux, directory=str(RACINE))
+    socketserver.TCPServer.allow_reuse_address = True
+    srv = socketserver.ThreadingTCPServer(('127.0.0.1', PORT), gestion)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+class Partie:
+    """Une page de jeu dans un contexte neuf, avec ses erreurs JavaScript."""
+    def __init__(self, nav, params, largeur=390, hauteur=844):
+        self.ctx = nav.new_context(viewport={'width': largeur, 'height': hauteur}, device_scale_factor=1)
+        self.p = self.ctx.new_page(); self.erreurs = []
+        self.p.on('pageerror', lambda e: self.erreurs.append(str(e)))
+        self.p.goto(f'http://127.0.0.1:{PORT}/{params}')
+        self.p.wait_for_function("typeof IMG !== 'undefined' && !!IMG['fond-n1']", timeout=20000)
+        self.p.wait_for_timeout(400)
+
+    def js(self, code, *arg): return self.p.evaluate(code, *arg)
+    def attend(self, cond, secondes=20): self.p.wait_for_function(cond, timeout=secondes * 1000)
+    def ferme_cartes(self):
+        for _ in range(4):
+            b = self.p.query_selector('#carte.ouverte .boutons button')
+            if not b: break
+            b.click(); self.p.wait_for_timeout(250)
+    def capture(self, nom): self.p.screenshot(path=str(CAPTURES / f'{nom}.png'))
+    def fin(self):
+        assert not self.erreurs, self.erreurs
+        self.ctx.close()
+
+
+def t_accueil(nav):
+    j = Partie(nav, '?neuf')
+    assert j.p.locator('#accueil .partie').count() == 3
+    j.capture('accueil')
+    j.p.locator('#accueil .partie').first.locator('button.jouer').click(force=True)
+    j.attend("document.querySelector('#carte.ouverte')"); j.ferme_cartes()
+    j.p.keyboard.down('ArrowDown'); j.p.wait_for_timeout(400); j.p.keyboard.up('ArrowDown')
+    assert j.js('S.vus.bouge'), 'Marco ne bouge pas'
+    j.fin()
+
+
+def t_premier_service(nav):
+    j = Partie(nav, '?direct&neuf&pilote&vitesse=8')
+    j.attend('S.vus.encaisse', 40)
+    j.capture('premier-service'); j.fin()
+
+
+def t_progression(nav):
+    """Trois minutes de jeu au pilote : on achète, on embauche, rien ne casse."""
+    j = Partie(nav, '?direct&neuf&pilote&vitesse=6')
+    j.p.wait_for_timeout(30000)
+    r = j.js('({meubles: S.meubles.length, achats: Object.keys(S.achats).length, equipe: equipe.length})')
+    assert r['meubles'] >= 2 and r['achats'] >= 2, r
+    j.capture('progression'); j.fin()
+
+
+def t_evenements(nav):
+    for evt in ['critique', 'touristes', 'chat', 'accordeon', 'pluie', 'sanssou', 'lettre']:
+        j = Partie(nav, f'?direct&neuf&pilote&vitesse=4&evt={evt}')
+        j.js("window.__vus = []; setInterval(() => EVT && !__vus.includes(EVT.id) && __vus.push(EVT.id), 50)")
+        j.attend(f"__vus.includes('{evt}')", 45)
+        j.p.wait_for_timeout(2500); j.capture(f'evt-{evt}'); j.fin()
+
+
+def t_trattoria(nav):
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&vitesse=3')
+    j.ferme_cartes()
+    assert j.js('!planSalle'), 'la caméra doit suivre Marco par défaut'
+    j.js("window.__t = {four: false, service: false}; (function f(){ __t.four ||= FOUR.dedans.length > 0; __t.service ||= clients.some(c => c.etat === 'mange'); requestAnimationFrame(f); })()")
+    j.attend('__t.four && __t.service', 30)
+    j.capture('trattoria'); j.fin()
+
+
+def t_rue(nav):
+    j = Partie(nav, '?direct&essai-quartier&olive&promenade', 1366, 800)
+    j.ferme_cartes()
+    j.attend('quartierPret()', 20)
+    j.js("const p = positionRue(); heros.x += DEVANTURES.trattoria + PORTE.x - p.x; heros.y = 1864")
+    j.p.keyboard.down('ArrowUp')
+    j.attend("RESTAURANT === 'trattoria' && heros.y < 1510", 15)
+    j.p.keyboard.up('ArrowUp'); j.capture('rue'); j.fin()
+
+
+def t_epicerie(nav):
+    j = Partie(nav, '?direct&essai-quartier&olive&epicerie&restaurant=trattoria&vitesse=3')
+    j.ferme_cartes()
+    j.p.locator('#btn-carnet').click()
+    j.p.get_by_role('button', name='Affaires').first.click()
+    j.p.get_by_role('button', name='Préparer le panier').first.click()
+    j.p.get_by_role('button', name='Reprendre le jeu').first.click()
+    j.p.reload(); j.attend('S.epicerie?.panier', 15)
+    j.capture('epicerie'); j.fin()
+
+
+def t_histoire(nav):
+    for choix, issue in (('Rompre', 'rupture'), ('Garder', 'pacte')):
+        j = Partie(nav, '?direct&essai-quartier&olive&jeudi&restaurant=trattoria')
+        j.ferme_cartes()
+        j.js("const t = tableDuJeudi(); Object.assign(heros, {x: t.x + 94, y: t.y + 80})"); j.p.wait_for_timeout(400)
+        assert j.p.inner_text('#quartier-action') == 'Parler à Nino'
+        j.p.click('#quartier-action'); j.p.wait_for_timeout(300)
+        j.p.click(f"#carte button:has-text('{choix}')")
+        assert j.js('S.histoireMarco.quai.issue') == issue
+        j.capture(f'histoire-{issue}'); j.fin()
+
+
+def t_parties(nav):
+    """Effacer la seule partie existante la supprime vraiment (pas de sauvegarde automatique qui la recrée)."""
+    j = Partie(nav, '?neuf')
+    j.p.locator('#accueil .partie').first.locator('button.jouer').click(force=True)
+    j.attend("document.querySelector('#carte.ouverte')"); j.ferme_cartes(); j.p.wait_for_timeout(3500)
+    j.p.goto(f'http://127.0.0.1:{PORT}/'); j.attend("document.querySelector('#accueil .partie')")
+    assert 'Emplacement libre' not in j.p.inner_text('#accueil .partie')
+    x = j.p.locator('#accueil .partie').first.locator('button.effacer')
+    x.click(force=True); x.click(force=True); j.p.wait_for_timeout(3500)
+    assert 'Emplacement libre' in j.p.inner_text('#accueil .partie')
+    j.fin()
+
+
+TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
+
+if __name__ == '__main__':
+    choisis = sys.argv[1:] or list(TESTS)
+    srv = serveur(); echecs = 0
+    with sync_playwright() as pw:
+        nav = pw.chromium.launch(args=['--no-sandbox'])
+        for nom in choisis:
+            t0 = time.time()
+            try:
+                TESTS[nom](nav); print(f'ok     {nom} ({time.time() - t0:.0f} s)', flush=True)
+            except Exception as e:
+                echecs += 1; print(f'ÉCHEC  {nom} : {str(e).splitlines()[0][:300]}', flush=True)
+        nav.close()
+    srv.shutdown()
+    print(f'{len(choisis) - echecs}/{len(choisis)} tests réussis — captures dans {CAPTURES}')
+    sys.exit(1 if echecs else 0)

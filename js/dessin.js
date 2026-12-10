@@ -167,11 +167,6 @@ function bulle(x, y, frac, k, texteBulle) {
   if (k) pizzaIcone(cx, x, y, 20, k); else texte(texteBulle, x, y + 10, 26, '#3f6b35');
   if (frac !== undefined) { cx.strokeStyle = frac > .5 ? '#3f6b35' : frac > .25 ? '#d89a2a' : '#b8362a'; cx.lineWidth = 5; cx.beginPath(); cx.arc(x, y, 33, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, frac)); cx.stroke(); }
 }
-function marquePoste(sp, actif, t) {   // empreinte au sol : on voit où se placer
-  cx.save(); cx.globalAlpha = actif ? .95 : .4 + .15 * Math.sin(t / 300);
-  cx.strokeStyle = '#f2b632'; cx.lineWidth = 4; cx.setLineDash([10, 7]);
-  cx.beginPath(); cx.ellipse(sp.x, sp.y - 4, 34, 13, 0, 0, Math.PI * 2); cx.stroke(); cx.restore();
-}
 const PETRIR_DY = 0;   // les postes du plan sont collés à la table : les mains tombent sur le plateau
 function dessinePaton(x, y, largeur) {
   const im = IMG['pate-crue'];

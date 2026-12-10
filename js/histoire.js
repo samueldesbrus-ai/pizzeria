@@ -91,7 +91,8 @@ function agitJeudi() {
     mission.issue = issue; mission.phase = 'termine'; histoireMarco().issue = issue; sauve();
     carteJeudi('Après le service', issue === 'rupture'
       ? 'Marco rend le ticket et tient bon. Le pardessus se lève sans un mot. Giulia retire le carton « réservé » et rapproche deux chaises pour les prochains clients.'
-      : 'Giulia recompte la caisse et pose le carton sur la table. Pendant les trois prochains encaissements, ce couvert reste réservé.');
+      : 'Giulia recompte la caisse et pose le carton sur la table. Pendant les trois prochains encaissements, ce couvert reste réservé.',
+      [{ txt: 'Reprendre le service', act() {} }]);
   };
   carteJeudi('Le couvert du fond', 'Nino pose le ticket sous une assiette intacte. À côté de lui, l’homme au pardessus parle doucement : « On demande juste que tu laisses cette table libre le jeudi. Comme autrefois, à Naples. »', [
     { txt: 'Rompre l’accord', act() { conclut('rupture'); } },

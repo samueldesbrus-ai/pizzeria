@@ -121,7 +121,6 @@ const POSTES = {
   caisse: [{ x: 300, y: 702, dir: 0 }],
   passe: [{ x: 156, y: 644, dir: 4 }, { x: 219, y: 644, dir: 4 }],   // côté salle du passe-plat : on y prend les pizzas prêtes
 };
-const ZONE_CAISSE = { x0: 195, x1: 405, y0: 678, y1: 745 };   // n'importe où derrière le comptoir, on encaisse
 // zones d'action de Marco : il y travaille dès qu'il y entre (prendre, poser, enfourner, sortir) ; pétrir et encaisser demandent de s'arrêter
 // zones de contact : on agit dès qu'on touche le meuble, de n'importe quel côté accessible, même en poussant le joystick contre lui
 const ZONES = {
