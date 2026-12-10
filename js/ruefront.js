@@ -49,12 +49,36 @@ function unifieFacade() {
   gt.fillStyle = 'rgba(70,20,15,.45)'; gt.fillText(nom, (x0 + x1) / 2 + 2, 547, x1 - x0 - 24);
   gt.fillStyle = '#f3dfb4'; gt.fillText(nom, (x0 + x1) / 2, 545, x1 - x0 - 24);
   IMG[cle] = t;
+  // le rez-de-chaussée en deux calques : la maçonnerie, et ce qu'on voit à travers les vitres depuis la rue
+  const rdc = TRANCHE.sol - TRANCHE.rdc, calque = () => { const k = document.createElement('canvas'); k.width = LARGEUR_TRATTORIA; k.height = rdc; return k; };
+  const mur = calque(), vue = calque(), gm = mur.getContext('2d'), gv = vue.getContext('2d');
+  gm.drawImage(t, CALAGE, TRANCHE.rdc, LARGEUR_TRATTORIA, rdc, 0, 0, LARGEUR_TRATTORIA, rdc);
+  gv.drawImage(mur, 0, 0);
+  gm.globalCompositeOperation = 'destination-out'; vitres(gm); gm.fill();
+  gv.globalCompositeOperation = 'destination-in'; vitres(gv); gv.fill();
+  RDC.mur = mur; RDC.vue = vue;
+  // la salle : son sol continue sous les vitres, un léger reflet, puis la maçonnerie de La Fornace
   const fond = ORIGINAUX.olive, c = document.createElement('canvas');
   c.width = fond.width; c.height = fond.height;
   const g = c.getContext('2d');
   g.drawImage(fond, 0, 0);
-  g.drawImage(t, CALAGE, TRANCHE.rdc, LARGEUR_TRATTORIA, TRANCHE.sol - TRANCHE.rdc, 0, HAUT_RDC, LARGEUR_TRATTORIA, SEUIL_RUE - HAUT_RDC);
+  g.save(); g.translate(0, HAUT_RDC); vitres(g); g.clip();
+  g.drawImage(fond, 0, 362 - HAUT_RDC);           // le carrelage pris 362 plus haut dans la salle, sans la frise du bas
+  g.fillStyle = 'rgba(214,232,238,.16)'; g.fillRect(0, 0, LARGEUR_TRATTORIA, rdc);
+  g.fillStyle = 'rgba(255,255,255,.13)';
+  for (const [x, l] of [[40, 34], [92, 12], [450, 22], [790, 46], [866, 16], [1020, 40], [1100, 14]]) {   // reflets en biais
+    g.beginPath(); g.moveTo(x, rdc); g.lineTo(x + l, rdc); g.lineTo(x + l + 150, 0); g.lineTo(x + 150, 0); g.closePath(); g.fill();
+  }
+  g.restore();
+  g.drawImage(mur, 0, HAUT_RDC);
   IMG['trattoria-olive'] = c;
+}
+const RDC = {};
+function vitres(g) {   // les surfaces vitrées du rez-de-chaussée de La Fornace (coordonnées dans le rez-de-chaussée)
+  g.beginPath();
+  g.rect(32, 58, 84, 148); g.rect(124, 58, 84, 148);                    // la fenêtre à rideaux, de part et d'autre du meneau
+  g.moveTo(433, 322); g.lineTo(433, 112); g.arc(473.5, 112, 40.5, Math.PI, 0); g.lineTo(514, 322); g.closePath();   // l'ouverture de la porte
+  g.rect(752, 108, 460, 154);                                           // la vitrine du four
 }
 
 function bougeRueFace(dx, dy) {
@@ -69,7 +93,8 @@ function bougeRueFace(dx, dy) {
 }
 function majRueFace(dt) {
   const cible = heros.y < SEUIL_RUE ? 1 : 0;
-  bascule = cible > bascule ? Math.min(1, bascule + dt / .9) : Math.max(0, bascule - dt / .9);
+  if (cible > bascule) bascule = Math.min(1, bascule + dt / .9);
+  else if (cible < bascule) bascule = Math.max(0, bascule - dt / .9);
   for (const p of passantsFace) {
     if (p.pause > 0) { p.pause -= dt; continue; }
     p.x += p.v * dt; p.pas += Math.abs(p.v) * dt / 90;
@@ -114,8 +139,9 @@ function dessineRueFace(temps) {
   }
   // 3. la façade de La Fornace : le rez-de-chaussée reste (c'est celui de la salle), les étages se replient vers lui
   if (e < 1) {
-    const im = IMG['rue-a' + (FORNACE + 1)], rdc = TRANCHE.sol - TRANCHE.rdc;
-    cx.drawImage(im, CALAGE, TRANCHE.rdc, LARGEUR_TRATTORIA, rdc, 0, HAUT_RDC, LARGEUR_TRATTORIA, rdc);
+    const im = IMG['rue-a' + (FORNACE + 1)];
+    cx.drawImage(RDC.mur, 0, HAUT_RDC);
+    cx.globalAlpha = 1 - e; cx.drawImage(RDC.vue, 0, HAUT_RDC); cx.globalAlpha = 1;   // l'intérieur peint s'efface, la salle apparaît derrière la vitre
     const hEtages = TRANCHE.rdc * (1 - e);
     if (hEtages > .5) {
       cx.drawImage(im, CALAGE, 0, LARGEUR_TRATTORIA, TRANCHE.rdc, 0, HAUT_RDC - hEtages, LARGEUR_TRATTORIA, hEtages);
