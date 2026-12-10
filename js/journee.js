@@ -32,11 +32,14 @@ function journee() {   // les comptes du jour, dans la sauvegarde
 // Salaires du soir (décision de Samuel) : une journée de SMIG parisien vaut environ 15 F
 const SALAIRES = { commis: 12, serveuse: 14, caissier: 15, pizzaiolo: 20 };
 const metierPaye = a => metier(a) || (['enzo', 'rosa', 'lino'].includes(a.nom) ? 'pizzaiolo' : null);
+const salairesDuSoir = () => [...equipe, ...(enCourse ? [enCourse] : [])].filter(a => !a.fin).reduce((t, a) => t + (SALAIRES[metierPaye(a)] || 0), 0);
 const moralEquipe = () => S.impayes ? Math.max(.7, 1 - .15 * S.impayes) : 1;   // salaires impayés : l'équipe traîne les pieds
 function noteServi(n) { const j = journee(); j.servis++; j.recettes += n; }
 function noteFache() { journee().faches++; }
 
 function avanceJournee(dt) {
+  if (!(dt > 0)) return;
+  if (!Number.isFinite(heureService)) heureService = DEBUT_JOURNEE + 210;   // heure perdue : on reprend au service du midi
   if (heureService < DEBUT_JOURNEE) heureService = DEBUT_JOURNEE;   // ancienne sauvegarde prise en pleine nuit
   const m = momentDuJour();
   if (!m) {   // 22 h : on ne reçoit plus personne ; le bilan quand la salle est vide

@@ -112,8 +112,7 @@ function majReserve(dt) {
   u.reste -= dt;
   if (u.reste > 0) return;
   range(u.k, u.n, u.gamme);
-  if (enCourse && equipe.some(e => e.nom === enCourse.nom)) enCourse = null;   // déjà revenu (changement de restaurant)
-  if (enCourse) { Object.assign(enCourse, { x: PORTE.x, y: SEUIL_RUE - 40, chemin: null, pause: 0 }); equipe.push(enCourse); }
+  if (enCourse && !equipe.some(e => e.nom === enCourse.nom)) { Object.assign(enCourse, { x: PORTE.x, y: SEUIL_RUE - 40, chemin: null, pause: 0 }); equipe.push(enCourse); }   // déjà revenu par une embauche : pas de doublon
   annonce(`${INGREDIENTS[u.k].nom} livrée${enCourse ? ' : ' + (NOM_AFF[enCourse.nom] || enCourse.nom) + ' reprend son poste' : ''}.`);
   enCourse = null; S.urgence = null; sauve();
 }
@@ -142,10 +141,10 @@ function rendReserve(liste) {
   const tete = articleGestion(liste, urgence ? 'En plein service' : 'Restaurant fermé',
     urgence ? `Une course d’urgence : 10 portions à +30 %, sans remise. ${S.urgence ? 'Une course est déjà partie.' : 'Quelqu’un quitte son poste le temps d’y aller.'}`
       : 'Le garçon de l’épicier livre tout de suite. Les gros lots se négocient.');
+  tete.classList.add('sous-carnet');   // la gamme choisie apparaît enfoncée
   for (const [g, gm] of Object.entries(GAMMES)) {
-    const choisie = S.gamme === g;
-    const b = boutonCarnet((choisie ? '✓ ' : '') + gm.nom + (g === 'italie' ? ' · +60 %' : ''), () => { S.gamme = g; sauve(); rendCarnet(); });
-    b.setAttribute('aria-pressed', String(choisie)); if (!choisie) b.style.opacity = '.55'; tete.append(b);
+    const b = boutonCarnet(gm.nom + (g === 'italie' ? ' · +60 %' : ''), () => { S.gamme = g; sauve(); rendCarnet(); });
+    b.setAttribute('aria-pressed', String(S.gamme === g)); tete.append(b);
   }
   if (S.credit.du > 0 || S.credit.fois) {
     articleGestion(liste, 'Ardoise chez l’épicier', `Tu lui dois ${francs(S.credit.du)} (crédit ${S.credit.fois}/${CREDITS_MAX}). Remboursé le soir, au bilan. Pas de remise tant que l’ardoise court.`);
@@ -172,5 +171,5 @@ function pilReserve() {   // le pilote automatique (tests) refait ses courses
   if (S.urgence) return;
   const bas = Object.keys(INGREDIENTS).find(k => stockDe(k) < 12);
   if (!bas) return;
-  if (enUrgence()) courseUrgence(bas, 'maison'); else acheteIngredient(bas, LOTS[1], 'maison');
+  if (enUrgence()) courseUrgence(bas, 'maison'); else acheteIngredient(bas, LOTS[1], "maison");
 }

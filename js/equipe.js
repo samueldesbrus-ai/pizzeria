@@ -127,6 +127,7 @@ function pilAchat() {
   if (RECETTES[id]) { if (S.argent >= RECETTES[id].cout) { S.argent -= RECETTES[id].cout; S.recettes[id] = 1; S.carte[id] = 1; pilIdx++; } return; }
   const it = CATALOGUE.find(i => i.id === id); const [, refus] = etatAchat(it);
   if (refus && refus.startsWith('Il manque')) return; if (refus) { pilIdx++; return; }
+  if (S.argent - salairesDuSoir() < it.prix()) return;   // le pilote garde de quoi payer l'équipe ce soir
   achete(it, ou); pilIdx++;
 }
 function pilote() {

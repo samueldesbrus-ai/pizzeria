@@ -76,8 +76,7 @@ def t_progression(nav):
 def t_evenements(nav):
     for evt in ['critique', 'touristes', 'chat', 'accordeon', 'pluie', 'sanssou', 'lettre']:
         j = Partie(nav, f'?direct&neuf&pilote&vitesse=4&evt={evt}')
-        j.js("window.__vus = []; setInterval(() => EVT && !__vus.includes(EVT.id) && __vus.push(EVT.id), 50)")
-        try: j.attend(f"__vus.includes('{evt}')", 45)
+        try: j.attend(f"journalEvts.includes('{evt}')", 45)   # le jeu note chaque lancement, même un événement instantané
         except Exception: raise AssertionError(f"{evt} ne s'est pas lancé : " + str(j.js("({evt: EVT && EVT.id, force: forceEvt, prochain: prochainEvt, encaisse: S.vus.encaisse, clients: clients.map(c => c.etat).join(',')})")))
         j.p.wait_for_timeout(2500); j.capture(f'evt-{evt}'); j.fin()
 
@@ -136,7 +135,7 @@ def t_journee(nav):
     j.attend("momentDuJour()?.id === 'soir'", 5)
     j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
     j.js("clients.length = 0"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
-    assert 'comptes' in j.js("document.querySelector('#carte h2').textContent"), 'carte du bilan'
+    assert 'baisse le rideau' in j.js("document.querySelector('#carte .sur').textContent"), 'carte du bilan'
     j.capture('bilan'); j.p.click('#carte .boutons button')
     j.attend("S.jour === 2 && momentDuJour()?.id === 'matin'", 5)
     j.fin()

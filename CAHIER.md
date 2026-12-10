@@ -62,28 +62,18 @@ Décisions de Samuel (10 déc.) : on commence le cœur du jeu par la journée ; 
 - `S.jour`, `S.journee` (comptes du jour) ; l'heure et les comptes sont communs aux deux restaurants (on ne reprend plus l'heure de la salle en y entrant).
 - À venir sur ce squelette : les courses (ingrédients, stock, commerçants), les rencontres et intrigues, l'aménagement pendant le temps libre.
 
-## Économie : stocks, courses, salaires (décisions de Samuel, 10 déc. — codé le 10 déc.)
-Document de travail : https://claude.ai/artifact/XiWbZw5PfNkvGVqmbidEvx (état de l'art, repères 1964, réglages proposés).
-- Stock d'ingrédients (farine, sauce, tomates, olives…), **sans péremption** pour l'instant ; 8 ingrédients au plus.
-- **Gammes de produits** : la gamme change le prix d'achat et la qualité de la pizza (pourboires, réputation).
-- **Gros volumes négociés** (décision stratégique) ; réserve à place limitée.
-- **Courses d'urgence** dans la journée : on envoie quelqu'un, plus cher (prix non négociés) ; la rupture fait perdre du temps aux clients et aux employés.
-- **Prix réels de 1964** : tout le jeu à rééchelonner (≈ ÷ 3 ; Margherita ≈ 3 F ; une journée de SMIG à Paris ≈ 15 F).
-- **Salaires chaque soir**, dans le bilan.
-- **Crédit de l'épicier** une ou deux fois, avec intérêts ; il pèse sur les négociations. Salaires impayés : la confiance des employés baisse (et la relation avec Giulia).
-- Loyer : pas encore tranché.
-
-## Économie telle que codée (js/reserve.js, js/journee.js)
-Préconisation validée par Samuel : réaliste dans le ton, généreux dans les chiffres (« comme un film d'époque »).
-- **Francs de 1964** : `francs(v)` affiche (centimes, espace insécable), `arrondiF` arrondit aux 5 centimes, `F64` convertit les anciens montants du catalogue (÷ 3). Margherita 3 F ; pourboire max 1 F. Les parties commencées avant sont divisées par 3 une fois (`S.francs1964`).
-- **Réserve** : 6 ingrédients (farine, sauce, mozzarella, charcuterie, légumes, olives), `COMPOSITION` par pizza (matière 15 à 40 % du prix), sans péremption, 150 portions max par ingrédient. Colis de la Mamma au départ. Les ingrédients partent **à la commande** ; une pizza infaisable est rayée de l'ardoise et les clients en choisissent une autre.
-- **Carnet › Affaires › Réserve** : 2 gammes (de la maison ×1, importé d'Italie ×1,6 → jusqu'à +0,50 F de pourboire), lots de 10 / 50 (−10 %) / 100 (−20 %), « Compléter comme hier ». Restaurant fermé : livraison immédiate.
-- **Course d'urgence** pendant un service : 10 portions à +30 %, sans remise ; un employé (commis d'abord) quitte la salle ~45 s, sinon le livreur (~60 s). `enCourse` ne peut pas être réembauché pendant ce temps.
-- **Crédit de l'épicier** : 2 fois au plus, +10 % ; pas de remise tant que l'ardoise court ; remboursé le soir.
-- **Salaires du soir** (`SALAIRES`) : commis 12 F, serveuse 14 F, caissier 15 F, pizzaiolo 20 F. Impayés : `S.impayes` ralentit l'équipe (`moralEquipe`), `S.giuliaImpayee` gardé pour l'histoire de Giulia.
-- **Bilan du soir** = « Le cahier de comptes » : servis, recettes, courses, salaires, achats pour la salle, ardoise, gain du jour.
-- Simulation de 4 journées au pilote automatique : ~240 à 290 F de recettes par jour au départ ; courses ≈ 15-20 %, salaires ≈ 20-25 %.
-- Pas de loyer pour l'instant (la propriétaire pourra venir plus tard comme personnage).
+## Économie : francs de 1964, réserve, salaires (js/reserve.js, js/journee.js)
+Décisions de Samuel (10 déc.) ; document de travail : https://claude.ai/artifact/XiWbZw5PfNkvGVqmbidEvx
+- **Francs de 1964** : tout le jeu ÷ 3 (Margherita 3 F, une journée de SMIG parisien ≈ 15 F). `francs(v)` pour afficher, `arrondiF` aux 5 centimes, `F64` convertit les anciens montants du catalogue. Les parties d'avant sont divisées par 3 une fois (`s.francs1964`).
+- **Réserve** : 6 ingrédients (farine, sauce, mozzarella, charcuterie, légumes et herbes, olives et anchois), `COMPOSITION` par pizza (matière 15 à 40 % du prix), sans péremption, 150 portions de place par ingrédient. Colis de la Mamma au départ. Les ingrédients partent **à la commande** (`arrivee` → `consomme`).
+- **Rupture** : une pizza dont il manque un ingrédient est rayée ; le client choisit dans ce qui reste ; réserve vide → plus de clients et une annonce.
+- **Gammes** : De la maison (×1) ou Importé d’Italie (×1,6) ; la part importée d’une pizza donne jusqu’à 50 centimes de pourboire en plus.
+- **Lots** : 10 (prix catalogue), 50 (−10 %), 100 (−20 %) ; « Compléter comme hier ». Livré tout de suite quand le restaurant est fermé.
+- **Course d’urgence** en service : 10 portions à +30 %, sans remise ; un employé (commis, sinon serveuse) quitte l’équipe 45 s ; sans employé, le livreur met 60 s.
+- **Salaires du soir** dans le bilan : commis 12 F, serveuse 14 F, caisse 15 F, pizzaiolo 20 F. Impayés : l’équipe ralentit (−15 % par soir impayé), Giulia s’en souvient (`S.giuliaImpayee`).
+- **Crédit de l’épicier** : deux fois au plus, 10 % d’intérêt, remboursé au bilan ; pas de remise sur volume tant que l’ardoise court.
+- Le bilan est « Le cahier de comptes » : servis, recettes, courses, salaires, achats pour la salle, ardoise, gain.
+- Pas encore : loyer (non tranché), courses à pied dans la rue (quand la rue de face sera prête), mode des ingrédients.
 
 ## Les lieux
 - **Boui-boui** (1 080 × 1 920) : la cloison s'ouvre, puis la rénovation apporte finitions et cuisine ouverte (deux plans, second four).

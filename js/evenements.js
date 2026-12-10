@@ -32,7 +32,9 @@ const EVENEMENTS = {
   lettre: { poids: .8, ok: () => secretsTrouves() < SECRETS.length,
     debut(e) { e.dur = 1; lettreDeNaples(); } },
 };
+const journalEvts = [];   // les événements lancés depuis l'ouverture de la page (lu par les tests)
 function lanceEvt(id) {
+  journalEvts.push(id);
   if (EVT) finEvt();
   EVT = { id, t: 0, dur: 60 }; dernierEvt = id; EVENEMENTS[id].debut(EVT);
 }

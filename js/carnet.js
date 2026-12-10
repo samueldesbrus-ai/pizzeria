@@ -74,7 +74,7 @@ function rendCarnet() {
     sousMenu.append(b);
   }
   liste.append(sousMenu);
-  carnetEl.querySelector('.solde').textContent = `${francs(Math.floor(S.argent * 20) / 20)} · ★ ${reputation().toFixed(2).replace('.', ',')}`;
+  carnetEl.querySelector('.solde').textContent = `${francs(Math.floor(S.argent * 20) / 20)}${salairesDuSoir() ? ' (salaires ce soir : ' + francs(salairesDuSoir()) + ')' : ''} · ★ ${reputation().toFixed(2).replace('.', ',')}`;
   if (ongletCarnet === 'epicerie') { rendEpicerie(liste); return; }
   if (ongletCarnet === 'reserve') { rendReserve(liste); return; }
   if (ongletCarnet === 'carte') {

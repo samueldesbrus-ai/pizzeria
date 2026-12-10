@@ -28,7 +28,7 @@ PLANCHES = [   # fichier, (nom, hauteur dans le monde) × 2
     ('spritesheet_rétro_parisien_bouquiniste_et_coutur.png', ('bouquiniste', 140), ('couturiere', 132)),
     ('spritesheet_rétro_parisien_concierge_et_maman_au.png', ('concierge', 140), ('maman', 134)),
     # planche de 1024 × 1536 à trois personnages : 4 lignes, puis 3, puis 3
-    ('trois_habitants_yeye_moustachu_rousse.png', ('yeye', 130, 4), ('moustachu', 140, 3), ('rousse', 132, 3)),
+    ('trois_habitants_yeye_moustachu_rousse.png', ('pois', 130, 4), ('moustachu', 140, 3), ('rousse', 132, 3)),
 ]
 
 

@@ -18,7 +18,7 @@ const BANDE_Y1 = imgY(922);                        // bord de la chaussée
 const HAUT_RDC = imgY(TRANCHE.rdc);
 let bascule = 1;                                   // 0 = rue vue de face, 1 = salle vue de dessus
 const passantsFace = [
-  ['marin', -4300, 905, 70], ['concierge', -2600, 840, -48], ['yeye', -900, 880, 62], ['bouquiniste', 1650, 850, -55],
+  ['marin', -4300, 905, 70], ['concierge', -2600, 840, -48], ['pois', -900, 880, 62], ['bouquiniste', 1650, 850, -55],
   ['moustachu', 3050, 912, 44], ['rousse', -3500, 870, 58], ['photographe', -50, 900, -66], ['maman', 4000, 845, -50],
 ].map(([nom, x, y, v]) => ({ nom, x, y: imgY(y), v, pas: 0, pause: 0 }));
 
