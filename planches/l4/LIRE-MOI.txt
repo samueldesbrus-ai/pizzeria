@@ -1,0 +1,4 @@
+PIZZERIA — ARCHIVE DES PLANCHES
+
+Toutes les generations uniques disponibles et les references originales.
+Les planches sont conservees telles que generees : certaines grilles sont irregulieres, des vues sont manquantes ou rognees, et les fonds ne sont pas tous transparents. Les GIF sont des apercus generes, pas des tests extraits des planches finales. Les spritesheets necessitent un controle et un decoupage avant integration. Aucun changement sur GitHub.

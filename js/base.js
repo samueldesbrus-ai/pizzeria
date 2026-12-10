@@ -62,6 +62,17 @@ const GOUTS = {   // recettes préférées de chaque client
 // qui entre par hasard : les plus fréquents d'abord ; les autres n'arrivent que par un événement
 const FREQ = { ouvrier: 1, dame: 1, etudiant: 1, monsieur: 1, jeunehomme: 1, jeunefemme: 1, mamie: 1, facteur: .7, supporter: .6, peintre: .6,
   chanteuse: .5, religieuse: .5, agent: .5, marie: .35, vedette: .15 };
+// lot 4 : vingt habitants du quartier (planches/l4) — goûts et fréquence
+Object.assign(GOUTS, {
+  marin: ['marinara', 'napoletana'], jazzman: ['diavola', 'quattro'], photographe: ['margherita', 'capricciosa'], secretaire: ['margherita', 'funghi'],
+  postier: ['funghi', 'calzone'], vendeuse: ['margherita', 'ortolana'], professeur: ['quattro', 'napoletana'], hippie: ['ortolana', 'bianca'],
+  glacier: ['margherita', 'marinara'], lyceenne: ['margherita', 'diavola'], poete: ['bianca', 'marinara'], elegante: ['prosciutto', 'quattro'],
+  ramoneur: ['calzone', 'diavola'], bourgeoise: ['prosciutto', 'capricciosa'], disquaire: ['diavola', 'funghi'], rocker: ['diavola', 'calzone'],
+  bouquiniste: ['napoletana', 'quattro'], couturiere: ['ortolana', 'margherita'], concierge: ['marinara', 'calzone'], maman: ['margherita', 'funghi'],
+});
+Object.assign(FREQ, { marin: .5, jazzman: .45, photographe: .5, secretaire: .6, postier: .55, vendeuse: .6, professeur: .5, hippie: .4,
+  glacier: .5, lyceenne: .55, poete: .45, elegante: .4, ramoneur: .45, bourgeoise: .45, disquaire: .5, rocker: .5, bouquiniste: .5,
+  couturiere: .55, concierge: .55, maman: .6 });
 const FREQ_PARISIENS = { employe: .65, fleuriste: .65, yeye: .7, mecanicien: .65, pianiste: .45, antiquaire: .5,
   artiste: .65, monsieurEcharpe: .65, cycliste: .6, infirmiere: .6 };
 const PERSOS_CLIENTS = Object.keys(FREQ);

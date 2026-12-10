@@ -12,7 +12,8 @@ function dessineClientAssis(c, ms) {
     return;
   }
   const vues = ASSIS[c.nom];
-  if (!vues || !IMG.assis) return;
+  if (!vues) return assisDepuisMarche(c, ms);
+  if (!IMG.assis) return;
   const images = vues[siege.vue] || vues.dos;
   const mange = c.etat === 'mange';
   const [sx, sy, w, h, ax, ay] = images[mange && Math.floor(ms / 740 + x * .02) % 3 !== 0 ? 1 : 0];
@@ -20,6 +21,33 @@ function dessineClientAssis(c, ms) {
   cx.translate(x, y);
   if (siege.miroir) cx.scale(-1, 1);
   cx.drawImage(IMG.assis, sx, sy, w, h, -ax, -ay, w, h);
+  cx.restore();
+}
+// Client sans pose assise dessinée (lot 4) : le haut de sa pose debout vue de dos, de face ou de profil selon le siège,
+// coupé aux hanches avec la taille fondue sur l'assise. Pour une vraie pose assise, ajouter le client à a/assis.json.
+const ASSIS_MARCHE = {};
+function assiseMarche(nom, vue) {
+  const k = nom + '/' + vue; if (k in ASSIS_MARCHE) return ASSIS_MARCHE[k];
+  const m = META.persos[nom], i = IMG[nom]; if (!m || !i || !i.width) return null;
+  const ligne = vue === 'dos' ? 4 : vue === 'face' ? 0 : 2;
+  const c = document.createElement('canvas'); c.width = m.w; c.height = m.h; const g = c.getContext('2d');
+  g.drawImage(i, 0, ligne * m.h, m.w, m.h, 0, 0, m.w, m.h);
+  const a = g.getImageData(0, 0, m.w, m.h).data; let haut = 0;
+  for (let y = 0; y < m.h && !haut; y++) for (let x = 0; x < m.w; x++) if (a[(y * m.w + x) * 4 + 3] > 60) { haut = y; break; }
+  const hanches = Math.round(haut + (m.ay - haut) * .6);
+  const r = document.createElement('canvas'); r.width = m.w; r.height = hanches; const rg = r.getContext('2d');
+  rg.drawImage(c, 0, 0);
+  rg.globalCompositeOperation = 'destination-out';
+  const fondu = rg.createLinearGradient(0, hanches - 16, 0, hanches); fondu.addColorStop(0, 'rgba(0,0,0,0)'); fondu.addColorStop(1, '#000');
+  rg.fillStyle = fondu; rg.fillRect(0, hanches - 16, m.w, 16);
+  return (ASSIS_MARCHE[k] = { img: r, ax: m.ax, d: m.d });
+}
+function assisDepuisMarche(c, ms) {
+  const { siege, x, y } = c.place, a = assiseMarche(c.nom, siege.vue); if (!a) return;
+  const hoche = c.etat === 'mange' ? Math.max(0, Math.sin(ms / 200 + x)) * 3 : 0;
+  cx.save(); cx.translate(x, y + 4 + hoche);
+  if (siege.miroir) cx.scale(-1, 1);
+  cx.drawImage(a.img, -a.ax / a.d, -a.img.height / a.d, a.img.width / a.d, a.img.height / a.d);
   cx.restore();
 }
 function coucheTable(t, modele, points) {

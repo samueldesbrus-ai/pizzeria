@@ -77,7 +77,8 @@ def t_evenements(nav):
     for evt in ['critique', 'touristes', 'chat', 'accordeon', 'pluie', 'sanssou', 'lettre']:
         j = Partie(nav, f'?direct&neuf&pilote&vitesse=4&evt={evt}')
         j.js("window.__vus = []; setInterval(() => EVT && !__vus.includes(EVT.id) && __vus.push(EVT.id), 50)")
-        j.attend(f"__vus.includes('{evt}')", 45)
+        try: j.attend(f"__vus.includes('{evt}')", 45)
+        except Exception: raise AssertionError(f"{evt} ne s'est pas lancé : " + str(j.js("({evt: EVT && EVT.id, force: forceEvt, prochain: prochainEvt, encaisse: S.vus.encaisse, clients: clients.map(c => c.etat).join(',')})")))
         j.p.wait_for_timeout(2500); j.capture(f'evt-{evt}'); j.fin()
 
 
