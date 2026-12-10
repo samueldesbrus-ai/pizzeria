@@ -62,6 +62,17 @@ Décisions de Samuel (10 déc.) : on commence le cœur du jeu par la journée ; 
 - `S.jour`, `S.journee` (comptes du jour) ; l'heure et les comptes sont communs aux deux restaurants (on ne reprend plus l'heure de la salle en y entrant).
 - À venir sur ce squelette : les courses (ingrédients, stock, commerçants), les rencontres et intrigues, l'aménagement pendant le temps libre.
 
+## Économie : stocks, courses, salaires (décisions de Samuel, 10 déc. — pas encore codé)
+Document de travail : https://claude.ai/artifact/XiWbZw5PfNkvGVqmbidEvx (état de l'art, repères 1964, réglages proposés).
+- Stock d'ingrédients (farine, sauce, tomates, olives…), **sans péremption** pour l'instant ; 8 ingrédients au plus.
+- **Gammes de produits** : la gamme change le prix d'achat et la qualité de la pizza (pourboires, réputation).
+- **Gros volumes négociés** (décision stratégique) ; réserve à place limitée.
+- **Courses d'urgence** dans la journée : on envoie quelqu'un, plus cher (prix non négociés) ; la rupture fait perdre du temps aux clients et aux employés.
+- **Prix réels de 1964** : tout le jeu à rééchelonner (≈ ÷ 3 ; Margherita ≈ 3 F ; une journée de SMIG à Paris ≈ 15 F).
+- **Salaires chaque soir**, dans le bilan.
+- **Crédit de l'épicier** une ou deux fois, avec intérêts ; il pèse sur les négociations. Salaires impayés : la confiance des employés baisse (et la relation avec Giulia).
+- Loyer : pas encore tranché.
+
 ## Les lieux
 - **Boui-boui** (1 080 × 1 920) : la cloison s'ouvre, puis la rénovation apporte finitions et cuisine ouverte (deux plans, second four).
 - **Rue des Lilas** : débloquée par la rénovation et une table de trattoria. Les deux salles et les commerces sont sur le même plan de rue ; on passe les portes au joystick. Les clients arrivent par les bouts de la rue.
