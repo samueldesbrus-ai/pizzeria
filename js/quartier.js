@@ -60,6 +60,9 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
         p.bouge = false;
         continue;
       }
+      // Marco (ou un autre piéton) juste devant : on s'écarte d'un pas sur le trottoir au lieu de le traverser
+      const devant = [marco, ...pietons].find(o => o !== p && Math.sign(o.x - p.x) === Math.sign(dx) && Math.abs(o.x - p.x) < 46 && Math.abs(o.y - p.y) < 30);
+      if (devant) { p.y = borne(p.y + (p.y >= devant.y ? 1 : -1) * 60 * dt, 1890, 2120); if (Math.abs(devant.x - p.x) < 30) { p.bouge = false; continue; } }
       p.x += Math.sign(dx) * p.v * dt; avancePas(p, p.v * dt); p.dir = dirDe(dx, 0); p.bouge = true;
     }
     prochainChien -= dt;
@@ -111,7 +114,8 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
       cx.beginPath(); cx.ellipse(actif.x, actif.y, 37, 12, 0, 0, Math.PI * 2); cx.stroke();
     }
     const nuit = nuitDehors();
-    const sprites = [...pietons.filter(p => !nuit || PIETONS_DE_NUIT.has(p.nom)), ...(nuit ? [] : voisins)].filter(p => visible(p.x)).map(p => ({ x: p.x, y: p.y, f() {
+    const dejaLa = new Set(typeof clients !== 'undefined' ? clients.map(c => c.nom) : []);   // un piéton ne croise pas son sosie : s'il est client, il est chez nous
+    const sprites = [...pietons.filter(p => (!nuit || PIETONS_DE_NUIT.has(p.nom)) && !dejaLa.has(p.nom)), ...(nuit ? [] : voisins)].filter(p => visible(p.x)).map(p => ({ x: p.x, y: p.y, f() {
       ombre(p.x, p.y, 21);
       perso(p.perso || p.nom, p.x, p.y, p.dir || 0, p.bouge ? cadre(p) : 0);
     } }));
@@ -138,5 +142,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     const suite = dialogue.t > 2.4 && dialogue.voisin, p = suite ? dialogue.voisin : marco;
     return { phrase: dialogue.lignes[suite ? 1 : 0], x: p.x, y: p.y - 157 };
   }
-  return { maj, action, cible, immeubles, figurants, parole };
+  // les silhouettes visibles dans la rue (pour ne jamais faire entrer un client identique)
+  const noms = () => nuitDehors() ? [...PIETONS_DE_NUIT] : [...pietons.map(p => p.nom), ...voisins.map(v => v.perso)];
+  return { maj, action, cible, immeubles, figurants, parole, noms };
 }

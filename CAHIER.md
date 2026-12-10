@@ -152,3 +152,8 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Après le départ de l'équipe (`nuitDehors()`, js/quartier.js) : commerçants rentrés (on ne leur parle plus, pas de courses chez Giuseppe), plus de chien ni de pigeons, un seul piéton (l'agent qui fait sa ronde ; la concierge sur la rue de face).
 - Les devantures de la rue des Lilas s'assombrissent davantage (boutiques fermées).
 - La lumière des deux salles passe par leurs vitres (`lumieresSalles`, js/journee.js) : carreaux éclairés et flaque chaude sur le trottoir devant chaque vitre ; sur la rue de face, les vitres de La Fornace s'allument.
+
+## Personnages : sosies et bousculades
+- Jamais deux fois la même silhouette au même endroit : un client ne peut pas être un personnage déjà là (autre client, équipe, gens de la rue visibles) ; une tablée n'a pas de sosies ; un piéton de la rue dont le sosie est client disparaît le temps du repas (`personnagesPresents`, js/acteurs.js).
+- Le moins possible deux fois le même jour : un client déjà venu aujourd'hui pèse 8 fois moins dans le tirage (`S.vusDuJour`, vidé au nouveau jour).
+- On ne se traverse plus (`separePersonnages`) : deux personnes debout trop proches s'écartent, celle qui marche cède ; au-delà d'une seconde de blocage, celle qui marche se faufile. Dans la rue, les piétons s'écartent devant Marco.

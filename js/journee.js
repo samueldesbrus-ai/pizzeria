@@ -194,7 +194,7 @@ function ouvreBilan() {
 function nouveauJour() {
   S.jour = (S.jour || 1) + 1;
   heureService = DEBUT_JOURNEE;
-  S.journee = null; journee();
+  S.journee = null; journee(); S.vusDuJour = [];
   bilanEnCours = false; soir = null;
   equipe = []; preparePersonnel();   // l'équipe arrive pour la journée
   sauve();

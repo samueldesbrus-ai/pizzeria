@@ -154,7 +154,36 @@ function arrivee(nom, place, gauche, commande, rang = 0) {
   c.qualite = consomme(commande);   // les ingrédients partent à la commande
   return c;
 }
+// On ne se traverse plus : deux personnes debout trop proches s'écartent, celui qui marche cède la place.
+// Si deux personnes se bloquent plus d'une seconde, celui qui marche finit par se faufiler (pas de blocage sans fin).
+const ECART = 34;
+function separePersonnages(dt) {
+  const debout = [heros, ...equipe, ...clients.filter(c => c.etat !== 'attend' && c.etat !== 'mange' && !c.parti)];
+  for (const a of debout) if (a.faufile > 0) a.faufile -= dt;
+  for (let i = 0; i < debout.length; i++) for (let j = i + 1; j < debout.length; j++) {
+    const a = debout[i], b = debout[j];
+    if (a.faufile > 0 || b.faufile > 0) continue;
+    let dx = a.x - b.x, dy = (a.y - b.y) * 1.6; const d = Math.hypot(dx, dy);   // empreintes au sol, plus larges que profondes
+    if (d >= ECART) continue;
+    if (d < .01) { dx = Math.random() - .5; dy = .1; }
+    const n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n / 1.6, recouvre = ECART - d;
+    const ma = a.bouge ? 1 : 0, mb = b.bouge ? 1 : 0, tot = ma + mb || 2;
+    const pousse = (p, s, part) => { const x = p.x + ux * s * recouvre * part, y = p.y + uy * s * recouvre * part; if (libre(x, y)) { p.x = x; p.y = y; } };
+    pousse(a, 1, (ma || (!mb ? 1 : 0)) / tot); pousse(b, -1, (mb || (!ma ? 1 : 0)) / tot);
+    for (const p of [a, b]) if (p.bouge) { p.gene = (p.gene || 0) + dt; if (p.gene > 1.2) { p.faufile = .8; p.gene = 0; } }
+  }
+  for (const a of debout) if (!a.bouge) a.gene = 0;
+}
+// Qui est déjà là : clients, équipe, et (rue ouverte) les gens de la rue
+function personnagesPresents() {
+  const s = new Set([...clients.map(c => c.nom), ...equipe.map(a => a.nom)]);
+  if (typeof quartier !== 'undefined' && quartier?.noms && quartierPret()) for (const n of quartier.noms()) s.add(n);
+  if (typeof passantsFace !== 'undefined' && rueFaceActive()) for (const p of passantsFace) s.add(p.nom);
+  return s;
+}
+const vuAujourdhui = n => (S.vusDuJour || []).includes(n);
 function installeClient(c) {
+  if (!vuAujourdhui(c.nom)) (S.vusDuJour ||= []).push(c.nom);
   c.place.client = c;
   marqueClient(c);
   clients.push(c);
@@ -163,10 +192,10 @@ function arriveeGroupe(dispo, carte, gauche) {
   const t = TABLES.find(table => table !== tableDuJeudi() && table.places.length >= 4 && table.places.every(p => !p.client));
   if (!t) return false;
   const noms = dispo.filter(n => !COUPLE[n]);
-  if (!noms.length) return false;
+  if (noms.length < t.places.length) return false;   // une tablée sans sosies
   const groupe = t.places.map((p, i) => {
     const ix = Math.floor(Math.random() * noms.length), nom = noms[ix];
-    if (noms.length > 1) noms.splice(ix, 1);
+    noms.splice(ix, 1);
     return arrivee(nom, p, gauche, commandeClient(nom, carte), i);
   });
   if (groupe.some(c => !c)) return false;
@@ -179,15 +208,17 @@ function nouveauClient() {
   const places = TABLES.flatMap(placesJeudi);
   const carte = carteActive(); if (!places.length || !carte.length) return;
   if (!carteServie().length) { signaleReserveVide(); return; }
-  const dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => placesJeudi(t).length === t.places.length)));
+  let dispo = PERSOS_CLIENTS.filter(n => IMG[n] && (!COUPLE[n] || TABLES.some(t => placesJeudi(t).length === t.places.length)));
   if (IMG['clients-paris']) dispo.push(...Object.keys(FREQ_PARISIENS).filter(n => PARISIENS[n]));
+  const presents = personnagesPresents();   // jamais deux fois la même silhouette au même endroit
+  dispo = dispo.filter(n => !presents.has(n) && !(COUPLE[n] && presents.has(COUPLE[n])));
   if (!dispo.length) return;
   const gauche = quartierPret() ? versBordProche() : Math.random() < .5;
   if (!EVT && pauseGroupe <= 0 && (P.has('groupe') || Math.random() < (S.vus.encaisse && enServiceRepas() ? .22 : .12)) && arriveeGroupe(dispo, carte, gauche)) return;
-  const frequence = n => FREQ[n] || FREQ_PARISIENS[n];
+  const frequence = n => (FREQ[n] || FREQ_PARISIENS[n]) * (vuAujourdhui(n) ? .12 : 1);   // le moins possible deux fois le même jour
   let rr = Math.random() * dispo.reduce((a, n) => a + frequence(n), 0), nom = dispo[0];
   for (const n of dispo) { rr -= frequence(n); if (rr <= 0) { nom = n; break; } }
-  if (EVT && EVT.id === 'touristes' && EVT.t < EVT.dur) nom = Math.random() < .5 ? 'touriste' : 'anglaise';
+  if (EVT && EVT.id === 'touristes' && EVT.t < EVT.dur) nom = ['touriste', 'anglaise'].filter(n => dispo.includes(n))[Math.floor(Math.random() * 2)] || nom;
   if (EVT && EVT.id === 'critique' && !EVT.client && EVT.t > 8) nom = 'critique';
   if (!EVT && PARISIENS.magicien && pauseMagicien <= 0 && (P.has('magicien') || S.vus.encaisse && Math.random() < .085)) nom = 'magicien';
   const libres = TABLES.filter(t => placesJeudi(t).length === t.places.length);

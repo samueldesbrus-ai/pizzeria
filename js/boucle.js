@@ -75,6 +75,7 @@ function maj(dt) {
     four.dedans = pizzas; son('brule', .5);
     effets.push({ type: 'fumee', x: four.x, y: four.y - 150, t: 0 }); carte('brule');
   }
+  separePersonnages(dt);
   if (S.vus.encaisse) avanceJournee(dt);
   majReserve(dt);
   S.heureService = heureService;
