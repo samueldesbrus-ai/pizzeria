@@ -99,8 +99,18 @@ function dessineNuit() {   // la nuit : la rue s'assombrit, la salle reste écla
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height);
   g.fillStyle = `rgba(14,20,52,${.62 * nuitK})`; g.fillRect(0, 0, c.width, c.height);
   g.globalCompositeOperation = 'destination-out';
-  const basSalle = RESTAURANT === 'trattoria' ? (typeof HAUT_RDC !== 'undefined' && rueFaceActive() ? HAUT_RDC : 1526) : 1526;
-  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(X(0), Y(0), largeurSalle() * k, (basSalle - 0) * k);   // la salle garde ses lampes
+  const face = RESTAURANT === 'trattoria' && typeof HAUT_RDC !== 'undefined' && rueFaceActive();
+  const basSalle = face ? HAUT_RDC : 1526;
+  // les salles gardent leurs lampes (les deux restaurants quand la rue les relie)
+  const salles = lumieresSalles();
+  g.fillStyle = 'rgba(0,0,0,.6)';
+  for (const sa of salles) g.fillRect(X(sa.x0), Y(0), sa.largeur * k, basSalle * k);
+  // la lumière des salles passe par les vitres : carreaux éclairés, puis une flaque chaude sur le trottoir
+  // les boutiques de la rue des Lilas sont fermées : leurs devantures s'éteignent davantage
+  if (salles.length > 1) { g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(10,14,36,${.3 * nuitK})`; g.fillRect(X(1080 - DEVANTURES[RESTAURANT]), Y(0), (DEVANTURES.trattoria - 1080) * k, SEUIL_RUE * k); g.globalCompositeOperation = 'destination-out'; }
+  g.fillStyle = 'rgba(0,0,0,.85)';
+  if (face) { g.save(); g.setTransform(k, 0, 0, k, -cam.x * k, (HAUT_RDC - cam.y) * k); fenetres(g); g.fill(); g.restore(); }
+  else for (const sa of salles) for (const [a, b] of sa.carreaux) g.fillRect(X(sa.x0 + a), Y(sa.haut), (b - a) * k, (sa.bas - sa.haut) * k);
   const lampes = S.meubles.filter(m => m.type === 'reverbere').map(m => ({ x: m.x, y: m.y - 165 }));
   for (const l of lampes) {
     const r = 230 * k, d = g.createRadialGradient(X(l.x), Y(l.y), 0, X(l.x), Y(l.y), r);
@@ -109,12 +119,28 @@ function dessineNuit() {   // la nuit : la rue s'assombrit, la salle reste écla
   }
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(c, 0, 0);
   cx.globalCompositeOperation = 'lighter';
+  if (!face) for (const sa of salles) for (const [a, b] of sa.carreaux) {   // flaque de lumière devant chaque vitre
+    const x0 = X(sa.x0 + a), x1 = X(sa.x0 + b), mx = (x0 + x1) / 2, my = Y(SEUIL_RUE + 30), rx = (x1 - x0) * .85, ry = 120 * k;
+    cx.save(); cx.translate(mx, my); cx.scale(1, ry / rx);
+    const d = cx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    d.addColorStop(0, `rgba(255,190,105,${.26 * nuitK})`); d.addColorStop(1, 'rgba(255,190,105,0)');
+    cx.fillStyle = d; cx.beginPath(); cx.arc(0, 0, rx, 0, Math.PI * 2); cx.fill(); cx.restore();
+    cx.fillStyle = `rgba(255,200,120,${.16 * nuitK})`; cx.fillRect(x0, Y(sa.haut), x1 - x0, Y(sa.bas) - Y(sa.haut));
+  }
   for (const l of lampes) {
     const r = 120 * k, d = cx.createRadialGradient(X(l.x), Y(l.y), 0, X(l.x), Y(l.y), r);
     d.addColorStop(0, `rgba(255,196,110,${.35 * nuitK})`); d.addColorStop(1, 'rgba(255,196,110,0)');
     cx.fillStyle = d; cx.beginPath(); cx.arc(X(l.x), Y(l.y), r, 0, Math.PI * 2); cx.fill();
   }
   cx.restore();
+}
+function lumieresSalles() {   // où sont les salles et leurs vitres, dans le repère du restaurant où se trouve Marco
+  const jointure = typeof quartierPret === 'function' && quartierPret(), ici = jointure ? DEVANTURES[RESTAURANT] : 0;
+  const ids = jointure ? Object.keys(DEVANTURES) : [RESTAURANT];
+  return ids.map(id => {
+    const cle = id === 'trattoria' ? 'olive' : (id === RESTAURANT ? a_('cloison') : true) ? 'b' : 'a';
+    return { x0: (jointure ? DEVANTURES[id] : 0) - ici, largeur: largeurSalle(id), ...carreauxFacade(cle) };
+  });
 }
 function changeMoment(suivant) {
   if (!suivant) { annonce('22 h · Dernières pizzas : on ferme quand les derniers clients sont partis.'); return; }

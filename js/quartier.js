@@ -5,6 +5,9 @@ const DEVANTURES = { pizzeria: 0, trattoria: 2760 };
 const LARGEUR_TRATTORIA = 1420;
 const LARGEUR_QUARTIER = DEVANTURES.trattoria + LARGEUR_TRATTORIA;
 const SEUIL_RUE = 1842;
+// La nuit (après le départ de l'équipe) : boutiques fermées, plus qu'un agent qui fait sa ronde, chien et pigeons couchés.
+const nuitDehors = () => typeof soir !== 'undefined' && (soir?.etape === 'nuit' || soir?.etape === 'depart');
+const PIETONS_DE_NUIT = new Set(['agent']);
 
 const COMMERCES = [
   { x: 1396, nom: 'La fleuriste', perso: 'dame', bonjour: [
@@ -37,7 +40,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
   const chien = { x: 1100, y: 2055, dir: 1, reste: 3, pas: 0, sniff: false };
   const oiseaux = [{ x: 1920, y: 2070 }, { x: 1969, y: 2101 }, { x: 2005, y: 2045 }];
   let dialogue = null, temps = 0, panique = 0, prochainChien = 10;
-  const cible = marco => voisins.find(a => Math.hypot(marco.x - a.x, marco.y - a.y) < 121);
+  const cible = marco => nuitDehors() ? null : voisins.find(a => Math.hypot(marco.x - a.x, marco.y - a.y) < 121);
 
   function action(marco) {
     const voisin = cible(marco);
@@ -60,7 +63,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
       p.x += Math.sign(dx) * p.v * dt; avancePas(p, p.v * dt); p.dir = dirDe(dx, 0); p.bouge = true;
     }
     prochainChien -= dt;
-    if (prochainChien < 0 && Math.hypot(marco.x - chien.x, marco.y - chien.y) < 200 && !dialogue) {
+    if (prochainChien < 0 && !nuitDehors() && Math.hypot(marco.x - chien.x, marco.y - chien.y) < 200 && !dialogue) {
       dialogue = { lignes: ['Il livre les pizzas, lui aussi ?'], duree: 2.7, t: 0 };
       prochainChien = 21;
     }
@@ -107,19 +110,20 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
       cx.lineWidth = 3; cx.strokeStyle = '#fae1a3';
       cx.beginPath(); cx.ellipse(actif.x, actif.y, 37, 12, 0, 0, Math.PI * 2); cx.stroke();
     }
-    const sprites = [...pietons, ...voisins].filter(p => visible(p.x)).map(p => ({ x: p.x, y: p.y, f() {
+    const nuit = nuitDehors();
+    const sprites = [...pietons.filter(p => !nuit || PIETONS_DE_NUIT.has(p.nom)), ...(nuit ? [] : voisins)].filter(p => visible(p.x)).map(p => ({ x: p.x, y: p.y, f() {
       ombre(p.x, p.y, 21);
       perso(p.perso || p.nom, p.x, p.y, p.dir || 0, p.bouge ? cadre(p) : 0);
     } }));
     for (const [i, o] of oiseaux.entries()) {
-      if (!visible(o.x)) continue;
+      if (!visible(o.x) || nuit) continue;
       sprites.push({ x: o.x, y: o.y, f() {
         const peur = panique && panique < 2.4 ? (Math.sin((panique - 1) / 1.4 * Math.PI) * 79) : 0;
         const volet = peur > 10;
         perso('pigeon', o.x + (volet ? peur * (i % 2 ? -.65 : 1) : 0), o.y - (volet ? peur : 0), volet ? 2 : i % 2, Math.floor(temps * (volet ? 10 : 3) + i) % 4);
       } });
     }
-    if (img.chien && visible(chien.x)) sprites.push({ x: chien.x, y: chien.y, f() {
+    if (img.chien && visible(chien.x) && !nuit) sprites.push({ x: chien.x, y: chien.y, f() {
       const im = img.chien, w = im.width / 4, h = im.height;
       const pose = chien.sniff ? 3 : 1 + Math.floor(chien.pas * 8) % 2;
       ombre(chien.x, chien.y, 26);

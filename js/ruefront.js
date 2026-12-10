@@ -161,7 +161,7 @@ function dessineRueFace(temps) {
     }
   }
   // 4. tout ce qui est sur le trottoir, Marco compris ; et Marco par-dessus la façade tant qu'elle n'est pas repliée
-  const figures = passantsFace.filter(p => p.x > cam.x - 100 && p.x < cam.x + lw + 100).map(p => ({ y: p.y, f() {
+  const figures = passantsFace.filter((p, i) => p.x > cam.x - 100 && p.x < cam.x + lw + 100 && (!nuitDehors() || i === 1)).map(p => ({ y: p.y, f() {   // la nuit : seule la concierge rentre chez elle
     ombre(p.x, p.y, 21); perso(p.nom, p.x, p.y, p.pause > 0 ? 0 : p.v > 0 ? 2 : 6, p.pause > 0 ? 0 : PAS[Math.floor(p.pas * 8) % 4]);
   } }));
   for (const c of clients) if (c.y >= SEUIL_RUE) figures.push({ y: c.y, f: () => dessineClientDebout(c) });
