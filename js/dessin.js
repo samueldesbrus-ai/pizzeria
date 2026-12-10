@@ -768,6 +768,7 @@ function calqueSalle(temps, lh, principale, jointure) {
 }
 
 function dessine(temps) {
+  if (enFace && rueFacePrete()) return dessineFace(temps);
   const jointure = quartierPret(), offset = jointure ? DEVANTURES[RESTAURANT] : 0;
   zoom = zoomNormal * facteurVue;
   const k = zoom * dpr, lw = vw / zoom, lh = vh / zoom, centre = pose || heros;

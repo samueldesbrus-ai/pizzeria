@@ -21,10 +21,11 @@ function maj(dt) {
   lireEntree();
   if (PILOTE) pilote();
   // Marco : déplacement ; quand on lâche le joystick près d'un poste, il s'y cale
-  heros.bouge = false;
+  heros.bouge = false; face.bouge = false;
   heros.bute = false;
   if (IN.x || IN.y) {
     const v = R.vHeros * dt, y0 = heros.y, x0 = heros.x; bougeMarco(IN.x * v, IN.y * v);
+    if (RUE_FACE && !enFace && rueFacePrete() && RESTAURANT === 'trattoria' && heros.y > SEUIL_RUE + 30 && Math.abs(heros.x - PORTE.x) < 90) sortEnFace();
     for (const pa of PASSAGES) {   // couloir : on glisse vers le milieu de l'ouverture
       if (RESTAURANT === 'trattoria' && pa.x !== PORTE.x) continue;
       if (pa.x === PORTE.x && Math.abs(heros.x - pa.x) > 48) continue;

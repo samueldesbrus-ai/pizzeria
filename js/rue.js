@@ -92,6 +92,7 @@ function traverseTrottoir(x, y) {
 }
 
 function bougeMarco(dx, dy) {
+  if (enFace) return bougeFace(dx, dy);
   if (!quartierPret() || heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
   let x = positionRue().x;
   if (traverseTrottoir(x + dx, heros.y)) { x += dx; heros.x += dx; }
@@ -152,6 +153,7 @@ function majClientsRueVoisine(dt) {
 }
 
 function synchroniseQuartier() {
+  if (enFace) { rueActive = false; document.body.classList.remove('dans-quartier'); actionQuartier.hidden = zoomQuartier.hidden = true; noteJeudi.hidden = true; return; }
   const mission = decritJeudi();
   if (noteJeudi.textContent !== mission) noteJeudi.textContent = mission;
   noteJeudi.hidden = !mission || enPause;

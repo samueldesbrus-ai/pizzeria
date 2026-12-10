@@ -14,6 +14,7 @@ function boucle(t) {
       quartier.maj(brut, positionRue());
       majClientsRueVoisine(brut * VITESSE);
     }
+    if (enFace) majFace(brut);
   }
   const large = quartierPret() && planLarge && !pose ? Math.max(0, Math.min(1, (heros.y - 1570) / 270)) : 0;
   const vueSurRue = Math.min(1, Math.max(0, (heros.y - 1470) / 370));
