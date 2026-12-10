@@ -141,9 +141,6 @@
   .sous-carnet { display:flex; flex-wrap:wrap; gap:5px; padding:8px 10px; }
   .sous-carnet button[aria-pressed="true"] { background:#753f32; color:#fff9eb; }
   #mission-jeudi { position:fixed; z-index:3; top:calc(env(safe-area-inset-top) + 60px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:7px 12px; background:#fff3dc; color:#4a2a18; font-size:14px; border:1px solid #4a2a18; border-radius:8px; pointer-events:none; text-align:center; }
-  .au-quai #mission-jeudi { top:calc(env(safe-area-inset-top) + 14px); }
-  .au-quai #hud, .au-quai #indice, .au-quai #btn-carnet { display:none; }
-  .au-quai #quartier-action { left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); }
   #carnet .fermer, #carnet .onglets button, #carnet .sous-carnet button { min-height:44px; }
   button:focus-visible { outline:3px solid #253d49; outline-offset:3px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; scroll-behavior:auto !important; } }
@@ -184,6 +181,23 @@
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
-<script type="module" src="jeu.js?v=trattoria-service-proximite-v4"></script>
+<!-- le jeu : scripts classiques qui partagent la même portée, chargés dans cet ordre -->
+<script defer src="js/quartier.js?v=1"></script>
+<script defer src="js/base.js?v=1"></script>
+<script defer src="js/medias.js?v=1"></script>
+<script defer src="js/ecran.js?v=1"></script>
+<script defer src="js/chemins.js?v=1"></script>
+<script defer src="js/acteurs.js?v=1"></script>
+<script defer src="js/postes.js?v=1"></script>
+<script defer src="js/carnet.js?v=1"></script>
+<script defer src="js/equipe.js?v=1"></script>
+<script defer src="js/boucle.js?v=1"></script>
+<script defer src="js/evenements.js?v=1"></script>
+<script defer src="js/epicerie.js?v=1"></script>
+<script defer src="js/histoire.js?v=1"></script>
+<script defer src="js/dessin.js?v=1"></script>
+<script defer src="js/rue.js?v=1"></script>
+<script defer src="js/demarrage.js?v=1"></script>
+<script defer src="js/accueil.js?v=1"></script>
 </body>
 </html>

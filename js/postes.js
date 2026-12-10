@@ -1,0 +1,241 @@
+'use strict';
+// Postes de travail, chantiers, cartes pédagogiques
+// Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
+
+/* ---------------- postes ---------------- */
+let quiPetrit = 0;
+const capPlan = () => R.stockPlan + (a_('cuisine2') ? 2 : 0);
+function commandePour(a, disponible) {
+  let choix = null;
+  for (const c of clients) {
+    if (c.etat !== 'attend' || (c.reserve && c.reserve !== a) || !disponible(c.commande)) continue;
+    if (!choix || c.attente > choix.attente) choix = c;
+  }
+  return choix;
+}
+function libereCommande(c) {
+  if (c.reserve) { c.reserve.client = null; c.reserve.butService = null; }
+  c.reserve = null;
+}
+function reserveCommande(c, a) {
+  if (a.client && a.client !== c) libereCommande(a.client);
+  c.reserve = a;
+  a.client = c;
+}
+const occupe = (sp, a) => [heros, ...equipe].some(b => b !== a && dist(b, sp) < 24);
+function posteLibre(nom, a) { return POSTES[nom].find(sp => !occupe(sp, a)) || POSTES[nom][0]; }
+function travaille(a, dt) {
+  const r = role(a);
+  if (a.travail === 'enfourne') { a.tTravail += dt; if (a.tTravail > R.enfourner) a.travail = null; return; }
+  a.travail = null;
+  const p = a.poste;
+  if (PREPARATION[p] && !a.tient) {
+    const station = PREPARATION[p];
+    const prend = PLAN.stock.length && (r.prendPate || (a === heros && RESTAURANT !== 'trattoria' && (!S.pizzaiolo || PLAN.stock.length >= capPlan())));
+    if (prend) { a.tient = { k: 'pate', r: PLAN.stock.shift() }; marque('pate'); }
+    else if (r.petrit && PLAN.stock.length < capPlan() && !(a === heros && (RESTAURANT === 'trattoria' ? IN.x || IN.y : heros.bouge && !heros.bute))) {
+      if (!station.recette) station.recette = prochaineRecette() || (a === heros ? carteActive()[0] : null);
+      if (!station.recette) return;
+      a.travail = 'petrit'; quiPetrit++;
+      station.prog += dt / (RECETTES[station.recette].pate * r.petrir);
+      if (station.prog >= 1) {
+        const recette = station.recette;
+        station.prog = 0; station.recette = null;
+        PLAN.stock.push(recette);
+        marque('petri');
+      }
+    }
+  }
+  if (FOURS[p]) {
+    const four = FOURS[p];
+    const pret = four.dedans.findIndex(q => q.t >= RECETTES[q.r].four);
+    if (a.tient && a.tient.k === 'pate') {
+      // four plein avec une pizza prête : elle part sur la passe et la nouvelle entre
+      if (four.dedans.length >= capacite(p) && pret >= 0 && FOUR.passe.length < R.passe) FOUR.passe.push({ r: four.dedans.splice(pret, 1)[0].r, t: 0 });
+      if (four.dedans.length < capacite(p)) {
+        four.dedans.push({ t: 0, r: a.tient.r }); a.tient = null; a.travail = 'enfourne'; a.tTravail = 0; son('decouverte', .25); marque('enfourne'); carte('four');
+        return;
+      }
+    }
+    if (!a.tient && r.sort) {
+      const c = metier(a) === 'serveuse' ? commandePour(a, k => four.dedans.some(q => q.r === k && q.t >= RECETTES[k].four)) : null;
+      const demande = a === heros && RESTAURANT === 'trattoria'
+        ? commandePour(null, k => four.dedans.some(q => q.r === k && q.t >= RECETTES[k].four)) : null;
+      const i = c || demande ? four.dedans.findIndex(q => q.r === (c || demande).commande && q.t >= RECETTES[q.r].four)
+        : metier(a) === 'serveuse' ? -1 : pret;
+      if (i >= 0) {
+        const q = four.dedans.splice(i, 1)[0];
+        if (r.prendPate && FOUR.passe.length < R.passe) FOUR.passe.push({ r: q.r, t: 0 });
+        else {
+          a.tient = { k: 'pizza', r: q.r };
+          if (c) reserveCommande(c, a);
+          marque('sortie');
+        }
+      }
+    }
+    if (a.tient && a.tient.k === 'pizza' && (r.prendPate || (a.nom === 'marco' && RESTAURANT !== 'trattoria' && aUneServeuse())) && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; son('piece', .2); }
+  }
+  if (RESTAURANT !== 'trattoria' && p === 'passe' && a === heros && a.tient && a.tient.k === 'pizza' && aUneServeuse() && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; son('piece', .2); }
+  if (FOURS[p] || p === 'passe') {
+    if (!a.tient && r.sert && FOUR.passe.length && !(RESTAURANT === 'trattoria' && a === heros)) {   // prendre sur la passe une pizza qu'un client attend
+      const c = commandePour(a, k => FOUR.passe.some(p => p.r === k));
+      if (c) {
+        const i = FOUR.passe.findIndex(p => p.r === c.commande);
+        a.tient = { k: 'pizza', r: FOUR.passe.splice(i, 1)[0].r };
+        if (a !== heros) reserveCommande(c, a);
+      }
+    }
+  }
+  if (p === 'caisse' && r.encaisse && FILE[0] && FILE[0].etat === 'file' && (!CAISSE.par || CAISSE.par === a) && !(a === heros && heros.bouge && !heros.bute)) {
+    CAISSE.par = a; a.travail = 'encaisse'; FILE[0].t += dt; if (FILE[0].t >= tEncaissement(a)) paye(FILE[0]); return;
+  }
+  if (CAISSE.par === a) CAISSE.par = null;
+}
+function distanceTable(a, t) {
+  const e = empreinte(t.m);
+  return Math.hypot(Math.max(e.x0 - a.x, 0, a.x - e.x1), Math.max(e.y0 - a.y, 0, a.y - e.y1));
+}
+function clientAServir(a) {
+  if (a.tient?.k !== 'pizza' || !role(a).sert) return null;
+  let choix = null, distance = Infinity;
+  for (const c of a.client ? [a.client] : clients) {
+    if (c.etat !== 'attend' || c.commande !== a.tient.r || (a !== heros && c.reserve && c.reserve !== a)) continue;
+    const t = c.place.table;
+    const atteint = RESTAURANT === 'trattoria' ? distanceTable(a, t) <= 64 &&
+      !COMPTOIRS_LILAS.some(o => {
+        const cible = empreinte(t.m);
+        const x = Math.max(cible.x0, Math.min(cible.x1, a.x));
+        const y = Math.max(cible.y0, Math.min(cible.y1, a.y));
+        return [.25, .5, .75].some(f => dans(o, a.x + (x - a.x) * f, a.y + (y - a.y) * f));
+      }) : dist(a, { x: t.x, y: t.y - 50 }) < 165;
+    const d = dist(a, c.place);
+    if (atteint && d < distance) { choix = c; distance = d; }
+  }
+  return choix;
+}
+function servir(a) {
+  const c = clientAServir(a);
+  if (!c) return false;
+  a.tient = null; sert(c, a); return true;
+}
+function serviceTrattoria() {
+  if (heros.y >= SEUIL_RUE || servir(heros)) return;
+  if (dansZone('passe', heros)) {
+    if (heros.tient?.k === 'pizza' && FOUR.passe.length < R.passe &&
+        !commandePour(null, k => k === heros.tient.r)) {
+      FOUR.passe.push({ r: heros.tient.r, t: 0 });
+      heros.tient = null;
+    } else if (!heros.tient) {
+      const demande = commandePour(null, k => FOUR.passe.some(p => p.r === k));
+      if (demande) {
+        const i = FOUR.passe.findIndex(p => p.r === demande.commande);
+        heros.tient = { k: 'pizza', r: FOUR.passe.splice(i, 1)[0].r };
+      }
+    }
+  }
+  if (!heros.tient && PLAN.stock.length && [REMISE_COMMIS, RETRAIT_CUISINE].some(p => dist(heros, p) < 42)) {
+    const demande = commandePour(null, k => PLAN.stock.includes(k));
+    const i = Math.max(0, PLAN.stock.indexOf(demande?.commande));
+    heros.tient = { k: 'pate', r: PLAN.stock.splice(i, 1)[0] };
+    marque('pate');
+  }
+}
+const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); } };
+function sert(c, a) {
+  c.servi = a?.nom; c.etat = 'mange'; c.t = 0;
+  libereCommande(c); marque('servi');
+  if (a === heros && (!conversation || conversation.client === c)) parleTable(c, true, MOTS_CUISSON);
+  effets.push({ type: 'eclat', x: c.x, y: c.y - 60, t: 0, petit: 1 });
+}
+function paye(c) {
+  if (c.sansSou) { noteClient(c, false); return payeSansSou(c); }
+  const rec = RECETTES[c.commande], gout = GOUTS[c.nom].includes(c.commande) ? 2 : 0;
+  const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? 2 : 0) + (c.touriste ? 4 : 0) + (c.servi === 'lucia' ? 2 : 0) + (equipe.some(e => e.nom === 'josette') ? 1 : 0));
+  bilanClient(c, false);
+  S.argent += n; son('caisse', .45);
+  if (RESTAURANT === 'trattoria') {
+    const histoire = histoireMarco();
+    histoire.repas++;
+    if (histoire.quai?.phase === 'termine' && histoire.quai.couvertsRestants > 0) histoire.quai.couvertsRestants--;
+    if (histoire.commandes > 0) {
+      histoire.commandes--;
+      S.argent += 2;
+      effets.push({ type: 'texte', txt: '+2 F · épicerie', x: CAISSE.x + 45, y: CAISSE.y - 175, t: 0 });
+    }
+    sauve();
+  }
+  effets.push({ type: 'texte', txt: `+${n} F`, x: CAISSE.x, y: CAISSE.y - 140, t: 0 });
+  argentEl.classList.add('bump'); setTimeout(() => argentEl.classList.remove('bump'), 140);
+  CAISSE.par = null; c.etat = 'sort'; sortie(c);
+  if (!S.vus.encaisse) {
+    marque('encaisse');
+    btnCarnet.classList.remove('cache');
+    setTimeout(() => carte('carnet'), 600);
+  }
+}
+
+/* ---------------- chantiers : ce qu'on a posé et qu'on paie en restant dessus ---------------- */
+function modeleMinimum(m) {
+  if (m.type !== 'table' || (m.modele && m.modele !== 'formica')) return m.modele;
+  if (RESTAURANT === 'trattoria') return 'lilas2';
+  if (a_('renovation')) return 'bistrot';
+  return m.modele;
+}
+
+function finChantier(ch) {
+  S.chantiers = S.chantiers.filter(c => c !== ch);
+  S.meubles.push({ type: ch.type, modele: modeleMinimum({ type: ch.type, modele: ch.modele }), x: ch.x, y: ch.y, cout: ch.cout }); rebatir();
+  son('construit', .7); effets.push({ type: 'eclat', x: ch.x, y: ch.y - 40, t: 0 });
+  const it = itemMeuble(ch); if (it?.rep) carte('deco'); if (it?.id === 'ardoise') carte('ardoise');
+  sauve();
+}
+
+/* ---------------- cartes pédagogiques (une fois chacune) ---------------- */
+const CARTES = {
+  intro: { sur: 'Paris, 1964', titre: 'Pizzeria del Spaghetti de la Mamma Mia Calzone', perso: 'marco',
+    texte: 'Marco arrive de Naples avec la recette de sa mamma et trois sous. Son boui-boui : une planche, un vieux four, une table. Il fait tout lui-même : pâte, four, service, caisse.' },
+  four: { sur: 'Attention', titre: 'Le four', texte: 'Une fois prête, sors vite la pizza : quelques secondes de trop et elle brûle. Si tu enfournes une nouvelle pâte, la pizza prête part sur la planche du passe-plat. Pas besoin de t’arrêter : il suffit de toucher le four, le plan ou la planche en passant.' },
+  carnet: { sur: 'Ta maison, tes choix', titre: 'Le carnet du patron', texte: 'Tout ce que tu peux acheter est dans le carnet, en bas à droite : tables, déco, personnel, matériel, pizzas, travaux. Ce que tu poses devient une case dorée : arrête-toi dessus pour payer.' },
+  deco: { sur: 'Déco', titre: 'La réputation monte', texte: 'Une salle accueillante attire plus de clients, qui laissent de meilleurs pourboires.' },
+  ardoise: { sur: 'Dehors', titre: 'L’ardoise attire les passants', texte: 'Les clients arrivent plus souvent. Tu peux sortir sur le trottoir par la porte.' },
+  pizzaiolo: { sur: 'Embauche', titre: 'Choisis ton pizzaiolo', texte: 'Il tient le four : il enfourne tes pâtes et pose les pizzas cuites sur la passe. Enzo est rapide mais tête en l’air ; Rosa est plus lente mais ne laisse rien brûler.' },
+  serveuse: { sur: 'Embauche', titre: 'Choisis une serveuse', texte: 'Elle prend les pizzas sur la passe, sert et encaisse quand elle a le temps. Giulia file comme une Vespa mais rêvasse ; Lucia est lente et élégante, ses clients laissent plus ; Paulette fait rire toute la salle, qui patiente mieux.' },
+  commis: { sur: 'Embauche', titre: 'Choisis ton commis', texte: 'Il pétrit la pâte toute la journée. Toni est lent mais sérieux ; Momo est rapide mais blague avec tout le monde.' },
+  caissier: { sur: 'Embauche', titre: 'Choisis ta caisse', texte: 'Te voilà patron ! Monsieur Albert encaisse vite ; Madame Josette est lente mais arrondit toujours à son avantage (+1 F par client).' },
+  recette: { sur: 'Nouvelle pizza', titre: 'La carte s’allonge', texte: 'Chaque client a ses pizzas préférées : plus ta carte lui plaît, plus il revient et laisse de pourboire. Mais chaque recette a son temps de pâte et de four. Tu peux retirer une pizza de la carte quand tu veux.' },
+  cloison: { sur: 'Travaux', titre: 'La boutique voisine est à toi', texte: 'Le mur est ouvert. Tu peux meubler la pièce à droite et rénover la salle plus tard dans le carnet.' },
+  cuisine2: { sur: 'Travaux', titre: 'La cuisine s’ouvre', texte: 'Les deux plans de travail partagent le stock de pâte. Dans Matériel, tu peux déplacer chaque poste et installer un second four.' },
+  brule: { sur: 'Oh non', titre: 'Pizza brûlée', texte: 'Elle est restée trop longtemps dans le four. On en refait une. Un pizzaiolo t’éviterait ça.' },
+  fache: { sur: 'Oh là là', titre: 'Un client est parti', texte: 'Il a trop attendu. Tu perds seulement sa commande.' },
+};
+const carteEl = document.getElementById('carte'); let enPause = false; const fileCartes = [];
+function carte(id, choix, force) { if (S.vus['c_' + id] && !force) return; S.vus['c_' + id] = 1; sauve(); fileCartes.push({ id, choix }); if (!carteEl.classList.contains('ouverte')) montreCarte(); }
+function dessinePerso(pc, nom) {
+  const g = pc.getContext('2d'), m = META.persos[nom]; g.clearRect(0, 0, pc.width, pc.height);
+  if (PARISIENS[nom]) {
+    const [x, y, w, h] = PARISIENS[nom].debout.face;
+    const s = Math.min(pc.width / w, pc.height / h);
+    g.drawImage(IMG[PARISIENS[nom].img || 'clients-paris'], x, y, w, h, (pc.width - w * s) / 2, pc.height - h * s, w * s, h * s);
+    return;
+  }
+  if (!m || !IMG[nom]) return;
+  const s = Math.min(pc.width / m.w, pc.height / m.h); g.drawImage(IMG[nom], 0, 0, m.w, m.h, (pc.width - m.w * s) / 2, pc.height - m.h * s, m.w * s, m.h * s);
+}
+function majPause() { enPause = carteEl.classList.contains('ouverte') || carnetOuvert || !!pose; }
+function montreCarte() {
+  const f = fileCartes.shift(); if (!f) { majPause(); return; }
+  const c = CARTES[f.id];
+  carteEl.querySelector('.sur').textContent = c.sur; carteEl.querySelector('h2').textContent = c.titre; carteEl.querySelector('p').textContent = c.texte;
+  const pc = carteEl.querySelector('canvas'); pc.style.display = c.perso ? 'block' : 'none'; if (c.perso) dessinePerso(pc, c.perso);
+  const boutons = carteEl.querySelector('.boutons'); boutons.innerHTML = '';
+  for (const o of f.choix || [{ txt: 'C’est parti !' }]) {
+    const b = document.createElement('button');
+    if (o.perso) { const p = document.createElement('canvas'); p.width = 150; p.height = 180; dessinePerso(p, o.perso); b.appendChild(p); }
+    b.appendChild(document.createTextNode(o.txt)); b.onclick = () => { o.act && o.act(); fermeCarte(); }; boutons.appendChild(b);
+  }
+  boutons.classList.toggle('choix', !!f.choix); carteEl.classList.add('ouverte');
+  boutons.querySelector('button')?.focus({ preventScroll: true });
+  majPause(); son('carte', .4);
+  if (PILOTE) setTimeout(() => boutons.querySelector('button').click(), 50);
+}
+function fermeCarte() { carteEl.classList.remove('ouverte'); initSon(); montreCarte(); }

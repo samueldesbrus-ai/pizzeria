@@ -1,0 +1,155 @@
+'use strict';
+// Guidage du premier service, employés, joueur automatique
+// Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
+
+/* ---------------- guidage : seulement le premier service ---------------- */
+const objEl = document.getElementById('objectif'), indEl = document.getElementById('indice'), repEl = document.getElementById('rep');
+let cibleFleche = null;
+function objectif() {
+  let txt = '', cible = null;
+  const attend = clients.find(c => c.etat === 'attend');
+  const pp = POSTES.plan[0], pf = POSTES.four[0];
+  if (!S.vus.petri) { txt = 'Pétris la pâte : arrête-toi devant le plan de travail'; cible = { x: pp.x, y: pp.y - 40 }; }
+  else if (!S.vus.enfourne) { txt = heros.tient ? 'Mets la pizza au four : arrête-toi devant' : RESTAURANT === 'trattoria' ? 'Approche-toi de la desserte pour prendre un pâton' : 'Prends la pâte sur le plan'; cible = heros.tient ? { x: pf.x, y: pf.y - 40 } : RESTAURANT === 'trattoria' ? REMISE_COMMIS : { x: pp.x, y: pp.y - 40 }; }
+  else if (!S.vus.sortie) { txt = 'Sors la pizza du four dès qu’elle est prête'; cible = { x: pf.x, y: pf.y - 40 }; }
+  else if (!S.vus.servi) { txt = 'Porte la pizza à la table du client'; cible = attend ? { x: attend.place.table.x, y: attend.place.table.y - 90 } : null; }
+  else if (!S.vus.encaisse) { txt = FILE[0] ? 'Encaisse : passe derrière la caisse' : 'Le client finit sa pizza…'; cible = FILE[0] ? { x: POSTES.caisse[0].x, y: POSTES.caisse[0].y } : null; }
+  if (objEl.textContent !== txt) objEl.textContent = txt;
+  cibleFleche = cible;
+  const minute = Math.floor(heureService), h = String(Math.floor(minute / 60)).padStart(2, '0');
+  const horloge = h + ':' + String(minute % 60).padStart(2, '0');
+  const afficheHeure = document.getElementById('horloge');
+  if (afficheHeure.textContent !== horloge) afficheHeure.textContent = horloge;
+  afficheHeure.classList.toggle('service', !S.sansRythme && enServiceRepas());
+  const r = reputation().toFixed(2).replace('.', ',').replace(/0$/, ''); if (repEl.textContent !== r) repEl.textContent = r;
+}
+
+/* ---------------- employés ---------------- */
+function va(a, but, dt) {
+  if (!libre(but.x, but.y)) {
+    const c = caseLibre(but);
+    if (!c) return false;
+    but = { x: (c[0] + .5) * G, y: (c[1] + .5) * G };
+  }
+  const k = Math.round(but.x) + ',' + Math.round(but.y);
+  if (a.cibleK !== k) {
+    a.cibleK = k;
+    a.chemin = trajet(a, but, true);
+  }
+  if (!a.chemin) { a.bouge = false; return false; }
+  return suit(a, role(a).v, dt);
+}
+function ia(a, dt) {
+  const r = role(a); a.t += dt;
+  if (a.pause > 0) { a.pause -= dt; a.bouge = false; a.distrait = true; return; } a.distrait = false;
+  if (a.travail === 'enfourne') { a.bouge = false; return; }
+  if (RESTAURANT === 'trattoria' && metier(a) === 'commis') {
+    const seuil = { x: RIDEAU_PATE.x, y: RIDEAU_PATE.y + 14 };
+    a.poste = null;
+    if (a.tient?.k === 'pate') {
+      const depot = libre(REMISE_COMMIS.x, REMISE_COMMIS.y, 8) ? REMISE_COMMIS : RETRAIT_CUISINE;
+      if (va(a, depot, dt) && PLAN.stock.length < capPlan()) {
+        PLAN.stock.push(a.tient.r);
+        a.tient = null;
+      }
+    } else if (va(a, seuil, dt) && PLAN.stock.length < capPlan()) {
+      // Le pétrissage des commis se déroule en coulisse. Le plan de Marco reste dans la cuisine.
+      const recette = a.recetteCoulisse ||= prochaineRecette();
+      if (!recette) return;
+      a.petrissageCoulisse = (a.petrissageCoulisse || 0) + dt / (RECETTES[recette].pate * r.petrir);
+      if (a.petrissageCoulisse >= 1) {
+        a.tient = { k: 'pate', r: recette };
+        a.petrissageCoulisse = 0;
+        a.recetteCoulisse = null;
+      }
+    }
+    return;
+  }
+  let but = null, poste = null;
+  if (r.prendPate) {
+    const k = a.nom === 'lino' ? 'fourAnnexe' : 'four';
+    const four = FOURS[k], pret = four.dedans.some(q => q.t >= RECETTES[q.r].four);
+    if (!a.tient && !pret && four.dedans.length < capacite(k) && PLAN.stock.length) {
+      if (RESTAURANT === 'trattoria') {
+        a.retraitPate ||= libre(RETRAIT_CUISINE.x, RETRAIT_CUISINE.y, 8) && trajet(a, RETRAIT_CUISINE, true)
+          ? RETRAIT_CUISINE : REMISE_COMMIS;
+        if (va(a, a.retraitPate, dt) && PLAN.stock.length) {
+          a.tient = { k: 'pate', r: PLAN.stock.shift() };
+          a.retraitPate = null;
+        }
+        a.poste = null;
+        return;
+      }
+      poste = a.nom === 'lino' ? 'annexe' : 'plan';
+    } else poste = k;
+  } else if (metier(a) === 'commis' || (a.role && a.role.aide)) poste = a.preparation || 'plan';
+  else if (metier(a) === 'caissier') poste = 'caisse';
+  else if (metier(a) === 'serveuse') {
+    const caissier = equipe.some(e => metier(e) === 'caissier');
+    if (a.tient?.k === 'pizza') {
+      const c = a.client || commandePour(a, k => k === a.tient.r);
+      if (c) {
+        reserveCommande(c, a);
+        const t = c.place.table;
+        if (!a.butService) {
+          a.butService = cheminTable(a, c.place.table)?.at(-1) || { x: t.x, y: t.y + 34 };
+        }
+        but = a.butService;
+      } else {
+        // La commande est partie. On libère les mains immédiatement pour le prochain service.
+        if (clients.some(c => c.etat === 'entre' && c.commande === a.tient.r) && FOUR.passe.length < R.passe) FOUR.passe.push({ r: a.tient.r, t: 0 });
+        a.tient = null;
+      }
+    }
+    if (!but) {
+      if (commandePour(a, k => FOUR.passe.some(p => p.r === k))) poste = 'passe';
+      else poste = foursActifs().find(k => !(k === 'four' ? S.pizzaiolo : a_('lino')) && commandePour(a, rec => FOURS[k].dedans.some(q => q.r === rec && q.t >= RECETTES[rec].four)));
+      if (!poste && !caissier && FILE[0]?.etat === 'file' && (!CAISSE.par || CAISSE.par === a) && heros.poste !== 'caisse') poste = 'caisse';
+      else if (!poste) but = { x: 458 + (a_('cloison') ? 73 * CANDIDATS.serveuse.indexOf(a.nom) : 0), y: 770 + (a_('cloison') ? 0 : 42 * CANDIDATS.serveuse.indexOf(a.nom)) };
+    }
+  }
+  if (poste) but = posteLibre(poste, a);
+  const arrive = va(a, but, dt);
+  a.poste = arrive && poste ? poste : null; if (a.poste) a.dir = POSTES[poste][0].dir;
+  if (!arrive && a.bouge && r.distrait && Math.random() < r.distrait * dt * .25) {
+    a.pause = 1.6;
+    if (a.nom === 'lino') effets.push({ type: 'texte', txt: ['Une pâte en forme de lune !', 'Où ai-je posé ma toque ?', 'Trois pincées de fantaisie !'][Math.floor(Math.random() * 3)], x: a.x, y: a.y - 160, t: 0 });
+  }
+}
+
+/* ---------------- joueur automatique (vérification) ---------------- */
+let pil = { chemin: [], k: '' }, pilIdx = 0;
+const PLAN_PIL = [['table', { x: 410, y: 1380 }], ['affiche'], ['pizzaiolo'], ['marinara'], ['four2'], ['ardoise', { x: 720, y: 1900 }], ['giulia'], ['photo'], ['toni'],
+  ['cloison'], ['table', { x: 760, y: 1080 }], ['plante', { x: 940, y: 1490 }], ['albert'], ['table', { x: 700, y: 1330 }], ['napoletana'], ['serveuse2'], ['caisse2'], ['cuisine2'], ['commis2'], ['serveuse3'], ['four4']];
+function pilAchat() {
+  if (pilIdx >= PLAN_PIL.length || S.chantiers.length || pose || carteEl.classList.contains('ouverte')) return;
+  const [id, ou] = PLAN_PIL[pilIdx];
+  if (RECETTES[id]) { if (S.argent >= RECETTES[id].cout) { S.argent -= RECETTES[id].cout; S.recettes[id] = 1; S.carte[id] = 1; pilIdx++; } return; }
+  const it = CATALOGUE.find(i => i.id === id); const [, refus] = etatAchat(it);
+  if (refus && refus.startsWith('Il manque')) return; if (refus) { pilIdx++; return; }
+  achete(it, ou); pilIdx++;
+}
+function pilote() {
+  pilAchat();
+  const attend = clients.filter(c => c.etat === 'attend');
+  const pret = FOUR.dedans.some(q => q.t >= RECETTES[q.r].four);
+  const caissier = equipe.some(e => metier(e) === 'caissier');
+  const ch = S.chantiers[0];
+  let but;
+  if (FILE[0] && FILE[0].etat === 'file' && !caissier) but = POSTES.caisse[0];
+  else if (heros.tient && heros.tient.k === 'pizza') { const c = attend.find(c => c.commande === heros.tient.r); but = c ? (RESTAURANT === 'trattoria' && cheminTable(heros, c.place.table)?.at(-1)) ||
+      { x: c.place.table.x, y: c.place.table.y + 60 }
+      : RESTAURANT === 'trattoria' ? POSTES.passe[0] : { x: 470, y: 780 }; }
+  else if (heros.tient) but = posteLibre('four', heros);
+  else if (FOUR.passe.some(p => attend.some(c => c.commande === p.r && !c.reserve))) but = posteLibre('passe', heros);
+  else if (pret && !S.pizzaiolo) but = posteLibre('four', heros);
+  else if (RESTAURANT === 'trattoria' && PLAN.stock.length && !S.pizzaiolo && attend.length) but = RETRAIT_CUISINE;
+  else if (ch && S.argent > 0) but = { x: ch.x, y: ch.y + 10 };
+  else if ((manque() || PLAN.prog > 0) && (!S.pizzaiolo || PLAN.stock.length < 2)) but = posteLibre('plan', heros);
+  else but = { x: 470, y: 780 };
+  const key = Math.round(but.x) + ',' + Math.round(but.y);
+  pil.bloque = heros.bouge || !pil.chemin.length ? 0 : (pil.bloque || 0) + 1;
+  if (pil.k !== key || pil.bloque > 30) { pil.k = key; pil.chemin = trajet(heros, but); pil.bloque = 0; }
+  IN.x = IN.y = 0;
+  while (pil.chemin.length) { const p = pil.chemin[0], dx = p.x - heros.x, dy = p.y - heros.y, d = Math.hypot(dx, dy); if (d < 8) { pil.chemin.shift(); continue; } IN.x = dx / d; IN.y = dy / d; break; }
+}

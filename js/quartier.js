@@ -1,7 +1,10 @@
-export const DEVANTURES = { pizzeria: 0, trattoria: 2760 };
-export const LARGEUR_TRATTORIA = 1420;
-export const LARGEUR_QUARTIER = DEVANTURES.trattoria + LARGEUR_TRATTORIA;
-export const SEUIL_RUE = 1842;
+'use strict';
+// La rue des Lilas : commerçants, passants, chien, pigeons
+
+const DEVANTURES = { pizzeria: 0, trattoria: 2760 };
+const LARGEUR_TRATTORIA = 1420;
+const LARGEUR_QUARTIER = DEVANTURES.trattoria + LARGEUR_TRATTORIA;
+const SEUIL_RUE = 1842;
 
 const COMMERCES = [
   { x: 1396, nom: 'La fleuriste', perso: 'dame', bonjour: [
@@ -19,7 +22,7 @@ const COMMERCES = [
 ];
 const borne = (v, min, max) => Math.min(Math.max(v, min), max);
 
-export function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
+function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
   const pietons = [
     { nom: 'facteur', x: 1230, y: 1985, cible: 3300, v: 106 },
     { nom: 'livreur', x: 2750, y: 2030, cible: 620, v: 135 },
