@@ -71,7 +71,7 @@ function rend(rec) { for (const [k, n] of Object.entries(COMPOSITION[rec] || {})
 function signaleReserveVide() {
   if (performance.now() - derniereAlerteVide < 30000) return;
   derniereAlerteVide = performance.now();
-  annonce('La réserve est vide : plus aucune pizza possible. Carnet › Réserve pour des courses d’urgence.');
+  annonce('La réserve est vide : plus aucune pizza possible. Va chez l’épicier, ou envoie quelqu’un (Carnet › Réserve).');
 }
 
 const enUrgence = () => S.vus.encaisse && restaurantOuvert();

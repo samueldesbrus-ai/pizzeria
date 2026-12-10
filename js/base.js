@@ -15,7 +15,7 @@ function sauveLue(cle) {
   try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; }
 }
 function quartierDebloque(d) {
-  return !!(d.quartierDebloque || (d.achats?.renovation && d.meubles?.some(m => m.type === 'table' && m.modele === 'trattoria')));
+  return !!d.quartierDebloque;   // la rue des Lilas s'ouvre par l'histoire (Madame Rose frappe à la porte le deuxième matin, js/journee.js)
 }
 let RESTAURANT = P.get('restaurant') === 'trattoria' && (ESSAI_QUARTIER || quartierDebloque(sauveLue(CLE_MAISON))) ? 'trattoria' : 'pizzeria';
 const cleRestaurant = id => id === 'trattoria' ? CLE_MAISON + '.trattoria' : CLE_MAISON;

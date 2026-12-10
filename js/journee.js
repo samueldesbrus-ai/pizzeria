@@ -14,7 +14,7 @@ const DEBUT_JOURNEE = JOURNEE[0].debut, FIN_JOURNEE = JOURNEE.at(-1).fin;
 const momentDuJour = (h = heureService) => JOURNEE.find(m => h >= m.debut && h < m.fin) || null;   // null : la nuit, le bilan
 const restaurantOuvert = () => !S.vus.encaisse || !!momentDuJour()?.ouvert;   // avant le premier encaissement, on apprend en plein service
 const ANNONCES = {
-  matin: 'Le matin · Le restaurant est fermé : courses (Carnet › Réserve), visites, aménagements. Ouverture à 11 h 30.',
+  matin: 'Le matin · Le restaurant est fermé : courses chez l’épicier, visites, aménagements. Ouverture à 11 h 30.',
   midi: '11 h 30 · On ouvre ! Le service du midi commence.',
   apresmidi: '14 h 30 · Fin du service du midi. Temps libre jusqu’à 18 h 30.',
   soir: '18 h 30 · On rouvre pour le service du soir.',
@@ -197,6 +197,9 @@ function nouveauJour() {
   S.journee = null; journee(); S.vusDuJour = [];
   bilanEnCours = false; soir = null;
   equipe = []; preparePersonnel();   // l'équipe arrive pour la journée
+  if (!S.quartierDebloque && RESTAURANT === 'pizzeria') {   // le deuxième matin, le quartier vient à Marco
+    S.quartierDebloque = true; demandeQuartier(); carte('quartier');
+  }
   sauve();
   annonce(`Jour ${S.jour} · ` + ANNONCES.matin);
 }

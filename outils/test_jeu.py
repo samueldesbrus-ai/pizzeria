@@ -140,6 +140,10 @@ def t_journee(nav):
     j.attend("soir?.etape === 'nuit'", 15); j.p.wait_for_timeout(1500); j.capture('nuit')
     j.p.click('#ouvrir')
     j.attend("S.jour === 2 && momentDuJour()?.id === 'matin'", 5)
+    # le deuxième matin, Madame Rose frappe : la rue des Lilas s'ouvre par l'histoire
+    j.attend("S.quartierDebloque && document.querySelector('#carte.ouverte')", 5)
+    j.capture('quartier-histoire'); j.ferme_cartes()
+    j.attend("quartierPret()", 15)
     j.fin()
 
 

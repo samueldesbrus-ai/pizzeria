@@ -223,6 +223,8 @@ const CARTES = {
   cuisine2: { sur: 'Travaux', titre: 'La cuisine s’ouvre', texte: 'Les deux plans de travail partagent le stock de pâte. Dans Matériel, tu peux déplacer chaque poste et installer un second four.' },
   brule: { sur: 'Oh non', titre: 'Pizza brûlée', texte: 'Elle est restée trop longtemps dans le four. On en refait une. Un pizzaiolo t’éviterait ça.' },
   fache: { sur: 'Oh là là', titre: 'Un client est parti', texte: 'Il a trop attendu. Tu perds seulement sa commande.' },
+  quartier: { sur: 'Le lendemain matin', titre: 'On frappe à la porte', perso: 'dame',
+    texte: 'Madame Rose, la fleuriste d’en face, un bouquet de basilic à la main : « Alors c’est vous, le Napolitain ? Toute la rue des Lilas parle de votre four. Venez donc dire bonjour, Giuseppe a des tomates qui sentent le soleil. » Sors par la porte : la rue t’attend, et l’épicier aussi.' },
 };
 const carteEl = document.getElementById('carte'); let enPause = false; const fileCartes = [];
 function carte(id, choix, force) { if (S.vus['c_' + id] && !force) return; S.vus['c_' + id] = 1; sauve(); fileCartes.push({ id, choix }); if (!carteEl.classList.contains('ouverte')) montreCarte(); }

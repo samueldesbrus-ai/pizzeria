@@ -150,7 +150,7 @@ function confirmerVente(nom, valeur, applique) {
 function rendGestion(liste) {
   if (ongletCarnet === 'devanture') rendEnseigne(liste);
   if (ongletCarnet === 'travaux') {
-    articleGestion(liste, 'Rue des Lilas', quartierDebloque(S) ? 'Quartier ouvert. Longe le trottoir pour rejoindre les commerçants.' : 'Rénove la salle et pose une table de trattoria pour ouvrir le quartier.');
+    articleGestion(liste, 'Rue des Lilas', quartierDebloque(S) ? 'Quartier ouvert. Longe le trottoir pour rejoindre les commerçants.' : 'Le quartier se présentera de lui-même, un de ces matins.');
     const heure = articleGestion(liste, 'Rythme des repas', S.sansRythme ? 'Arrivées régulières à toute heure.' : 'Un peu plus animé vers midi et le soir.');
     heure.appendChild(boutonCarnet(S.sansRythme ? 'Activer' : 'Désactiver', () => { S.sansRythme = !S.sansRythme; sauve(); rendCarnet(); }));
   }

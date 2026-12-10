@@ -157,3 +157,7 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Jamais deux fois la même silhouette au même endroit : un client ne peut pas être un personnage déjà là (autre client, équipe, gens de la rue visibles) ; une tablée n'a pas de sosies ; un piéton de la rue dont le sosie est client disparaît le temps du repas (`personnagesPresents`, js/acteurs.js).
 - Le moins possible deux fois le même jour : un client déjà venu aujourd'hui pèse 8 fois moins dans le tirage (`S.vusDuJour`, vidé au nouveau jour).
 - On ne se traverse plus (`separePersonnages`) : deux personnes debout trop proches s'écartent, celle qui marche cède ; au-delà d'une seconde de blocage, celle qui marche se faufile. Dans la rue, les piétons s'écartent devant Marco.
+
+## La rue s'ouvre par l'histoire
+- Plus de déblocage par l'achat d'une table : le deuxième matin, Madame Rose (la fleuriste) frappe à la porte (carte `quartier`), la rue des Lilas s'ouvre et Marco peut aller lui-même chez Giuseppe. Les anciennes parties gardent leur rue ouverte (`S.quartierDebloque`).
+- Rue de face (`?rue-face`) : pas encore le jeu normal ; il faut d'abord le coin de rue qui relie la rue de La Fornace à la rue des Lilas, sinon Marco resterait coincé devant la trattoria.
