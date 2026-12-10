@@ -27,6 +27,8 @@ PLANCHES = [   # fichier, (nom, hauteur dans le monde) × 2
     ('sprites_rétro_parisiens_disquaire_et_rocker_yéyé.png', ('disquaire', 142), ('rocker', 140)),
     ('spritesheet_rétro_parisien_bouquiniste_et_coutur.png', ('bouquiniste', 140), ('couturiere', 132)),
     ('spritesheet_rétro_parisien_concierge_et_maman_au.png', ('concierge', 140), ('maman', 134)),
+    # planche de 1024 × 1536 à trois personnages : 4 lignes, puis 3, puis 3
+    ('trois_habitants_yeye_moustachu_rousse.png', ('yeye', 130, 4), ('moustachu', 140, 3), ('rousse', 132, 3)),
 ]
 
 
@@ -104,8 +106,12 @@ meta = json.load(open(os.path.join(A, 'sprites.json')))
 controle = []
 for fichier, *gens in PLANCHES:
     s = silhouettes(os.path.join(PL, 'l4', fichier))
-    blocs = [s[:4], s[4:]]          # le 1er personnage a toujours 4 lignes, le 2e prend le reste (3 ou 4)
-    for (nom, h), bloc in zip(gens, blocs):
+    if len(gens[0]) == 3:            # nombre de lignes donné pour chacun
+        blocs, i = [], 0
+        for g in gens: blocs.append(s[i:i + g[2]]); i += g[2]
+    else:
+        blocs = [s[:4], s[4:]]      # le 1er personnage a toujours 4 lignes, le 2e prend le reste (3 ou 4)
+    for (nom, h, *_), bloc in zip(gens, blocs):
         frames, npas = cycle(bloc)
         meta['persos'][nom] = feuille(nom, frames, h, ref=frames[0][0][0])
         controle.append(nom); print(nom, npas, 'pas', meta['persos'][nom])
