@@ -593,7 +593,8 @@ function calqueSalle(temps, lh, principale, jointure) {
     ? [{ ...MURS_AVANT[1], x1: largeurSalle(), trou: { x0: 397, x1: 569, y0: 1651, y1: 1842 } }] : MURS_AVANT;
   if (fond) for (const m of murs) if (m.nom !== 'cuisine' || RESTAURANT !== 'trattoria') L.push({ y: m.sol, f: () => {
     if (fond !== IMG['trattoria-olive'] && m.nom === 'facade' && porteOuverte > 0 && cam.y + lh > BATTANT.y) dessineBattant(fond);
-    if (m.nom !== 'cuisine' || !a_('cuisine2')) cx.drawImage(murAvant(m, fond, cleFond), m.x0, m.y0);
+    // rue de face : personne ne passe derrière le rez-de-chaussée de La Fornace, la façade ne repasse pas devant les acteurs
+    if ((m.nom !== 'cuisine' || !a_('cuisine2')) && !(m.nom === 'facade' && rueFaceActive())) cx.drawImage(murAvant(m, fond, cleFond), m.x0, m.y0);
     if (m.nom === 'facade') {
       dessineEnseigne();
       for (const [id, i] of Object.entries(S.murs)) {
