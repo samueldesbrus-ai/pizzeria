@@ -47,7 +47,7 @@ function restaureSalle(id, salle) {
     ZONES[k].r = salle.zones[k] || basesPostes[k].zone;
     if (!salle.initialise && (id === 'trattoria' || a_('cuisine2')) && zoneActive(k)) regleStation(k, S.cuisinePlan?.[k] || (id === 'trattoria' ? PLAN_TRATTORIA[k] : station));
   }
-  heureService = salle.heure;
+  // l'horloge et les comptes du jour sont communs aux deux restaurants : on ne reprend pas l'heure de la salle
   [prochaineArrivee, pauseGroupe, pauseMagicien, prochaineSalutation, prochainEvt, maintienPorte, porteOuverte, tempsConversation] = salle.delais;
   [EVT, dernierEvt, forceEvt, repTemp, chat, musicien] = salle.evts;
   [conversation, clientSalue] = salle.discussions;
@@ -65,8 +65,9 @@ function entreRestaurant(id, x) {
   if (CAISSE.par === heros) CAISSE.par = null;
   sallesEnMemoire.set(RESTAURANT, captureSalle());
   pluieSon(false); musique(false);
-  const salle = salleEnMemoire(id);
+  const salle = salleEnMemoire(id), jour = S.jour, compte = S.journee;
   restaureSalle(id, salle);
+  Object.assign(S, { jour, journee: compte });
   Object.assign(heros, { x: x - DEVANTURES[id], poste: null, travail: null, tTravail: 0 });
   rebatir();
   if (!salle.initialise) preparePersonnel();

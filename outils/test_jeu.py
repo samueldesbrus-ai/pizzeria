@@ -124,6 +124,23 @@ def t_histoire(nav):
         j.capture(f'histoire-{issue}'); j.fin()
 
 
+def t_journee(nav):
+    """La journée : fermeture à 14 h 30, ouverture anticipée, 22 h, bilan, jour suivant au matin."""
+    j = Partie(nav, '?direct&neuf&vitesse=4')
+    j.ferme_cartes()
+    j.js("S.vus.encaisse = 1; heureService = 865")
+    j.attend("momentDuJour()?.id === 'apresmidi' && !document.getElementById('ouvrir').hidden", 10)
+    assert not j.js('restaurantOuvert()'), 'fermé l’après-midi'
+    j.p.click('#ouvrir')
+    j.attend("momentDuJour()?.id === 'soir'", 5)
+    j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
+    j.js("clients.length = 0"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
+    assert 'bilan' in j.js("document.querySelector('#carte h2').textContent"), 'carte du bilan'
+    j.capture('bilan'); j.p.click('#carte .boutons button')
+    j.attend("S.jour === 2 && momentDuJour()?.id === 'matin'", 5)
+    j.fin()
+
+
 def t_parties(nav):
     """Effacer la seule partie existante la supprime vraiment (pas de sauvegarde automatique qui la recrée)."""
     j = Partie(nav, '?neuf')

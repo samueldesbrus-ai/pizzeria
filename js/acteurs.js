@@ -33,8 +33,8 @@ const heros = ESSAI_QUARTIER && P.has('promenade') ? acteur('marco', 982, 1898) 
 let equipe = [], clients = [], effets = [], TABLES = [];
 let prochaineArrivee = 2, pauseGroupe = 0, pauseMagicien = 24;
 let heureService = Number.isFinite(S.heureService) ? S.heureService : 11 * 60 + 35;
-const enServiceRepas = () => (heureService >= 705 && heureService < 855) || (heureService >= 1110 && heureService < 1320);
-const rythmeRepas = () => !S.vus.encaisse || S.sansRythme ? 1 : enServiceRepas() ? 1.18 : .82;
+const enServiceRepas = () => restaurantOuvert();
+const rythmeRepas = () => !S.vus.encaisse || S.sansRythme ? 1 : 1.18;   // on ne reçoit plus qu'aux heures des services (js/journee.js)
 const VOIE_CLIENTS = 2148;
 const COTE_RUE = 160; // hors cadre, sprite compris
 function bordDeRue(gauche, marge = 0) {

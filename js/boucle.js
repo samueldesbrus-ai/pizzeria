@@ -75,12 +75,12 @@ function maj(dt) {
     four.dedans = pizzas; son('brule', .5);
     effets.push({ type: 'fumee', x: four.x, y: four.y - 150, t: 0 }); carte('brule');
   }
-  if (S.vus.encaisse) heureService = (heureService + dt * 4.5) % 1440;
+  if (S.vus.encaisse) avanceJournee(dt);
   S.heureService = heureService;
   pauseGroupe -= dt; pauseMagicien -= dt;
   if (P.has('magicien') && !S.vus.magicienEssai && !clients.some(c => c.nom === 'magicien')) pauseMagicien = 0;
   prochaineArrivee -= dt;
-  if (prochaineArrivee <= 0) {
+  if (prochaineArrivee <= 0 && restaurantOuvert()) {
     nouveauClient();
     const ard = nb('ardoise') - S.chantiers.filter(m => m.type === 'ardoise').length + (a_('ardoise-mur') ? 1 : 0);
     prochaineArrivee = R.arrivee / (reputation() * rythmeRepas() * MOD.arrivee * (1 + .1 * (carteActive().length - 1)) * (1 + .2 * ard * MOD.ardoise)) * (.75 + Math.random() * .5);

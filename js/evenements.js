@@ -44,6 +44,7 @@ function majEvt(dt) {
   if (repTemp.t > 0) { repTemp.t -= dt; if (repTemp.t <= 0) repTemp.v = 0; }
   if (!S.vus.encaisse) return;
   if (!EVT) {
+    if (!restaurantOuvert() && !forceEvt) return;   // pas d'événement quand le restaurant est fermé
     prochainEvt -= dt; if (prochainEvt > 0) return;
     if (forceEvt) { if (EVENEMENTS[forceEvt].ok()) { const f = forceEvt; forceEvt = null; return lanceEvt(f); } prochainEvt = 2; return; }
     const ids = Object.keys(EVENEMENTS).filter(k => k !== dernierEvt && EVENEMENTS[k].ok());
@@ -76,6 +77,7 @@ function noteClient(c, fache) {
   S.noteAccueil = (S.noteAccueil || 0) * .8 + avis * .2;
 }
 function bilanClient(c, fache) {
+  if (fache) noteFache();
   noteClient(c, fache);
   if (c.critique) {
     if (fache) { repTemp = { v: -.3, t: 180 }; CARTES.critique = { sur: 'Le Petit Parisien', titre: '« À fuir. »', perso: c.nom, texte: `C’était lui, le critique ! Il est reparti sans manger. L’article fait du bruit : moins de monde pendant quelque temps.` }; }

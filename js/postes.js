@@ -152,7 +152,7 @@ function paye(c) {
   const rec = RECETTES[c.commande], gout = GOUTS[c.nom].includes(c.commande) ? 2 : 0;
   const n = Math.round(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? 2 : 0) + (c.touriste ? 4 : 0) + (c.servi === 'lucia' ? 2 : 0) + (equipe.some(e => e.nom === 'josette') ? 1 : 0));
   bilanClient(c, false);
-  S.argent += n; son('caisse', .45);
+  S.argent += n; noteServi(n); son('caisse', .45);
   if (RESTAURANT === 'trattoria') {
     const histoire = histoireMarco();
     histoire.repas++;

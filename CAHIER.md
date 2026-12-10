@@ -54,6 +54,14 @@ Une variable globale de jeu se lit directement depuis la console ou un test (`he
 - Réputation (★) : déco, travaux, avis récents des clients (attente, conversation de Marco, départs fâchés). Elle fait venir plus de monde et augmente les pourboires.
 - Conversation : 2,5 s près d'un client assis sans rien porter → il patiente mieux et donne 2 F de plus.
 
+## La journée de Marco (js/journee.js)
+Décisions de Samuel (10 déc.) : on commence le cœur du jeu par la journée ; ≈ 10 minutes réelles ; le temps libre file seul avec un bouton « Ouvrir le restaurant » ; valable pour les deux restaurants ; squelette d'abord, les courses ensuite.
+- Matin 8 h → 11 h 30 (≈ 1 min 30, fermé) · service du midi 11 h 30 → 14 h 30 (≈ 3 min 30) · après-midi 14 h 30 → 18 h 30 (≈ 1 min 30, fermé) · service du soir 18 h 30 → 22 h (≈ 3 min 30) · bilan.
+- Fermé : aucun nouveau client, aucun événement ; les clients présents finissent. À 22 h, le bilan s'ouvre quand la salle est vide (servis, fâchés, recettes, dépenses, gain, réputation), puis « Au lit » → jour suivant à 8 h.
+- Le premier jour commence en plein service du midi et l'horloge ne part qu'au premier encaissement (apprentissage).
+- `S.jour`, `S.journee` (comptes du jour) ; l'heure et les comptes sont communs aux deux restaurants (on ne reprend plus l'heure de la salle en y entrant).
+- À venir sur ce squelette : les courses (ingrédients, stock, commerçants), les rencontres et intrigues, l'aménagement pendant le temps libre.
+
 ## Les lieux
 - **Boui-boui** (1 080 × 1 920) : la cloison s'ouvre, puis la rénovation apporte finitions et cuisine ouverte (deux plans, second four).
 - **Rue des Lilas** : débloquée par la rénovation et une table de trattoria. Les deux salles et les commerces sont sur le même plan de rue ; on passe les portes au joystick. Les clients arrivent par les bouts de la rue.

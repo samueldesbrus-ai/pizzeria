@@ -23,6 +23,7 @@ function boucle(t) {
   facteurVue += (salleLarge * (1 - .30 * large) - facteurVue) * (1 - Math.exp(-9 * brut));
   dessine(t);
   synchroniseQuartier();
+  majBoutonOuvrir();
   requestAnimationFrame(boucle);
 }
 (async () => {
