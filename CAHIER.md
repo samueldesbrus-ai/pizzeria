@@ -175,4 +175,4 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 
 ## Poses assises dessinées (Copilot)
 - `outils/import_assis_planche.py nom planche.png` : planche 3 × 2 (face, profil vers la droite, trois quarts dos vers la droite ; assis puis il mange). Fond blanc retiré par remplissage depuis les bords et dans les petits enclos blancs (entre le bras et le cou) ; une seule échelle pour les six images, calée sur la largeur du haut de la tête du personnage debout ; assise sous la cuisse (profil, dos) ou au ventre (face, place du fond) ; l'image « mange » reprend l'assise de l'image assise.
-- Premier personnage : le marin (planche dans `a/planches-assis/`). L'invite Copilot est dans le message du 10 décembre au soir (assis sur une chaise invisible, même style, fond blanc, trois vues, puis la même planche en train de manger).
+- Premier personnage : le marin (planche dans `planches/assis/`). L'invite Copilot est dans le message du 10 décembre au soir (assis sur une chaise invisible, même style, fond blanc, trois vues, puis la même planche en train de manger).
