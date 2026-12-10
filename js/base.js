@@ -104,12 +104,12 @@ const foursActifs = () => Object.keys(FOURS).filter(zoneActive);
 const capacite = k => k === 'fourAnnexe' ? 2 : capFour();
 const PLAN_TRATTORIA = { plan: { x: 995, y: 732 }, four: { x: 1179, y: 617 }, annexe: { x: 1020, y: 610 }, fourAnnexe: { x: 1230, y: 743 } };
 const RIDEAU_PATE = { x: 249, y: 519 };
-const DEPOT_PATE = { x: 818, y: 728, largeur: 114 };
-const REMISE_COMMIS = { x: 803, y: 748 };
-const RETRAIT_CUISINE = { x: 860, y: 748 };
+// Les pâtons se posent sur le plan de travail de la Trattoria : le commis dépose à gauche, on les reprend à droite (suivent le plan s'il est déplacé)
+const REMISE_COMMIS = { x: 935, y: 750 };
+const RETRAIT_CUISINE = { x: 1055, y: 750 };
 const PASSE_LILAS = { x: 1110, y: 922, largeur: 252 };
 const meubleLilas = ({ x, y, largeur }) => ({ x0: x - largeur / 2, x1: x + largeur / 2, y0: y - largeur * .29, y1: y });
-const COMPTOIRS_LILAS = [meubleLilas(DEPOT_PATE), meubleLilas(PASSE_LILAS)];
+const COMPTOIRS_LILAS = [meubleLilas(PASSE_LILAS)];
 const PREPARATION = { plan: PLAN, annexe: ANNEXE };
 const CAISSE = { x: 300, y: 772 };
 const FILE = [];

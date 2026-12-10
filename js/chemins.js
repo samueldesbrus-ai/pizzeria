@@ -27,6 +27,7 @@ function regleStation(k, { x, y }) {
   Object.assign(ATELIER[k], { x, y });
   POSTES[k] = (k === 'annexe' ? [0] : [-28, 38]).map(dx => ({ x: x + dx, y: y + 15, dir: 4 }));
   ZONES[k].r = [{ x0: x - 93, x1: x + 96, y0: y + 5, y1: y + 50 }];
+  if (RESTAURANT === 'trattoria' && k === 'plan') { Object.assign(REMISE_COMMIS, { x: x - 60, y: y + 18 }); Object.assign(RETRAIT_CUISINE, { x: x + 60, y: y + 18 }); }
   if (RESTAURANT === 'trattoria') {
     ZONES[k].r.push(
       { x0: x - 128, x1: x - 83, y0: y - 70, y1: y + 12 },

@@ -579,7 +579,7 @@ function calqueSalle(temps, lh, principale, jointure) {
     cx.beginPath(); cx.roundRect(z.x0 + 6, z.y0 + 4, z.x1 - z.x0 - 12, z.y1 - z.y0 - 8, 16); cx.stroke(); cx.restore();
   }
   if (principale && RESTAURANT === 'trattoria' && PLAN.stock.length && !heros.tient) {
-    if (dist(heros, REMISE_COMMIS) < 285) texte('Pâtons', DEPOT_PATE.x, DEPOT_PATE.y + 47, 19);
+    if (dist(heros, PLAN) < 285) texte('Pâtons', PLAN.x, PLAN.y + 62, 19);
   }
   for (const ch of S.chantiers) {
     const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
@@ -624,12 +624,6 @@ function calqueSalle(temps, lh, principale, jointure) {
       dessineComptoirLilas(PASSE_LILAS, principale);
       peintPizzasSurPasse();
     } });
-    L.push({ y: DEPOT_PATE.y, f: () => {
-      dessineComptoirLilas(DEPOT_PATE, principale);
-      PLAN.stock.forEach((_, i) => {
-        dessinePaton(DEPOT_PATE.x + (i % 3 - 1) * 29, DEPOT_PATE.y - 44 - Math.floor(i / 3) * 13, 16);
-      });
-    } });
   }
   for (const k of foursActifs()) {
     if (pose?.station === k) continue;
@@ -656,7 +650,10 @@ function calqueSalle(temps, lh, principale, jointure) {
   if (a_('cuisine2') && pose?.station !== 'annexe') L.push({ y: ANNEXE.y, f: () => obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : 'n3-plan', ANNEXE.x, ANNEXE.y, 160) });
   if (pose?.station !== 'plan') L.push({ y: PLAN.y, f: () => {
     obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : a_('cuisine2') ? 'n3-plan' : PLAN.stock.length ? 'n1-plan-garnie' : PLAN.prog > 0 ? 'n1-plan-pate' : 'n1-plan', PLAN.x, PLAN.y, RESTAURANT === 'trattoria' ? 152 : a_('cuisine2') ? 160 : undefined);
-    if (RESTAURANT === 'trattoria') return;
+    if (RESTAURANT === 'trattoria') {   // les pâtons du commis attendent sur la planche
+      PLAN.stock.forEach((_, i) => dessinePaton(PLAN.x + (i % 3 - 1) * 30, PLAN.y - 122 - Math.floor(i / 3) * 12, 15));
+      return;
+    }
     const espacement = PLAN.stock.length > 3 ? 23 : 34;
     PLAN.stock.forEach((r, i) => { cx.save(); cx.translate(PLAN.x - 42 + i * espacement, PLAN.y - 122); cx.scale(1, .62); pizzaIcone(cx, 0, 0, 15, r, 1); cx.restore(); });
   } });
