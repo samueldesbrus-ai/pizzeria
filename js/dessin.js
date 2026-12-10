@@ -70,6 +70,20 @@ const DESSUS_TABLE = {
   trattoria: [[99,99],[296,100],[317,221],[82,221]],
   terrasse: [[120,266],[142,243],[223,232],[260,237],[280,254],[282,282],[246,299],[167,302],[135,285]],
 };
+// Superposition par plans : calques détourés au pixel près (outils/calques_mobilier.py), posés exactement sur l'image de la table.
+function calqueTable(t, modele, piece) {
+  const n = modele.img + '-' + piece; if (!IMG[n]) return false;
+  obj(n, t.x, t.y, modele.largeur); return true;
+}
+// Le dessus de table repasse sur les jambes d'un client assis de côté : ses genoux passent sous la nappe ou le plateau,
+// son buste reste devant. On ne repeint que la moitié de table de son côté, sous la ligne de ses hanches.
+function plateauSurGenoux(pl) {
+  const t = pl.table, modele = modeleTable(t.m), droite = pl.siege.miroir;
+  cx.save(); cx.beginPath();
+  cx.rect(droite ? t.x : t.x - 400, pl.y - 18, 400, 400); cx.clip();
+  calqueTable(t, modele, 'plateau');
+  cx.restore();
+}
 function redessineMeuble(t, modele, contour) {
   cx.save();
   coucheTable(t, modele, contour);
@@ -699,7 +713,7 @@ function calqueSalle(temps, lh, principale, jointure) {
       cx.restore();
     } });
     if (t.modele === 'trattoria' && t.places[0].client && ['attend', 'mange'].includes(t.places[0].client.etat)) {
-      L.push({ y: t.y - 59.4, f: () => redessineMeuble(t, modele, NAPPE_TRATTORIA) });
+      L.push({ y: t.y - 59.4, f: () => calqueTable(t, modele, 'plateau') || redessineMeuble(t, modele, NAPPE_TRATTORIA) });
     }
     for (const pl of t.places) {
       if (pl.client?.etat !== 'mange') continue;
@@ -717,7 +731,7 @@ function calqueSalle(temps, lh, principale, jointure) {
         }
       } });
     }
-    if (t.modele === 'trattoria') L.push({ y: t.y + 1, f: () => redessineMeuble(t, modele, DOSSIER_TRATTORIA) });
+    if (t.modele === 'trattoria') L.push({ y: t.y + 1, f: () => calqueTable(t, modele, 'dossier') || redessineMeuble(t, modele, DOSSIER_TRATTORIA) });
   }
   if (principale && pietroPresent()) L.push({ y: PIETRO.y, f: () => {   // le garçon de l'épicier attend Marco près de la porte
     ombre(PIETRO.x, PIETRO.y, 22); perso('livreur', PIETRO.x, PIETRO.y, 0, 0);
@@ -727,7 +741,9 @@ function calqueSalle(temps, lh, principale, jointure) {
     const assis = c.etat === 'attend' || c.etat === 'mange';
     if (assis) {
       const pl = c.place;
-      L.push({ y: pl.siege.arriere ? pl.table.y - 59.8 : Math.min(pl.table.y, pl.y + 32), f: () => dessineClientAssis(c, temps) });
+      const yAssis = pl.siege.arriere ? pl.table.y - 59.8 : Math.min(pl.table.y, pl.y + 32);
+      L.push({ y: yAssis, f: () => dessineClientAssis(c, temps) });
+      if (pl.siege.vue === 'profil' && IMG[modeleTable(pl.table.m).img + '-plateau']) L.push({ y: yAssis + .01, f: () => plateauSurGenoux(pl) });
       if (c.etat === 'attend') L.push({ y: pl.table.y + 3, f: () => {
         if (c.critique && Math.sin(temps / 700) > .7) texte('✎', pl.x + 32, pl.y - 27, 24, '#4a2a18');
         bulle(pl.x, pl.y - 116, 1 - c.attente / R.patienceTable, c.commande);

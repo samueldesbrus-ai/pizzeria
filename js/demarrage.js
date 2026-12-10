@@ -70,7 +70,7 @@ function boucle(t) {
     .then(([, paris]) => { if (IMG['clients-paris']) Object.assign(PARISIENS, paris); }).catch(() => {});
   Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
     'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'tableau', 'comptoir', 'n3-plan', 'fond-n1b',
-    'bb-table-ronde', 't-table4', 't-terrasse', 't-jardiniere', 'reverbere', 'bb-banc',
+    'bb-table-ronde', 't-table4', 't-terrasse', 'bb-table-ronde-plateau', 't-table4-plateau', 't-table4-dossier', 't-terrasse-plateau', 't-jardiniere', 'reverbere', 'bb-banc',
     'assiette', 'pate-crue', 'froide', 'brulee', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
     ...Object.keys(RECETTES).map(k => 'p-' + k).filter(n => META.objets[n])].map(charge));
 })();

@@ -6,6 +6,7 @@
 const IMG = {}; let META, ASSIS, PARISIENS = {}, ATLAS_CABARET = null;
 const IMAGES_A_NETTOYER = new Set([
   'assis', 'clients-paris', 'cabaret', 'n1-table', 'bb-table-ronde', 't-table4', 't-terrasse',
+  'bb-table-ronde-plateau', 't-table4-plateau', 't-table4-dossier', 't-terrasse-plateau',
   ...CATALOGUE.filter(it => it.place && !['mur', 'cuisine'].includes(it.place)).map(it => it.img),
 ]);
 function nettoieAlpha(img) {

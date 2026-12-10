@@ -167,3 +167,8 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - De dos : vue de trois quarts (ligne 3), une seule jambe qui part vers la table ; les pieds ne sont plus sous le buste.
 - « Mange » de profil : l'autre bras (plus sombre) porte une part à la bouche, la main du devant reste posée. De face et de dos : la tête plonge vers l'assiette.
 - Même échelle que debout. Ajouter un personnage = ajouter son réglage, contrôler la planche (`planche`), puis `atlas` en repartant de l'atlas d'avant.
+
+## Mobilier par plans
+- `outils/calques_mobilier.py` détoure au pixel près, dans chaque image de table, les pièces qui doivent repasser devant un client : `<img>-plateau` (nappe ou plateau, et ce qui est posé dessus) et `t-table4-dossier` (le dossier de la chaise du premier plan, sans l'assise en paille). Remplissage arrêté par le trait d'encre, borné par un contour grossier ; plateau ajouré de la terrasse pris en ellipse.
+- Ordre des plans : client de côté → le plateau repasse sur ses jambes, seulement sous ses hanches et de son côté (`plateauSurGenoux`) : ses genoux passent sous la table, son buste reste devant. Client du fond → la nappe entière repasse devant lui. Client de dos → le dossier repasse devant lui.
+- Les poses de face (place du fond) ont leur point d'assise pris au ventre, pour que la nappe cache les hanches.

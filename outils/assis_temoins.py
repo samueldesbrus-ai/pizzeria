@@ -21,11 +21,12 @@ A_ = Path(__file__).resolve().parents[1] / 'a'
 TRAIT = np.array([40, 24, 16.])
 SS = 4
 
+# vue de face = place du fond, derrière la table : son point d'assise est pris plus haut (ventre), pour que la nappe cache les hanches.
 # cuisse/tibia : (x0, y0, x1, y1, rayon) ; matière : (ligne, x0, y0, x1, y1) ; chaussure : (ligne, x0, y0, x1, y1) → posée en (x, y)
 REGLAGES = {
     'rocker': {
         'face': {'coupe': 142, 'genoux': [(34, 137, 58, 156), (56, 137, 80, 156)], 'mains': [(18, 124, 37, 144), (76, 124, 95, 144)], 'tibias': [(38, 150, 55, 165), (59, 150, 76, 165)],
-                 'matiere': (0, 40, 146, 54, 166), 'pieds': ((0, 170, 'toutes'), (30, 159)), 'assise': 150, 'ax': 57},
+                 'matiere': (0, 40, 146, 54, 166), 'pieds': ((0, 170, 'toutes'), (30, 159)), 'assise': 132, 'ax': 57},
         'profil': {'coupe': 136, 'cuisse': (38, 121, 101, 143, 10), 'tibia': (82, 133, 100, 168, 8), 'matiere': (0, 40, 146, 54, 166),
                    'pied': ((2, 169, 'droite'), (73, 162)), 'loin': (-7, -2), 'assise': 143, 'ax': 52,
                    'main': (64, 112, 90, 138), 'manche': (46, 100, 60, 116), 'coude': (60, 114), 'bouche': (84, 72)},
@@ -34,7 +35,7 @@ REGLAGES = {
     },
     'lyceenne': {
         'face': {'coupe': 146, 'genoux': [(49, 141, 64, 152), (63, 141, 78, 152)], 'tibias': [(52, 148, 62, 157), (65, 148, 75, 157)],
-                 'matiere': (0, 55, 153, 61, 159), 'pieds': ((0, 160, 'toutes'), (0, 152)), 'assise': 146, 'ax': 63},
+                 'matiere': (0, 55, 153, 61, 159), 'pieds': ((0, 160, 'toutes'), (0, 152)), 'assise': 128, 'ax': 63},
         'profil': {'coupe': 126, 'cuisse': (38, 113, 97, 136, 10), 'tibia': (80, 128, 93, 157, 6), 'matiere': (2, 52, 124, 80, 148, 'couche'),
                    'matiere_tibia': (0, 55, 153, 61, 159), 'pied': ((2, 158, 'droite'), (76, 152)), 'loin': (-6, -2), 'assise': 136, 'ax': 54},
         'dos': {'coupe': 128, 'cuisse': (36, 115, 90, 138, 10), 'tibia': (74, 130, 87, 158, 6), 'matiere': (3, 52, 130, 84, 150, 'couche'),
@@ -42,7 +43,7 @@ REGLAGES = {
     },
     'concierge': {
         'face': {'coupe': 146, 'genoux': [(40, 141, 66, 161), (64, 141, 90, 161)], 'mains': [(16, 132, 42, 152)], 'tibias': [(44, 155, 62, 167), (69, 155, 87, 167)],
-                 'matiere': (0, 45, 152, 60, 168), 'pieds': ((0, 171, 'toutes'), (36, 161)), 'assise': 152, 'ax': 64},
+                 'matiere': (0, 45, 152, 60, 168), 'pieds': ((0, 171, 'toutes'), (36, 161)), 'assise': 134, 'ax': 64},
         'profil': {'coupe': 141, 'cuisse': (44, 127, 106, 151, 11), 'tibia': (87, 138, 106, 173, 8), 'matiere': (0, 45, 152, 60, 168),
                    'pied': ((2, 170, 'droite'), (82, 165)), 'loin': (-7, -2), 'assise': 151, 'ax': 62},
         'dos': {'coupe': 140, 'cuisse': (40, 127, 98, 151, 11), 'tibia': (80, 138, 98, 172, 8), 'matiere': (0, 45, 152, 60, 168),
