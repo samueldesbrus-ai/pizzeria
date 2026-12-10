@@ -57,6 +57,18 @@ function unifieFacade() {
   gm.globalCompositeOperation = 'destination-out'; vitres(gm); gm.fill();
   gv.globalCompositeOperation = 'destination-in'; vitres(gv); gv.fill();
   RDC.mur = mur; RDC.vue = vue;
+  // le calque de devant : la maçonnerie, l'embrasure de la porte dégagée, un voile de verre sur les vitres
+  const avant = calque(), ga = avant.getContext('2d');
+  ga.drawImage(mur, 0, 0);
+  ga.clearRect(PORTE_Z.x0 - 10, 0, PORTE_Z.x1 - PORTE_Z.x0 + 20, rdc);
+  ga.save(); fenetres(ga); ga.clip();
+  ga.fillStyle = 'rgba(214,232,238,.18)'; ga.fillRect(0, 0, LARGEUR_TRATTORIA, rdc);
+  ga.fillStyle = 'rgba(255,255,255,.14)';
+  for (const [x, l] of [[40, 34], [92, 12], [790, 46], [866, 16], [1020, 40], [1100, 14]]) {   // reflets en biais
+    ga.beginPath(); ga.moveTo(x, rdc); ga.lineTo(x + l, rdc); ga.lineTo(x + l + 150, 0); ga.lineTo(x + 150, 0); ga.closePath(); ga.fill();
+  }
+  ga.restore();
+  RDC.avant = avant;
   // la salle : son sol continue sous les vitres, un léger reflet, puis la maçonnerie de La Fornace
   const fond = ORIGINAUX.olive, c = document.createElement('canvas');
   c.width = fond.width; c.height = fond.height;
@@ -64,21 +76,19 @@ function unifieFacade() {
   g.drawImage(fond, 0, 0);
   g.save(); g.translate(0, HAUT_RDC); vitres(g); g.clip();
   g.drawImage(fond, 0, 362 - HAUT_RDC);           // le carrelage pris 362 plus haut dans la salle, sans la frise du bas
-  g.fillStyle = 'rgba(214,232,238,.16)'; g.fillRect(0, 0, LARGEUR_TRATTORIA, rdc);
-  g.fillStyle = 'rgba(255,255,255,.13)';
-  for (const [x, l] of [[40, 34], [92, 12], [450, 22], [790, 46], [866, 16], [1020, 40], [1100, 14]]) {   // reflets en biais
-    g.beginPath(); g.moveTo(x, rdc); g.lineTo(x + l, rdc); g.lineTo(x + l + 150, 0); g.lineTo(x + 150, 0); g.closePath(); g.fill();
-  }
   g.restore();
   g.drawImage(mur, 0, HAUT_RDC);
   IMG['trattoria-olive'] = c;
 }
 const RDC = {};
-function vitres(g) {   // les surfaces vitrées du rez-de-chaussée de La Fornace (coordonnées dans le rez-de-chaussée)
+function fenetres(g) {   // les vitres du rez-de-chaussée de La Fornace (coordonnées dans le rez-de-chaussée)
   g.beginPath();
   g.rect(32, 58, 84, 148); g.rect(124, 58, 84, 148);                    // la fenêtre à rideaux, de part et d'autre du meneau
-  g.moveTo(433, 322); g.lineTo(433, 112); g.arc(473.5, 112, 40.5, Math.PI, 0); g.lineTo(514, 322); g.closePath();   // l'ouverture de la porte
   g.rect(752, 108, 460, 154);                                           // la vitrine du four
+}
+function vitres(g) {    // les vitres et l'ouverture de la porte
+  fenetres(g);
+  g.moveTo(433, 322); g.lineTo(433, 112); g.arc(473.5, 112, 40.5, Math.PI, 0); g.lineTo(514, 322); g.closePath();
 }
 
 function bougeRueFace(dx, dy) {

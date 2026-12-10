@@ -49,7 +49,6 @@ function obstacles(meubles = S.meubles) {
   return o;
 }
 function dansLieux(x, y) {
-  if (y > HAUT_RDC && y < SEUIL_RUE && rueFaceActive() && !dans(PORTE_Z, x, y)) return false;   // rue de face : le rez-de-chaussée de La Fornace est un mur, on passe par la porte
   const lilas = RESTAURANT === 'trattoria';
   const surRue = x >= RUE.x0 && x <= largeurSalle() - 15 && y >= SEUIL_RUE && y <= RUE.y1;
   return (!lilas && (dans(a_('cuisine2') ? CUISINE_OUVERTE : CUISINE, x, y) || dans(PASSE, x, y)))
