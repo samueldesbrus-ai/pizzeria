@@ -113,7 +113,7 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Personnages : 8 lignes = directions (bas, bas-droite, droite, haut-droite, haut, haut-gauche, gauche, bas-gauche) ; colonne 0 immobile, 1-3 marche ; qui porte une pizza a les colonnes 4-7. Hauteurs dans le monde : Marco 150, Giulia 135, clients 129 à 146. Densité 1,3 px par unité.
 - Marche : les jambes avancent avec la distance parcourue (`avancePas`, dessin.js), un cycle de 4 images couvrant deux foulées. `foulee` (unités du monde, 42 à 72, 55 par défaut) est mesurée sur l'écart des pieds en profil (`/tmp/analyse/foulee.py`, à refaire après un import). Plus de glissade : le corps et les pieds vont au même train.
 - Lot 4 (`outils/import_l4.py`) : chaque ligne de marche est calée sur la tête **et** la hauteur de la ligne immobile (moyenne des deux) ; une ligne aux proportions trop différentes (les « miniatures » du bas des planches) est écartée, quitte à n'avoir qu'un ou deux pas.
-- Poses assises fabriquées (`outils/assis_compose.py`, essai sur le rocker) : haut du corps repris de la pose debout, jambes pliées peintes avec la texture du pantalon, main portée à la bouche avec une part pour l'image « mange ». Même échelle que debout. Les anciennes poses assises sont environ 18 % plus petites que leurs personnages debout, et leur 2e image de profil est en fait une vue de dos.
+- Poses assises fabriquées (`outils/assis_temoins.py`, réglées à la main : rocker, lycéenne, concierge) : haut du corps repris de la pose debout, jambes pliées peintes avec la texture du pantalon, main portée à la bouche avec une part pour l'image « mange ». Même échelle que debout. Les anciennes poses assises sont environ 18 % plus petites que leurs personnages debout, et leur 2e image de profil est en fait une vue de dos.
 - Objets détourés par IA (rembg isnet), sauf la case de chantier (pointillés clairs, détourage classique).
 - `a/clients-paris.webp` : dix habitués en petit format, à remplacer un par un par de vraies planches (décision de Samuel).
 - En réserve pour la suite : Sofia (héroïne jouable), objets d'événements, déco de saison, triporteur, pigeon, ristorante et grand restaurant, carte de Paris, écussons.
@@ -161,3 +161,9 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 ## La rue s'ouvre par l'histoire
 - Plus de déblocage par l'achat d'une table : le deuxième matin, Madame Rose (la fleuriste) frappe à la porte (carte `quartier`), la rue des Lilas s'ouvre et Marco peut aller lui-même chez Giuseppe. Les anciennes parties gardent leur rue ouverte (`S.quartierDebloque`).
 - Rue de face (`?rue-face`) : pas encore le jeu normal ; il faut d'abord le coin de rue qui relie la rue de La Fornace à la rue des Lilas, sinon Marco resterait coincé devant la trattoria.
+
+## Poses assises réglées à la main
+- `outils/assis_temoins.py` : un réglage par personnage (coupe du buste, cuisse, tibia, genoux, chaussures détourées, matière). Haut du corps d'origine ; jambes en une seule silhouette cernée, de la couleur du vrai tissu (ou des vrais carreaux d'une jupe) ; vraies chaussures.
+- De dos : vue de trois quarts (ligne 3), une seule jambe qui part vers la table ; les pieds ne sont plus sous le buste.
+- « Mange » de profil : l'autre bras (plus sombre) porte une part à la bouche, la main du devant reste posée. De face et de dos : la tête plonge vers l'assiette.
+- Même échelle que debout. Ajouter un personnage = ajouter son réglage, contrôler la planche (`planche`), puis `atlas` en repartant de l'atlas d'avant.
