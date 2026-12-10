@@ -7,7 +7,7 @@ const sallesEnMemoire = new Map();
 const basesPostes = Object.fromEntries(Object.keys(ATELIER).map(k => [k, {
   poste: POSTES[k], zone: ZONES[k].r, x: ATELIER[k].x, y: ATELIER[k].y,
 }]));
-const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'];
+const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'] && !rueFaceActive();
 const positionRue = () => ({ x: DEVANTURES[RESTAURANT] + heros.x, y: heros.y });
 const idSousPosition = x => Object.keys(DEVANTURES).find(id => x >= DEVANTURES[id] && x <= DEVANTURES[id] + largeurSalle(id));
 const demandeQuartier = () => chargementRue ||= Promise.all(
@@ -92,7 +92,7 @@ function traverseTrottoir(x, y) {
 }
 
 function bougeMarco(dx, dy) {
-  if (enFace) return bougeFace(dx, dy);
+  if (rueFaceActive()) return bougeRueFace(dx, dy);
   if (!quartierPret() || heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
   let x = positionRue().x;
   if (traverseTrottoir(x + dx, heros.y)) { x += dx; heros.x += dx; }
@@ -153,7 +153,6 @@ function majClientsRueVoisine(dt) {
 }
 
 function synchroniseQuartier() {
-  if (enFace) { rueActive = false; document.body.classList.remove('dans-quartier'); actionQuartier.hidden = zoomQuartier.hidden = true; noteJeudi.hidden = true; return; }
   const mission = decritJeudi();
   if (noteJeudi.textContent !== mission) noteJeudi.textContent = mission;
   noteJeudi.hidden = !mission || enPause;

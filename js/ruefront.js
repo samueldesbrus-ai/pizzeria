@@ -1,89 +1,152 @@
 'use strict';
 // La rue de face (prototype, adresse d'essai ?rue-face) : la rue A peinte de face, La Fornace = la trattoria de Marco.
 // Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
-// Passage rue ↔ salle : coupe franche à la porte ; le battant de la salle s'anime comme avant (porteOuverte).
+//
+// Un seul monde : la rue et la salle partagent les coordonnées de la trattoria (le seuil de la porte = SEUIL_RUE).
+// La façade est la même dehors et dedans : le rez-de-chaussée de La Fornace remplace la façade verte peinte au bas de la salle.
+// Quand Marco passe la porte, la caméra bascule : les étages se replient vers le sol et dévoilent la salle vue de dessus,
+// sans coupure, Marco toujours à l'image.
 
 const RUE_FACE = P.has('rue-face');
-const TRANCHE = { l: 1672, h: 941 };
+const TRANCHE = { l: 1672, h: 941, sol: 800, rdc: 470 };   // sol : pied de la façade ; rdc : haut du rez-de-chaussée (dans l'image)
 const RUE_A = ['Café des Acacias', 'Épicerie italienne', 'Garage vélos', 'La Fornace', 'Bistrot du marché', 'Épicerie'];
-const LONGUEUR_RUE_A = RUE_A.length * TRANCHE.l;
-const BANDE_FACE = { y0: 828, y1: 922 };              // là où l'on marche : trottoir et bord de la chaussée
-const PORTE_FORNACE = { x: 3 * TRANCHE.l + 705, demi: 60 };
-let enFace = false;
-const face = { x: PORTE_FORNACE.x, y: BANDE_FACE.y0 + 8, dir: 0, pas: 0, bouge: false };
+const FORNACE = 3, CALAGE = 235;                   // la salle commence à 235 px dans la tranche : sa porte (x 470) tombe sur celle de La Fornace
+const origineTranche = i => (i - FORNACE) * TRANCHE.l - CALAGE;
+const RUE_X = [origineTranche(0) + 60, origineTranche(RUE_A.length) - 60];
+const imgY = y => SEUIL_RUE + (y - TRANCHE.sol);  // ordonnée dans l'image → ordonnée du monde
+const BANDE_Y1 = imgY(922);                        // bord de la chaussée
+const HAUT_RDC = imgY(TRANCHE.rdc);
+let bascule = 1;                                   // 0 = rue vue de face, 1 = salle vue de dessus
 const passantsFace = [
-  ['marin', 900, 905, 70], ['concierge', 2600, 840, -48], ['yeye', 4300, 880, 62], ['bouquiniste', 6900, 850, -55],
-  ['moustachu', 8300, 912, 44], ['rousse', 1700, 870, 58], ['photographe', 5200, 900, -66], ['maman', 9300, 845, -50],
-].map(([nom, x, y, v]) => ({ nom, x, y, v, pas: 0, pause: 0 }));
+  ['marin', -4300, 905, 70], ['concierge', -2600, 840, -48], ['yeye', -900, 880, 62], ['bouquiniste', 1650, 850, -55],
+  ['moustachu', 3050, 912, 44], ['rousse', -3500, 870, 58], ['photographe', -50, 900, -66], ['maman', 4000, 845, -50],
+].map(([nom, x, y, v]) => ({ nom, x, y: imgY(y), v, pas: 0, pause: 0 }));
 
 if (RUE_FACE) RUE_A.forEach((_, i) => charge('rue-a' + (i + 1)));
-const rueFacePrete = () => RUE_FACE && RUE_A.every((_, i) => IMG['rue-a' + (i + 1)]);
+const rueFaceActive = () => RUE_FACE && RESTAURANT === 'trattoria' && RUE_A.every((_, i) => IMG['rue-a' + (i + 1)]) && !!IMG['trattoria-olive'];
 
-function sortEnFace() {   // Marco passe le seuil de la trattoria : on bascule sur la rue
-  enFace = true;
-  Object.assign(face, { x: PORTE_FORNACE.x, y: BANDE_FACE.y0 + 8, dir: 0, pas: 0, bouge: false });
-  Object.assign(heros, { x: PORTE.x, y: SEUIL_RUE + 150, poste: null, travail: null, tTravail: 0 });   // il n'est plus dans la salle
-  porteOuverte = 0;
-  sauve();
+const ORIGINAUX = {};
+let nomPeint = null;
+function unifieFacade() {
+  // Le nom de la trattoria est peint sur le store de La Fornace ; la salle reçoit ce rez-de-chaussée à la place de sa façade verte.
+  const nom = S.enseigne?.nom || nomRestaurant();
+  if (nom === nomPeint) return;
+  nomPeint = nom;
+  const cle = 'rue-a' + (FORNACE + 1);
+  ORIGINAUX.tranche ||= IMG[cle]; ORIGINAUX.olive ||= IMG['trattoria-olive'];
+  const t = document.createElement('canvas'); t.width = TRANCHE.l; t.height = TRANCHE.h;
+  const gt = t.getContext('2d');
+  gt.drawImage(ORIGINAUX.tranche, 0, 0);
+  const x0 = 1052, x1 = 1382, y0 = 518, y1 = 578;   // l'inscription « La Fornace » et ses lauriers, sur la toile rouge
+  const bords = gt.getImageData(x0, y0, x1 - x0, y1 - y0).data, l = x1 - x0;
+  for (let y = 0; y < y1 - y0; y++) {
+    const a = (y * l) * 4, b = (y * l + l - 1) * 4;
+    const deg = gt.createLinearGradient(x0, 0, x1, 0);
+    deg.addColorStop(0, `rgb(${bords[a]},${bords[a + 1]},${bords[a + 2]})`); deg.addColorStop(1, `rgb(${bords[b]},${bords[b + 1]},${bords[b + 2]})`);
+    gt.fillStyle = deg; gt.fillRect(x0 + 1, y0 + y, l - 2, 1);
+  }
+  gt.font = 'italic bold 44px Georgia, serif'; gt.textAlign = 'center'; gt.textBaseline = 'middle';
+  gt.fillStyle = 'rgba(70,20,15,.45)'; gt.fillText(nom, (x0 + x1) / 2 + 2, 547, x1 - x0 - 24);
+  gt.fillStyle = '#f3dfb4'; gt.fillText(nom, (x0 + x1) / 2, 545, x1 - x0 - 24);
+  IMG[cle] = t;
+  const fond = ORIGINAUX.olive, c = document.createElement('canvas');
+  c.width = fond.width; c.height = fond.height;
+  const g = c.getContext('2d');
+  g.drawImage(fond, 0, 0);
+  g.drawImage(t, CALAGE, TRANCHE.rdc, LARGEUR_TRATTORIA, TRANCHE.sol - TRANCHE.rdc, 0, HAUT_RDC, LARGEUR_TRATTORIA, SEUIL_RUE - HAUT_RDC);
+  IMG['trattoria-olive'] = c;
 }
-function entreParFace() {
-  enFace = false;
-  if (RESTAURANT !== 'trattoria') entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x);
-  Object.assign(heros, { x: PORTE.x, y: SEUIL_RUE - 24, dir: 4 });
-  porteOuverte = 1; maintienPorte = .35;
-  son('clochette', .25);
+
+function bougeRueFace(dx, dy) {
+  if (heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
+  const y = heros.y + dy;
+  const dansPorte = heros.x >= PORTE_Z.x0 && heros.x <= PORTE_Z.x1;
+  if (y < SEUIL_RUE) { if (dansPorte && libre(heros.x, y)) heros.y = y; return; }
+  const surSeuil = heros.y < SEUIL_RUE + 26;      // sur la marche, on entre ou on sort, on ne glisse pas de côté
+  const x = heros.x + dx;
+  if (!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) heros.x = borne(x, RUE_X[0], RUE_X[1]);
+  heros.y = borne(y, SEUIL_RUE, BANDE_Y1);
 }
-function bougeFace(dx, dy) {
-  face.bouge = !!(dx || dy);
-  if (!face.bouge) return;
-  face.pas += Math.hypot(dx, dy) / R.vHeros;
-  face.dir = dirDe(dx, dy);
-  const devantPorte = Math.abs(face.x - PORTE_FORNACE.x) < PORTE_FORNACE.demi;
-  if (dy < 0 && devantPorte && face.y + dy < BANDE_FACE.y0) { entreParFace(); return; }
-  face.x = borne(face.x + dx, 60, LONGUEUR_RUE_A - 60);
-  face.y = borne(face.y + dy, BANDE_FACE.y0, BANDE_FACE.y1);
-}
-function majFace(dt) {
+function majRueFace(dt) {
+  const cible = heros.y < SEUIL_RUE ? 1 : 0;
+  bascule = cible > bascule ? Math.min(1, bascule + dt / .9) : Math.max(0, bascule - dt / .9);
   for (const p of passantsFace) {
     if (p.pause > 0) { p.pause -= dt; continue; }
     p.x += p.v * dt; p.pas += Math.abs(p.v) * dt / 90;
-    if (p.x < 80 || p.x > LONGUEUR_RUE_A - 80) { p.v = -p.v; p.pause = 1 + Math.random() * 3; }
+    if (p.x < RUE_X[0] + 40 || p.x > RUE_X[1] - 40) { p.v = -p.v; p.pause = 1 + Math.random() * 3; }
   }
 }
-function dessineFace(temps) {
-  const zf = vh / TRANCHE.h, lw = vw / zf;
-  const camX = borne(face.x - lw / 2, 0, LONGUEUR_RUE_A - lw);
-  cam.x = camX; cam.y = 0; zoom = zf;
+
+function dessineRueFace(temps) {
+  unifieFacade();
+  const e = bascule * bascule * (3 - 2 * bascule);
+  // les deux cadrages : la rue de face (toute la hauteur de la façade) et la salle vue de dessus (comme d'habitude)
+  const hFace = TRANCHE.h, lFace = hFace * vw / vh;
+  const xFace = borne(heros.x, RUE_X[0] - 60 + lFace / 2, RUE_X[1] + 60 - lFace / 2), yFace = imgY(0) + hFace / 2;
+  const zSalle = zoomNormal * facteurVue, lwS = vw / zSalle, lhS = vh / zSalle, ls = LARGEUR_TRATTORIA;
+  const xSalle = lwS > ls ? ls / 2 : borne(heros.x, lwS / 2, ls - lwS / 2);
+  const ySalle = lhS > imgY(TRANCHE.h) ? imgY(TRANCHE.h) - lhS / 2 : borne(heros.y - lhS * .55, 0, imgY(TRANCHE.h) - lhS) + lhS / 2;
+  const h = Math.exp(Math.log(hFace) * (1 - e) + Math.log(lhS) * e);
+  zoom = vh / h;
+  const lw = vw / zoom, lh = h;
+  const centreX = xFace + (xSalle - xFace) * e, centreY = yFace + (ySalle - yFace) * e;
+  cam.x = centreX - lw / 2; cam.y = centreY - lh / 2;
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#2b1a10'; cx.fillRect(0, 0, cv.width, cv.height);
-  const k = zf * dpr;
-  cx.setTransform(k, 0, 0, k, -camX * k, 0);
+  const k = zoom * dpr;
+  cx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
+
+  // 1. la rue : les tranches voisines entières ; pour La Fornace, seulement les bords et le trottoir
+  const haut = imgY(0);
   RUE_A.forEach((_, i) => {
-    const x = i * TRANCHE.l;
-    if (x + TRANCHE.l < camX || x > camX + lw) return;
-    cx.drawImage(IMG['rue-a' + (i + 1)], x, 0, TRANCHE.l + 1, TRANCHE.h);   // +1 : pas de fil entre deux tranches
+    const x = origineTranche(i), im = IMG['rue-a' + (i + 1)];
+    if (x + TRANCHE.l < cam.x || x > cam.x + lw) return;
+    if (i !== FORNACE) { cx.drawImage(im, x, haut, TRANCHE.l + 1, TRANCHE.h); return; }
+    cx.drawImage(im, 0, 0, CALAGE, TRANCHE.h, x, haut, CALAGE, TRANCHE.h);
+    const fin = CALAGE + LARGEUR_TRATTORIA;
+    cx.drawImage(im, fin, 0, TRANCHE.l - fin, TRANCHE.h, fin + x, haut, TRANCHE.l - fin + 1, TRANCHE.h);
+    cx.drawImage(im, CALAGE, TRANCHE.sol, LARGEUR_TRATTORIA, TRANCHE.h - TRANCHE.sol, 0, SEUIL_RUE, LARGEUR_TRATTORIA, TRANCHE.h - TRANCHE.sol);
   });
-  const devantPorte = Math.abs(face.x - PORTE_FORNACE.x) < PORTE_FORNACE.demi * 1.6;
-  if (devantPorte) {   // la flèche au-dessus de la porte : on monte pour entrer
-    const bx = PORTE_FORNACE.x, by = 600 - Math.sin(temps / 200) * 8;
+  // 2. la salle, dès que la façade commence à se replier
+  if (e > 0) {
+    cx.save(); cx.beginPath(); cx.rect(0, 0, LARGEUR_TRATTORIA, SEUIL_RUE); cx.clip();
+    calqueSalle(temps, lh, true, true);
+    cx.restore();
+  }
+  // 3. la façade de La Fornace : le rez-de-chaussée reste (c'est celui de la salle), les étages se replient vers lui
+  if (e < 1) {
+    const im = IMG['rue-a' + (FORNACE + 1)], rdc = TRANCHE.sol - TRANCHE.rdc;
+    cx.drawImage(im, CALAGE, TRANCHE.rdc, LARGEUR_TRATTORIA, rdc, 0, HAUT_RDC, LARGEUR_TRATTORIA, rdc);
+    const hEtages = TRANCHE.rdc * (1 - e);
+    if (hEtages > .5) {
+      cx.drawImage(im, CALAGE, 0, LARGEUR_TRATTORIA, TRANCHE.rdc, 0, HAUT_RDC - hEtages, LARGEUR_TRATTORIA, hEtages);
+      const ombreRepli = cx.createLinearGradient(0, HAUT_RDC - hEtages, 0, HAUT_RDC);   // le pli : les étages s'assombrissent en basculant
+      ombreRepli.addColorStop(0, `rgba(30,18,10,${.55 * e})`); ombreRepli.addColorStop(1, `rgba(30,18,10,${.15 * e})`);
+      cx.fillStyle = ombreRepli; cx.fillRect(0, HAUT_RDC - hEtages, LARGEUR_TRATTORIA, hEtages);
+    }
+  }
+  // 4. tout ce qui est sur le trottoir, Marco compris ; et Marco par-dessus la façade tant qu'elle n'est pas repliée
+  const figures = passantsFace.filter(p => p.x > cam.x - 100 && p.x < cam.x + lw + 100).map(p => ({ y: p.y, f() {
+    ombre(p.x, p.y, 21); perso(p.nom, p.x, p.y, p.pause > 0 ? 0 : p.v > 0 ? 2 : 6, p.pause > 0 ? 0 : PAS[Math.floor(p.pas * 8) % 4]);
+  } }));
+  for (const c of clients) if (c.y >= SEUIL_RUE) figures.push({ y: c.y, f: () => dessineClientDebout(c) });
+  if (heros.y >= SEUIL_RUE) figures.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
+  figures.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  if (heros.y < SEUIL_RUE && e < 1) dessineActeur(heros, temps);
+  // 5. devant la porte, dans la rue : la flèche pour entrer
+  if (e < .05 && Math.abs(heros.x - PORTE.x) < 110) {
+    const bx = PORTE.x, by = imgY(600) - Math.sin(temps / 200) * 8;
     cx.fillStyle = '#f2b632'; cx.strokeStyle = '#4a2a18'; cx.lineWidth = 4;
     cx.beginPath(); cx.moveTo(bx, by - 34); cx.lineTo(bx - 24, by); cx.lineTo(bx - 10, by); cx.lineTo(bx - 10, by + 28); cx.lineTo(bx + 10, by + 28); cx.lineTo(bx + 10, by); cx.lineTo(bx + 24, by); cx.closePath(); cx.fill(); cx.stroke();
   }
-  const figures = passantsFace.filter(p => p.x > camX - 100 && p.x < camX + lw + 100).map(p => ({ y: p.y, f() {
-    ombre(p.x, p.y, 21); perso(p.nom, p.x, p.y, p.pause > 0 ? 0 : p.v > 0 ? 2 : 6, p.pause > 0 ? 0 : PAS[Math.floor(p.pas * 8) % 4]);
-  } }));
-  figures.push({ y: face.y, f() { ombre(face.x, face.y, 30); perso('marco', face.x, face.y, face.dir, face.bouge ? PAS[Math.floor(face.pas * 8) % 4] : 0); } });
-  figures.sort((a, b) => a.y - b.y).forEach(o => o.f());
-
-  // la mini-carte de la rue, en haut
-  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const mw = Math.min(vw - 24, 520), mh = mw / LONGUEUR_RUE_A * TRANCHE.h, mx = (vw - mw) / 2, my = 58;
-  cx.fillStyle = 'rgba(43,26,16,.85)'; cx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
-  RUE_A.forEach((_, i) => cx.drawImage(IMG['rue-a' + (i + 1)], mx + i * mw / RUE_A.length, my, mw / RUE_A.length + .5, mh));
-  cx.strokeStyle = '#fae1a3'; cx.lineWidth = 2;
-  cx.strokeRect(mx + camX / LONGUEUR_RUE_A * mw, my, lw / LONGUEUR_RUE_A * mw, mh);
-  cx.fillStyle = '#b8362a'; cx.beginPath(); cx.arc(mx + face.x / LONGUEUR_RUE_A * mw, my + mh - 3, 4, 0, Math.PI * 2); cx.fill();
-  if (doigt.id !== null) {
-    cx.fillStyle = 'rgba(251,241,222,.25)'; cx.strokeStyle = 'rgba(74,42,24,.5)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(doigt.ox, doigt.oy, 55, 0, Math.PI * 2); cx.fill(); cx.stroke();
-    cx.fillStyle = 'rgba(251,241,222,.85)'; cx.beginPath(); cx.arc(doigt.ox + IN.x * 55, doigt.oy + IN.y * 55, 24, 0, Math.PI * 2); cx.fill(); cx.stroke();
+  // 6. la mini-carte de la rue, quand on est dehors
+  if (e < .5) {
+    cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalAlpha = 1 - e * 2;
+    const long = RUE_X[1] - RUE_X[0] + 120, mw = Math.min(vw - 24, 520), mh = mw / long * TRANCHE.h, mx = (vw - mw) / 2, my = 58;
+    cx.fillStyle = 'rgba(43,26,16,.85)'; cx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+    RUE_A.forEach((_, i) => cx.drawImage(IMG['rue-a' + (i + 1)], mx + i * mw / RUE_A.length, my, mw / RUE_A.length + .5, mh));
+    const vers = x => mx + (x - origineTranche(0)) / long * mw;
+    cx.strokeStyle = '#fae1a3'; cx.lineWidth = 2; cx.strokeRect(vers(cam.x), my, lw / long * mw, mh);
+    cx.fillStyle = '#b8362a'; cx.beginPath(); cx.arc(vers(heros.x), my + mh - 3, 4, 0, Math.PI * 2); cx.fill();
+    cx.restore();
   }
 }

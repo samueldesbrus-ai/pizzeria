@@ -447,6 +447,7 @@ function dessineEnseigne() {
   const e = ENSEIGNES[S.enseigne?.style] || ENSEIGNES.email;
   const nom = S.enseigne?.nom || nomRestaurant();
   if (RESTAURANT === 'trattoria' && IMG['trattoria-olive']) {
+    if (rueFaceActive()) return;   // l'enseigne est peinte sur le store de la façade unifiée
     cx.font = 'bold 29px Georgia, serif'; cx.textAlign = 'center';
     cx.fillStyle = '#374331'; cx.fillText(nom, 710, 1588, 880);
     return;
@@ -768,7 +769,10 @@ function calqueSalle(temps, lh, principale, jointure) {
 }
 
 function dessine(temps) {
-  if (enFace && rueFacePrete()) return dessineFace(temps);
+  if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
+  dessineSurcouche(temps);
+}
+function dessineMonde(temps) {
   const jointure = quartierPret(), offset = jointure ? DEVANTURES[RESTAURANT] : 0;
   zoom = zoomNormal * facteurVue;
   const k = zoom * dpr, lw = vw / zoom, lh = vh / zoom, centre = pose || heros;
@@ -805,7 +809,9 @@ function dessine(temps) {
     } });
     figures.sort((a, b) => a.y - b.y).forEach(o => o.f());
   } else calqueSalle(temps, lh, true, false);
-
+}
+function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'écran, par-dessus le monde
+  const jointure = quartierPret(), offset = jointure ? DEVANTURES[RESTAURANT] : 0;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (jeudi()?.phase === 'table') {
     const table = tableDuJeudi() || CAISSE;

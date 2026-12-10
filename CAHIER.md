@@ -62,6 +62,12 @@ Une variable globale de jeu se lit directement depuis la console ou un test (`he
 - Murs qu'on traverse (`MURS_AVANT`) : la façade et le mur de cuisine sont redessinés devant les personnages, ouverture découpée : on passe sous le linteau. Tout nouveau décor doit préciser son pied de mur (`sol`) et son ouverture (`trou`).
 - Décorations murales : on choisit le crochet (« Place 1/N ») ; sur les murs de côté, elles sont dessinées de biais (`lateral`). Le crochet 0 (sous la planche du passe-plat) n'est plus proposé et les anciennes sauvegardes sont réaccrochées ailleurs.
 
+### La grande rue (prototype, `?rue-face`, js/ruefront.js)
+Décisions de Samuel (10 déc.) : deux rues de face reliées par un angle (rue A : Acacias → Épicerie ; rue B : Temple → Épicerie de quartier, plus tard), La Fornace devient la trattoria de Marco, le boui-boui reste dans la rue des Lilas.
+- **Une seule façade** : le rez-de-chaussée de La Fornace (tranche a/rue-a4, calée à 235 px pour que sa porte tombe sur PORTE.x) remplace la façade verte au bas de la salle ; le nom de l'enseigne est peint sur le store. Même image dehors et dedans.
+- **Pas de coupure, pas de fondu** : un seul monde (coordonnées de la trattoria, seuil = SEUIL_RUE). Quand Marco passe la porte, la caméra passe du cadrage de face au cadrage vu de dessus et les étages se replient vers le rez-de-chaussée ; Marco reste à l'image.
+- Reste : la rue des Lilas et le boui-boui par le bout gauche, la rue B par l'angle, les clients qui arrivent par le trottoir, les commerçants.
+
 ## Événements aléatoires
 Un toutes les 1 min 40 à 3 min 30 après le premier encaissement, jamais deux fois le même de suite.
 - **Critique incognito** (imperméable, petit ✎) : servi vite → ★ +0,2 ; parti fâché → ★ −0,3 pendant 3 min.
