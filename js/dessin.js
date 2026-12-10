@@ -282,6 +282,14 @@ function salleAvecMurs(fond) {
   const g = c.getContext('2d');
   g.drawImage(fond, 0, 0, c.width, H_FOND);
   if (fond === IMG['trattoria-olive']) { variantes[id] = c; CACHE_SALLE.set(fond, variantes); return c; }
+  // Derrière les vitres de la façade, on voit le sol de la salle (pris plus haut dans le décor), sous un léger voile de verre.
+  const { carreaux, haut, bas } = carreauxFacade(fond === IMG['fond-n1'] ? 'a' : 'b');
+  g.save(); g.beginPath();
+  for (const [gauche, droite] of carreaux) g.rect(gauche, haut, droite - gauche, bas - haut);
+  g.clip();
+  g.drawImage(fond, 0, 255, c.width, H_FOND);
+  g.fillStyle = 'rgba(214,232,238,.14)'; g.fillRect(0, haut, c.width, bas - haut);
+  g.restore();
   const renove = a_('renovation');
   repeintMur(g, fond, MURS_LATERAUX.gauche, renove);
   if (a_('cloison')) repeintMur(g, fond, MURS_LATERAUX.droite, renove);
@@ -704,6 +712,10 @@ function calqueSalle(temps, lh, principale, jointure) {
     }
     if (t.modele === 'trattoria') L.push({ y: t.y + 1, f: () => redessineMeuble(t, modele, DOSSIER_TRATTORIA) });
   }
+  if (principale && pietroPresent()) L.push({ y: PIETRO.y, f: () => {   // le garçon de l'épicier attend Marco près de la porte
+    ombre(PIETRO.x, PIETRO.y, 22); perso('livreur', PIETRO.x, PIETRO.y, 0, 0);
+    if (dist(heros, PIETRO) < 260) texte('Pietro · l’épicerie', PIETRO.x, PIETRO.y - 168, 18, '#4a2a18');
+  } });
   for (const c of clients) {
     const assis = c.etat === 'attend' || c.etat === 'mange';
     if (assis) {
@@ -769,6 +781,7 @@ function calqueSalle(temps, lh, principale, jointure) {
 
 function dessine(temps) {
   if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
+  dessineNuit();
   dessineSurcouche(temps);
 }
 function dessineMonde(temps) {

@@ -58,6 +58,8 @@ Une variable globale de jeu se lit directement depuis la console ou un test (`he
 Décisions de Samuel (10 déc.) : on commence le cœur du jeu par la journée ; ≈ 10 minutes réelles ; le temps libre file seul avec un bouton « Ouvrir le restaurant » ; valable pour les deux restaurants ; squelette d'abord, les courses ensuite.
 - Matin 8 h → 11 h 30 (≈ 1 min 30, fermé) · service du midi 11 h 30 → 14 h 30 (≈ 3 min 30) · après-midi 14 h 30 → 18 h 30 (≈ 1 min 30, fermé) · service du soir 18 h 30 → 22 h (≈ 3 min 30) · bilan.
 - Fermé : aucun nouveau client, aucun événement ; les clients présents finissent. À 22 h, le bilan s'ouvre quand la salle est vide (servis, fâchés, recettes, dépenses, gain, réputation), puis « Au lit » → jour suivant à 8 h.
+- **Le soir** (demande de Samuel) : à 22 h, la salle vide, l’équipe se rassemble autour de Marco ; le bilan s’ouvre ; « Payer l’équipe et fermer » : chacun sort par la porte. Puis la nuit : rue assombrie, salle éclairée, lueur des réverbères posés ; bouton « Aller au lit » → jour suivant, l’équipe revient. `S.bilanFait` évite de payer deux fois si la page est rechargée la nuit.
+- Les vitres des façades laissent voir le sol de la salle (boui-boui : `carreauxFacade`, voile à 70 % sur le calque de devant).
 - Le premier jour commence en plein service du midi et l'horloge ne part qu'au premier encaissement (apprentissage).
 - `S.jour`, `S.journee` (comptes du jour) ; l'heure et les comptes sont communs aux deux restaurants (on ne reprend plus l'heure de la salle en y entrant).
 - À venir sur ce squelette : les courses (ingrédients, stock, commerçants), les rencontres et intrigues, l'aménagement pendant le temps libre.
@@ -68,10 +70,11 @@ Décisions de Samuel (10 déc.) ; document de travail : https://claude.ai/artifa
 - **Réserve** : 6 ingrédients (farine, sauce, mozzarella, charcuterie, légumes et herbes, olives et anchois), `COMPOSITION` par pizza (matière 15 à 40 % du prix), sans péremption, 150 portions de place par ingrédient. Colis de la Mamma au départ. Les ingrédients partent **à la commande** (`arrivee` → `consomme`).
 - **Rupture** : une pizza dont il manque un ingrédient est rayée ; le client choisit dans ce qui reste ; réserve vide → plus de clients et une annonce.
 - **Gammes** : De la maison (×1) ou Importé d’Italie (×1,6) ; la part importée d’une pizza donne jusqu’à 50 centimes de pourboire en plus.
-- **Lots** : 10 (prix catalogue), 50 (−10 %), 100 (−20 %) ; « Compléter comme hier ». Livré tout de suite quand le restaurant est fermé.
+- **Achats en personne** (décision de Samuel) : chez Giuseppe, l’épicier, dans la rue des Lilas (x 2600), ou auprès de Pietro, son garçon, qui attend près de la porte pendant le temps libre tant que la rue n’est pas ouverte. La boutique montre la caisse à chaque achat. Le carnet › Réserve ne sert qu’à consulter et, en service, à envoyer quelqu’un en urgence.
+- **Lots** : 10 (prix catalogue), 50 (−10 %), 100 (−20 %) ; « Compléter comme hier ».
 - **Course d’urgence** en service : 10 portions à +30 %, sans remise ; un employé (commis, sinon serveuse) quitte l’équipe 45 s ; sans employé, le livreur met 60 s.
 - **Salaires du soir** dans le bilan : commis 12 F, serveuse 14 F, caisse 15 F, pizzaiolo 20 F. Impayés : l’équipe ralentit (−15 % par soir impayé), Giulia s’en souvient (`S.giuliaImpayee`).
-- **Crédit de l’épicier** : deux fois au plus, 10 % d’intérêt, remboursé au bilan ; pas de remise sur volume tant que l’ardoise court.
+- **Crédit de l’épicier** : jamais sans le demander (« Demander crédit », carte de confirmation) ; deux fois au plus, 10 % d’intérêt, remboursé au bilan ; pas de remise sur volume tant que l’ardoise court.
 - Le bilan est « Le cahier de comptes » : servis, recettes, courses, salaires, achats pour la salle, ardoise, gain.
 - Pas encore : loyer (non tranché), courses à pied dans la rue (quand la rue de face sera prête), mode des ingrédients.
 

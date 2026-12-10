@@ -137,6 +137,8 @@ def t_journee(nav):
     j.js("clients.length = 0"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
     assert 'baisse le rideau' in j.js("document.querySelector('#carte .sur').textContent"), 'carte du bilan'
     j.capture('bilan'); j.p.click('#carte .boutons button')
+    j.attend("soir?.etape === 'nuit'", 15); j.p.wait_for_timeout(1500); j.capture('nuit')
+    j.p.click('#ouvrir')
     j.attend("S.jour === 2 && momentDuJour()?.id === 'matin'", 5)
     j.fin()
 
@@ -161,14 +163,17 @@ def t_economie(nav):
     j.js("heureService = 500")
     a = j.js("S.argent"); assert j.js("acheteIngredient('farine', LOTS[1], 'maison')"), 'achat en gros'
     assert abs(j.js("S.argent") - (a - 6.75)) < 1e-6, 'remise de 10 %'
-    j.js("S.argent = 0"); assert j.js("acheteIngredient('olives', LOTS[0], 'italie') && S.credit.fois === 1 && Math.abs(S.credit.du - 4.4) < 1e-6"), 'crédit'
+    j.js("S.argent = 0"); assert not j.js("acheteIngredient('olives', LOTS[0], 'italie')"), 'pas de crédit sans le demander'
+    assert j.js("accepteCredit() && acheteIngredient('olives', LOTS[0], 'italie') && S.credit.fois === 1 && Math.abs(S.credit.du - 4.4) < 1e-6"), 'crédit'
     # le soir : salaires impayés faute d'argent, puis bilan et lendemain
     j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
     j.js("clients.length = 0"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
     texte = j.js("document.querySelector('#carte p').textContent")
     assert 'Salaires' in texte and 'grise mine' in texte, texte
     j.capture('bilan-economie'); j.p.click('#carte .boutons button')
-    j.attend("S.jour === 2 && S.impayes === 1 && moralEquipe() < 1", 5)
+    j.attend("soir?.etape === 'nuit' && !equipe.length", 15)
+    j.p.click('#ouvrir')
+    j.attend("S.jour === 2 && S.impayes === 1 && moralEquipe() < 1 && equipe.length > 0", 5)
     j.fin()
 
 

@@ -189,6 +189,13 @@ const MURS_AVANT = [
   { nom: 'facade', x0: 0, x1: 1080, y0: 1526, y1: 1842, sol: 1842, trou: { x0: 401, x1: 527, y0: 1591, y1: 1842 } },
 ];
 const MUR_CACHE = {};
+function carreauxFacade(cle) {   // les vitres de la façade, en x (gauche, droite) et en y (haut, bas)
+  return {
+    carreaux: cle === 'olive' ? [[98,214],[242,356],[586,790],[837,1036],[1080,1278]]
+      : [[78,164],[178,260],[272,352], ...(cle === 'a' ? [] : [[596,717],[735,864],[882,1002]])],
+    haut: cle === 'olive' ? 1658 : 1605, bas: cle === 'olive' ? 1756 : 1722,
+  };
+}
 function murAvant(m, fond, cle) {
   const k = m.nom + cle; if (MUR_CACHE[k]) return MUR_CACHE[k];
   const c = document.createElement('canvas'); c.width = m.x1 - m.x0; c.height = m.y1 - m.y0; const g = c.getContext('2d');
@@ -199,11 +206,7 @@ function murAvant(m, fond, cle) {
   if (m.nom === 'facade') {
     // Le décor de fond porte déjà les reflets. Le deuxième passage voile les acteurs
     // derrière les carreaux, tout en gardant les montants et le soubassement opaques.
-    const carreaux = cle === 'olive'
-      ? [[98,214],[242,356],[586,790],[837,1036],[1080,1278]]
-      : [[78,164],[178,260],[272,352], ...(cle === 'a' ? [] : [[596,717],[735,864],[882,1002]])];
-    const haut = cle === 'olive' ? 1658 : 1605;
-    const bas = cle === 'olive' ? 1756 : 1722;
+    const { carreaux, haut, bas } = carreauxFacade(cle);
     g.save();
     g.globalCompositeOperation = 'destination-out';
     g.fillStyle = 'rgba(0,0,0,.70)';

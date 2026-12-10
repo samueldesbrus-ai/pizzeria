@@ -163,7 +163,9 @@ function synchroniseQuartier() {
   document.body.classList.toggle('dans-quartier', rueActive);
   const service = !enPause && aServirEpicerie();
   const cible = rueActive && !enPause ? quartier.cible(positionRue()) : null;
-  actionQuartier.hidden = !cible && !service && !action;
+  const marchand = !enPause && !action && marchandProche();
+  actionQuartier.hidden = !cible && !service && !action && !marchand;
+  if (marchand && actionQuartier.textContent !== 'Faire les courses · Pietro') actionQuartier.textContent = 'Faire les courses · Pietro';
   if (action) actionQuartier.textContent = action;
   if (service && !action) actionQuartier.textContent = acheteurEpicerie.panier ? 'Remettre le panier' : 'Vendre · ' + PRODUITS_EPICERIE[acheteurEpicerie.produit].nom;
   const zoomSalle = RESTAURANT === 'trattoria' && vw / vh < .8;
@@ -173,7 +175,7 @@ function synchroniseQuartier() {
   if (zoomQuartier.textContent !== texteZoom) zoomQuartier.textContent = texteZoom;
   zoomQuartier.setAttribute('aria-pressed', String(eloigne));
   if (cible && !action) {
-    const txt = 'Saluer · ' + cible.nom;
+    const txt = (cible.boutique ? 'Faire les courses · ' : 'Saluer · ') + cible.nom;
     if (actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
   }
 }
@@ -186,6 +188,8 @@ actionQuartier.onclick = () => {
   initSon();
   const action = interactionJeudi();
   if (action) agitJeudi();
+  else if (marchandProche()) ouvreBoutique('Pietro');
+  else if (rueActive && quartier.cible(positionRue())?.boutique) ouvreBoutique('Giuseppe');
   else if (aServirEpicerie()) servirEpicerie();
   else if (rueActive) quartier.action(positionRue());
 };

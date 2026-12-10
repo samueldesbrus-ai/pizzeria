@@ -15,6 +15,9 @@ const COMMERCES = [
     ['Bonjour, Marcel ! Ça sent bon, par ici.', 'La première fournée est sortie !'],
     ['Comment va le quartier ce matin ?', 'Tout le monde est passé pour une baguette.'],
   ] },
+  { x: 2600, nom: 'Giuseppe', perso: 'moustachu', boutique: true, bonjour: [   // l'épicier et sa charrette : on y fait les courses
+    ['Bonjour, Giuseppe !', 'Marco ! Tout est arrivé de Naples ce matin.'],
+  ] },
   { x: 2345, nom: 'La couturière', perso: 'jeunefemme', bonjour: [
     ['Bonjour, Madeleine !', 'Marco ! J’ai recousu le bouton de ton tablier.'],
     ['Vous avez encore de l’ouvrage ?', 'Un pantalon, trois ourlets et une robe pour dimanche.'],

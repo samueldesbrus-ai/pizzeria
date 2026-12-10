@@ -41,6 +41,7 @@ function va(a, but, dt) {
 }
 function ia(a, dt) {
   const r = role(a); a.t += dt;
+  if (rassembleEmploye(a, dt)) return;   // le soir : rassemblement autour du patron, puis départ
   if (a.pause > 0) { a.pause -= dt; a.bouge = false; a.distrait = true; return; } a.distrait = false;
   if (a.travail === 'enfourne') { a.bouge = false; return; }
   if (RESTAURANT === 'trattoria' && metier(a) === 'commis') {
@@ -131,6 +132,7 @@ function pilAchat() {
   achete(it, ou); pilIdx++;
 }
 function pilote() {
+  if (soir?.etape === 'nuit') { nouveauJour(); return; }
   pilAchat(); pilReserve();
   const attend = clients.filter(c => c.etat === 'attend');
   const pret = FOUR.dedans.some(q => q.t >= RECETTES[q.r].four);

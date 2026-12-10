@@ -36,7 +36,7 @@ const MAJORATION_URGENCE = 1.3; // prix non négociés
 const COLIS_MAMMA = { farine: 50, sauce: 50, mozzarella: 50, charcuterie: 25, legumes: 25, olives: 25 };
 const DUREE_COURSE = 45, DUREE_LIVREUR = 60;   // secondes de service : un employé envoyé en course, ou le livreur de l'épicier
 const INTERET_CREDIT = .1, CREDITS_MAX = 2;
-let enCourse = null, derniereAlerteVide = -1e9;
+let enCourse = null, derniereAlerteVide = -1e9, boutique = null, creditAccepte = false;
 
 function reserve() {
   S.reserve ||= Object.fromEntries(Object.entries(COLIS_MAMMA).map(([k, n]) => [k, { maison: n, italie: 0 }]));
@@ -76,21 +76,25 @@ function signaleReserveVide() {
 
 const enUrgence = () => S.vus.encaisse && restaurantOuvert();
 const remiseActive = lot => S.credit?.du > 0 ? 0 : lot.remise;   // pas de remise tant qu'on doit de l'argent à l'épicier
-function prixLot(k, lot, gamme = S.gamme, urgence = enUrgence()) {
+function prixLot(k, lot, gamme = S.gamme, urgence = false) {
   return arrondiF(INGREDIENTS[k].prix * GAMMES[gamme].coef * lot.n * (1 - (urgence ? 0 : remiseActive(lot))) * (urgence ? MAJORATION_URGENCE : 1));
 }
 const creditPossible = () => (S.credit?.fois || 0) < CREDITS_MAX;
-function paie(prix) {   // comptant, ou à crédit chez l'épicier ; false si impossible
+function paie(prix) {   // comptant, ou sur l'ardoise si l'épicier a accepté de faire crédit pendant cette visite
   if (S.argent >= prix) { S.argent -= prix; journee().courses += prix; return true; }
+  if (!creditAccepte) return false;
+  S.credit.du = arrondiF(S.credit.du + prix * (1 + INTERET_CREDIT));
+  annonce(`${francs(prix)} sur l’ardoise de l’épicier. À rendre avec 10 % de plus.`);
+  return true;
+}
+function accepteCredit() {   // Giuseppe accepte de faire crédit pour cette visite : une des deux fois
   if (!creditPossible()) return false;
-  S.credit.du = arrondiF(S.credit.du + prix * (1 + INTERET_CREDIT)); S.credit.fois++;
-  annonce(`L’épicier met ${francs(prix)} sur l’ardoise (${S.credit.fois}/${CREDITS_MAX}). Il faudra rendre 10 % de plus.`);
+  creditAccepte = true; S.credit.fois++; sauve();
   return true;
 }
 function range(k, n, gamme) { reserve()[k][gamme] += n; }
-function acheteIngredient(k, lot, gamme = S.gamme) {
+function acheteIngredient(k, lot, gamme = S.gamme) {   // en personne, chez l'épicier : prix normal, lots négociés
   if (stockDe(k) + lot.n > PLACE_RESERVE) return false;
-  if (enUrgence()) return courseUrgence(k, gamme);
   if (!paie(prixLot(k, lot, gamme, false))) return false;
   range(k, lot.n, gamme); son('caisse', .25); sauve();
   return true;
@@ -127,7 +131,6 @@ function besoinsCommeHier() {   // de quoi refaire la consommation d'hier (au mo
 const lotPour = n => n >= 100 ? LOTS[2] : n >= 50 ? LOTS[1] : LOTS[0];
 const prixCommeHier = () => arrondiF(Object.entries(besoinsCommeHier()).reduce((s, [k, n]) => s + prixLot(k, { n, remise: lotPour(n).remise }, S.gamme, false), 0));
 function commeHier() {
-  if (enUrgence()) return false;
   const prix = prixCommeHier();
   if (!prix || !paie(prix)) return false;
   for (const [k, n] of Object.entries(besoinsCommeHier())) range(k, n, S.gamme);
@@ -135,37 +138,66 @@ function commeHier() {
   return true;
 }
 
-function rendReserve(liste) {
+// Les achats se font en personne (décision de Samuel) : Giuseppe et sa charrette dans la rue,
+// ou Pietro, son garçon, qui passe au restaurant pendant le temps libre tant que la rue n'est pas ouverte.
+const PIETRO = { x: 600, y: 1470 };
+const pietroPresent = () => !quartierPret() && S.vus.encaisse && !!momentDuJour() && !momentDuJour().ouvert && !soir;
+const marchandProche = () => pietroPresent() && dist(heros, PIETRO) < 150 ? 'Pietro' : null;
+charge('livreur');
+function ouvreBoutique(nom) {
+  boutique = nom; creditAccepte = false; ongletCarnet = 'reserve';
+  ouvreCarnet();
+}
+function quitteBoutique() { boutique = null; creditAccepte = false; carnetEl.querySelector('#titre-carnet').textContent = 'Carnet du patron'; }
+
+function ligneStock(liste, k) {
+  const r = reserve()[k], n = stockDe(k), ing = INGREDIENTS[k];
+  return articleGestion(liste, ing.nom, `${n} portion${n > 1 ? 's' : ''}${r.italie ? ` (dont ${r.italie} d’Italie)` : ''} · ${francs(ing.prix * GAMMES[S.gamme].coef)} la portion`);
+}
+function rendBoutique(liste) {   // chez l'épicier : on voit la caisse baisser à chaque achat
   reserve();
-  const urgence = enUrgence();
-  const tete = articleGestion(liste, urgence ? 'En plein service' : 'Restaurant fermé',
-    urgence ? `Une course d’urgence : 10 portions à +30 %, sans remise. ${S.urgence ? 'Une course est déjà partie.' : 'Quelqu’un quitte son poste le temps d’y aller.'}`
-      : 'Le garçon de l’épicier livre tout de suite. Les gros lots se négocient.');
-  tete.classList.add('sous-carnet');   // la gamme choisie apparaît enfoncée
+  carnetEl.querySelector('#titre-carnet').textContent = boutique === 'Pietro' ? 'Pietro, le garçon de l’épicier' : 'Chez Giuseppe, épicier';
+  const tete = articleGestion(liste, `Dans ta caisse : ${francs(Math.floor(S.argent * 20) / 20)}`,
+    (salairesDuSoir() ? `Garde ${francs(salairesDuSoir())} pour les salaires de ce soir. ` : '') + 'Les gros lots se négocient.');
+  tete.classList.add('sous-carnet');
   for (const [g, gm] of Object.entries(GAMMES)) {
     const b = boutonCarnet(gm.nom + (g === 'italie' ? ' · +60 %' : ''), () => { S.gamme = g; sauve(); rendCarnet(); });
     b.setAttribute('aria-pressed', String(S.gamme === g)); tete.append(b);
   }
-  if (S.credit.du > 0 || S.credit.fois) {
-    articleGestion(liste, 'Ardoise chez l’épicier', `Tu lui dois ${francs(S.credit.du)} (crédit ${S.credit.fois}/${CREDITS_MAX}). Remboursé le soir, au bilan. Pas de remise tant que l’ardoise court.`);
-  }
-  if (!urgence) {
-    const prix = prixCommeHier(), d = articleGestion(liste, 'Compléter comme hier', prix ? Object.entries(besoinsCommeHier()).map(([k, n]) => `${INGREDIENTS[k].nom} ${n}`).join(' · ') : 'La réserve est déjà pleine pour une journée comme hier.');
-    d.append(boutonCarnet(prix ? `Commander · ${francs(prix)}` : 'Rien à commander', commeHierEtRend, !prix || (S.argent < prix && !creditPossible())));
-  }
-  for (const [k, ing] of Object.entries(INGREDIENTS)) {
-    const r = reserve()[k], n = stockDe(k);
-    const d = articleGestion(liste, ing.nom, `${n} portion${n > 1 ? 's' : ''}${r.italie ? ` (dont ${r.italie} d’Italie)` : ''} · ${francs(ing.prix * GAMMES[S.gamme].coef)} la portion`);
-    const lots = urgence ? [LOTS[0]] : LOTS;
-    for (const lot of lots) {
-      const prix = prixLot(k, lot), plein = n + lot.n > PLACE_RESERVE, remise = !urgence && remiseActive(lot);
-      const credit = S.argent < prix;
-      d.append(boutonCarnet(`+${lot.n} · ${francs(prix)}${remise ? ` (−${lot.remise * 100} %)` : ''}${credit && creditPossible() ? ' à crédit' : ''}`,
-        () => { if (acheteIngredient(k, lot)) rendCarnet(); }, plein || (urgence && !!S.urgence) || (credit && !creditPossible())));
+  const ardoise = articleGestion(liste, 'L’ardoise', creditAccepte ? `${boutique} te fait crédit aujourd’hui : ce qui dépasse ta caisse va sur l’ardoise (+10 %). Tu lui dois ${francs(S.credit.du)}.`
+    : S.credit.du > 0 ? `Tu lui dois ${francs(S.credit.du)} (crédit ${S.credit.fois}/${CREDITS_MAX}). Remboursé le soir. Pas de remise tant que l’ardoise court.`
+    : 'Rien sur l’ardoise.');
+  if (!creditAccepte) ardoise.append(boutonCarnet(creditPossible() ? `Demander crédit (${S.credit.fois}/${CREDITS_MAX})` : 'Plus de crédit possible', () => {
+    CARTES.credit = { sur: boutique, titre: 'Mettre sur l’ardoise ?', texte: `${boutique === 'Pietro' ? 'Pietro demandera à Giuseppe. ' : ''}Ce que tu achètes au-delà de ta caisse ira sur l’ardoise, à rendre avec 10 % de plus. C’est la fois ${S.credit.fois + 1} sur ${CREDITS_MAX}, et les remises s’arrêtent tant que tu dois.` };
+    carte('credit', [{ txt: 'Oui, à crédit', act: () => { accepteCredit(); rendCarnet(); } }, { txt: 'Non merci', act: () => rendCarnet() }], true);
+  }, !creditPossible()));
+  const prix = prixCommeHier(), d = articleGestion(liste, 'Compléter comme hier', prix ? Object.entries(besoinsCommeHier()).map(([k, n]) => `${INGREDIENTS[k].nom} ${n}`).join(' · ') : 'La réserve est déjà pleine pour une journée comme hier.');
+  d.append(boutonCarnet(prix ? (S.argent >= prix || creditAccepte ? `Commander · ${francs(prix)}` : `Il manque ${francs(prix - S.argent)}`) : 'Rien à commander',
+    () => { if (commeHier()) rendCarnet(); }, !prix || (S.argent < prix && !creditAccepte)));
+  for (const k of Object.keys(INGREDIENTS)) {
+    const d = ligneStock(liste, k), n = stockDe(k);
+    for (const lot of LOTS) {
+      const prix = prixLot(k, lot), remise = remiseActive(lot), manque = S.argent < prix;
+      d.append(boutonCarnet(`+${lot.n} · ${francs(prix)}${remise ? ` (−${lot.remise * 100} %)` : ''}${manque && creditAccepte ? ' sur l’ardoise' : ''}`,
+        () => { if (acheteIngredient(k, lot)) rendCarnet(); }, n + lot.n > PLACE_RESERVE || (manque && !creditAccepte)));
     }
   }
 }
-function commeHierEtRend() { if (commeHier()) rendCarnet(); }
+function rendReserve(liste) {   // le carnet : on consulte la réserve ; en plein service, on envoie quelqu'un en urgence
+  reserve();
+  const urgence = enUrgence();
+  articleGestion(liste, urgence ? 'En plein service' : 'Les courses se font chez l’épicier',
+    urgence ? `Il manque quelque chose ? Envoie quelqu’un : 10 portions à +30 %, sans remise. ${S.urgence ? 'Une course est déjà partie.' : 'Son poste reste vide le temps d’y aller.'}`
+      : quartierPret() ? 'Va voir Giuseppe et sa charrette, dans la rue, près de la Trattoria.' : 'Pietro, le garçon de l’épicier, passe au restaurant le matin et l’après-midi.');
+  if (S.credit.du > 0) articleGestion(liste, 'Ardoise chez l’épicier', `Tu lui dois ${francs(S.credit.du)}. Remboursé le soir, au bilan.`);
+  for (const k of Object.keys(INGREDIENTS)) {
+    const d = ligneStock(liste, k);
+    if (!urgence) continue;
+    const prix = prixLot(k, LOTS[0], S.gamme, true);
+    d.append(boutonCarnet(S.argent >= prix ? `Urgence · +10 · ${francs(prix)}` : `Urgence · il manque ${francs(prix - S.argent)}`,
+      () => { if (courseUrgence(k)) rendCarnet(); }, !!S.urgence || S.argent < prix || stockDe(k) + 10 > PLACE_RESERVE));
+  }
+}
 
 function pilReserve() {   // le pilote automatique (tests) refait ses courses
   if (S.urgence) return;

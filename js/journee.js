@@ -21,6 +21,9 @@ const ANNONCES = {
 };
 const btnOuvrir = document.getElementById('ouvrir');
 let bilanEnCours = false;
+// Le soir (demande de Samuel) : à 22 h, la salle vide, l'équipe se rassemble autour de Marco ; après le bilan et les salaires,
+// chacun rentre chez soi et Marco peut rester dans la nuit (rue sombre, lueur des réverbères) jusqu'à « Aller au lit ».
+let soir = null, nuitK = 0;
 
 function journee() {   // les comptes du jour, dans la sauvegarde
   S.jour ||= 1;
@@ -42,13 +45,76 @@ function avanceJournee(dt) {
   if (!Number.isFinite(heureService)) heureService = DEBUT_JOURNEE + 210;   // heure perdue : on reprend au service du midi
   if (heureService < DEBUT_JOURNEE) heureService = DEBUT_JOURNEE;   // ancienne sauvegarde prise en pleine nuit
   const m = momentDuJour();
-  if (!m) {   // 22 h : on ne reçoit plus personne ; le bilan quand la salle est vide
-    if (!bilanEnCours && !clients.length) ouvreBilan();
-    return;
-  }
+  if (!m) { majSoir(dt); return; }
   journee().repDebut ??= reputation();
   heureService = Math.min(m.fin, heureService + dt * (m.fin - m.debut) / m.duree);
   if (heureService >= m.fin) changeMoment(momentDuJour());
+}
+function majSoir(dt) {
+  if (heureService < 1439) heureService = Math.min(1439, heureService + dt * (soir?.etape === 'nuit' ? 1.5 : .5));
+  if (!soir) {
+    if (S.bilanFait === journee().jour) { soir = { etape: 'nuit', t: 0 }; equipe = []; return; }   // partie rechargée après le bilan
+    if (clients.length) return;   // on attend que les derniers clients soient partis
+    const centre = heros.y < (RESTAURANT === 'trattoria' ? SEUIL_RUE - 40 : 1480) ? { x: heros.x, y: heros.y } : { x: PORTE.x, y: 1380 };
+    const places = new Map(equipe.map((a, i) => {
+      const n = equipe.length, ang = Math.PI * (.15 + .7 * (n > 1 ? i / (n - 1) : .5));
+      return [a, { x: centre.x + Math.cos(ang) * 150, y: centre.y + 25 + Math.sin(ang) * 75 }];
+    }));
+    for (const a of equipe) { a.tient = null; a.travail = null; a.poste = null; a.chemin = null; a.pause = 0; }
+    soir = { etape: 'rassemble', t: 0, centre, places };
+    annonce('22 h · On baisse le rideau. L’équipe se rassemble autour du patron.');
+    return;
+  }
+  soir.t += dt;
+  if (soir.etape === 'rassemble' && !bilanEnCours && (soir.t > 6 || equipe.every(a => dist(a, soir.places.get(a) || a) < 24))) ouvreBilan();
+  if (soir.etape === 'depart') {
+    equipe = equipe.filter(a => !a.parti);
+    if (!equipe.length || soir.t > 8) { equipe = []; soir = { etape: 'nuit', t: 0 }; annonce('L’équipe est rentrée. La rue s’endort. « Aller au lit » quand tu veux.'); }
+  }
+}
+function rassembleEmploye(a, dt) {   // appelé par l'IA des employés : true si le soir décide à sa place
+  if (!soir || soir.etape === 'nuit') return false;
+  if (soir.etape === 'rassemble') {
+    const p = soir.places.get(a);
+    if (!p) return false;
+    if (va(a, p, dt)) { a.bouge = false; a.dir = dirDe(soir.centre.x - a.x, soir.centre.y - a.y); }
+    return true;
+  }
+  if (va(a, { x: PORTE.x, y: SEUIL_RUE + 30 }, dt)) a.parti = true;
+  return true;
+}
+function payeEtFerme() {   // le bouton du bilan : les salaires sont versés, chacun rentre
+  S.bilanFait = journee().jour; sauve();
+  bilanEnCours = false;
+  soir = { etape: 'depart', t: 0 };
+  for (const a of equipe) { a.chemin = null; a.parti = false; }
+}
+function dessineNuit() {   // la nuit : la rue s'assombrit, la salle reste éclairée, les réverbères font une lueur
+  const cible = soir?.etape === 'nuit' || soir?.etape === 'depart' ? 1 : soir ? .35 : 0;
+  nuitK += (cible - nuitK) * .03;
+  if (nuitK < .01) return;
+  const c = dessineNuit.c ||= document.createElement('canvas');
+  if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
+  const g = c.getContext('2d'), k = zoom * dpr, X = x => (x - cam.x) * k, Y = y => (y - cam.y) * k;
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = `rgba(14,20,52,${.62 * nuitK})`; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-out';
+  const basSalle = RESTAURANT === 'trattoria' ? (typeof HAUT_RDC !== 'undefined' && rueFaceActive() ? HAUT_RDC : 1526) : 1526;
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(X(0), Y(0), largeurSalle() * k, (basSalle - 0) * k);   // la salle garde ses lampes
+  const lampes = S.meubles.filter(m => m.type === 'reverbere').map(m => ({ x: m.x, y: m.y - 165 }));
+  for (const l of lampes) {
+    const r = 230 * k, d = g.createRadialGradient(X(l.x), Y(l.y), 0, X(l.x), Y(l.y), r);
+    d.addColorStop(0, 'rgba(0,0,0,.95)'); d.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = d; g.beginPath(); g.arc(X(l.x), Y(l.y), r, 0, Math.PI * 2); g.fill();
+  }
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(c, 0, 0);
+  cx.globalCompositeOperation = 'lighter';
+  for (const l of lampes) {
+    const r = 120 * k, d = cx.createRadialGradient(X(l.x), Y(l.y), 0, X(l.x), Y(l.y), r);
+    d.addColorStop(0, `rgba(255,196,110,${.35 * nuitK})`); d.addColorStop(1, 'rgba(255,196,110,0)');
+    cx.fillStyle = d; cx.beginPath(); cx.arc(X(l.x), Y(l.y), r, 0, Math.PI * 2); cx.fill();
+  }
+  cx.restore();
 }
 function changeMoment(suivant) {
   if (!suivant) { annonce('22 h · Dernières pizzas : on ferme quand les derniers clients sont partis.'); return; }
@@ -96,19 +162,23 @@ function ouvreBilan() {
   } else if (S.impayes) { S.impayes--; if (!S.impayes) lignes.push('Tout le monde est payé : l’équipe retrouve le sourire.'); }
   S.hier = { ...j.conso };
   CARTES.bilan = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau`, titre: 'Le cahier de comptes', texte: lignes.join('\n') };
-  carte('bilan', [{ txt: `Au lit · jour ${j.jour + 1}`, act: nouveauJour }], true);
+  carte('bilan', [{ txt: verse < du ? 'Fermer, sans tout payer' : 'Payer l’équipe et fermer', act: payeEtFerme }], true);
   sauve();
 }
 function nouveauJour() {
   S.jour = (S.jour || 1) + 1;
   heureService = DEBUT_JOURNEE;
   S.journee = null; journee();
-  bilanEnCours = false;
+  bilanEnCours = false; soir = null;
+  equipe = []; preparePersonnel();   // l'équipe arrive pour la journée
   sauve();
   annonce(`Jour ${S.jour} · ` + ANNONCES.matin);
 }
 function majBoutonOuvrir() {
-  const m = momentDuJour(), visible = !!(S.vus.encaisse && m && !m.ouvert && !enPause && !pose);
+  const m = momentDuJour(), nuit = soir?.etape === 'nuit';
+  const visible = !!(S.vus.encaisse && (nuit || (m && !m.ouvert)) && !enPause && !pose);
   if (btnOuvrir.hidden === visible) btnOuvrir.hidden = !visible;
+  const txt = nuit ? `Aller au lit · jour ${(S.jour || 1) + 1}` : 'Ouvrir le restaurant';
+  if (btnOuvrir.textContent !== txt) btnOuvrir.textContent = txt;
 }
-btnOuvrir.onclick = () => { initSon(); ouvreTot(); };
+btnOuvrir.onclick = () => { initSon(); if (soir?.etape === 'nuit') nouveauJour(); else ouvreTot(); };
