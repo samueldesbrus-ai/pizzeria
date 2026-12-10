@@ -67,10 +67,20 @@ function ia(a, dt) {
     return;
   }
   let but = null, poste = null;
+  if (r.prendPate && a.nom === 'lino' && RESTAURANT !== 'trattoria' && a.tient?.k === 'pizza') {
+    // Lino apporte la pizza à la passe ; si elle est pleine, il attend à côté, la pizza en main
+    a.poste = null;
+    if (va(a, DEPOT_PASSE, dt) && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; son('piece', .2); }
+    if (!a.bouge) a.dir = 4;
+    return;
+  }
   if (r.prendPate) {
     const k = a.nom === 'lino' ? 'fourAnnexe' : 'four';
     const four = FOURS[k], pret = four.dedans.some(q => q.t >= RECETTES[q.r].four);
-    if (!a.tient && !pret && four.dedans.length < capacite(k) && PLAN.stock.length) {
+    const source = RESTAURANT === 'trattoria' ? (PLAN.stock.length ? 'plan' : null) : sourcePatons(a);
+    // un pâton en main mais le four est plein (Marco s'en est servi) : on le repose sur le plan
+    if (a.tient?.k === 'pate' && !pret && four.dedans.length >= capacite(k) && RESTAURANT !== 'trattoria') { a.rendPaton = true; poste = a.nom === 'lino' ? 'annexe' : 'plan'; }
+    else if (!a.tient && !pret && four.dedans.length < capacite(k) && source) {
       if (RESTAURANT === 'trattoria') {
         a.retraitPate ||= libre(RETRAIT_CUISINE.x, RETRAIT_CUISINE.y, 8) && trajet(a, RETRAIT_CUISINE, true)
           ? RETRAIT_CUISINE : REMISE_COMMIS;
@@ -81,7 +91,7 @@ function ia(a, dt) {
         a.poste = null;
         return;
       }
-      poste = a.nom === 'lino' ? 'annexe' : 'plan';
+      poste = source;
     } else poste = k;
   } else if (metier(a) === 'commis' || (a.role && a.role.aide)) poste = a.preparation || 'plan';
   else if (metier(a) === 'caissier') poste = 'caisse';
@@ -148,7 +158,7 @@ function pilote() {
   else if (pret && !S.pizzaiolo) but = posteLibre('four', heros);
   else if (RESTAURANT === 'trattoria' && PLAN.stock.length && !S.pizzaiolo && attend.length) but = RETRAIT_CUISINE;
   else if (ch && S.argent > 0) but = { x: ch.x, y: ch.y + 10 };
-  else if ((manque() || PLAN.prog > 0) && (!S.pizzaiolo || PLAN.stock.length < 2)) but = posteLibre('plan', heros);
+  else if ((manque() || PLAN.prog > 0) && (!S.pizzaiolo || tousPatons() < 2)) but = posteLibre('plan', heros);
   else but = { x: 470, y: 780 };
   const key = Math.round(but.x) + ',' + Math.round(but.y);
   pil.bloque = heros.bouge || !pil.chemin.length ? 0 : (pil.bloque || 0) + 1;

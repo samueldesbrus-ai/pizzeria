@@ -18,7 +18,7 @@ function salleEnMemoire(id) {
   if (!sallesEnMemoire.has(id)) {
     const s = initialiseSauvegarde(id);
     const stations = Object.fromEntries(Object.entries(basesPostes).map(([k, b]) => [k, {
-      x: b.x, y: b.y, ...(FOURS[k] ? { dedans: [] } : { prog: 0, recette: null }), ...(k === 'four' ? { passe: [] } : k === 'plan' ? { stock: [] } : {}),
+      x: b.x, y: b.y, ...(FOURS[k] ? { dedans: [] } : { prog: 0, recette: null }), ...(k === 'four' ? { passe: [] } : k === 'plan' || k === 'annexe' ? { stock: [] } : {}),
     }]));
     sallesEnMemoire.set(id, { s, stations, postes: {}, zones: {}, equipe: [], clients: [], effets: [], tables: [], file: [],
       caisse: null, delais: [2, 0, 24, 0, 100, 0, 0, 0], heure: s.heureService ?? 695, evts: [null, '', null, { v: 0, t: 0 }, null, null],

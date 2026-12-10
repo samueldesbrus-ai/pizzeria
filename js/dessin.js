@@ -34,7 +34,7 @@ function assiseMarche(nom, vue) {
   g.drawImage(i, 0, ligne * m.h, m.w, m.h, 0, 0, m.w, m.h);
   const a = g.getImageData(0, 0, m.w, m.h).data; let haut = 0;
   for (let y = 0; y < m.h && !haut; y++) for (let x = 0; x < m.w; x++) if (a[(y * m.w + x) * 4 + 3] > 60) { haut = y; break; }
-  const hanches = Math.round(haut + (m.ay - haut) * .6);
+  const hanches = Math.round(haut + (m.ay - haut) * .76);   // corps de chibi : la tête fait près de la moitié de la hauteur, les hanches sont aux trois quarts
   const r = document.createElement('canvas'); r.width = m.w; r.height = hanches; const rg = r.getContext('2d');
   rg.drawImage(c, 0, 0);
   rg.globalCompositeOperation = 'destination-out';
@@ -659,9 +659,13 @@ function calqueSalle(temps, lh, principale, jointure) {
     const pret = four.dedans.find(q => q.t >= RECETTES[q.r].four); if (pret) bulle(four.x, four.y - 224, undefined, pret.r);
   } });
   }
-  if (a_('cuisine2') && pose?.station !== 'annexe') L.push({ y: ANNEXE.y, f: () => obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : 'n3-plan', ANNEXE.x, ANNEXE.y, 160) });
+  if (a_('cuisine2') && pose?.station !== 'annexe') L.push({ y: ANNEXE.y, f: () => {
+    obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : 'n3-plan', ANNEXE.x, ANNEXE.y, 160);
+    const stock = RESTAURANT === 'trattoria' ? [] : ANNEXE.stock || [], espacement = stock.length > 3 ? 23 : 34;
+    stock.forEach((r, i) => { cx.save(); cx.translate(ANNEXE.x - 42 + i * espacement, ANNEXE.y - 122); cx.scale(1, .62); pizzaIcone(cx, 0, 0, 15, r, 1); cx.restore(); });
+  } });
   if (pose?.station !== 'plan') L.push({ y: PLAN.y, f: () => {
-    obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : a_('cuisine2') ? 'n3-plan' : PLAN.stock.length ? 'n1-plan-garnie' : PLAN.prog > 0 ? 'n1-plan-pate' : 'n1-plan', PLAN.x, PLAN.y, RESTAURANT === 'trattoria' ? 152 : a_('cuisine2') ? 160 : undefined);
+    obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : a_('cuisine2') ? 'n3-plan' : PLAN.prog > 0 ? 'n1-plan-pate' : 'n1-plan', PLAN.x, PLAN.y, RESTAURANT === 'trattoria' ? 152 : a_('cuisine2') ? 160 : undefined);
     if (RESTAURANT === 'trattoria') {   // les pâtons du commis attendent sur la planche
       PLAN.stock.forEach((_, i) => dessinePaton(PLAN.x + (i % 3 - 1) * 30, PLAN.y - 122 - Math.floor(i / 3) * 12, 15));
       return;

@@ -98,7 +98,7 @@ function rebatir() {
 
 // recettes dans le circuit : pâtes sur le plan, en main, au four, sur la passe
 function enCircuit(k) {
-  let n = PLAN.stock.filter(r => r === k).length + foursActifs().reduce((n, poste) => n + FOURS[poste].dedans.filter(p => p.r === k).length, 0) + FOUR.passe.filter(p => p.r === k).length + (PLAN.recette === k ? 1 : 0) + (ANNEXE.recette === k ? 1 : 0);
+  let n = PLAN.stock.filter(r => r === k).length + (ANNEXE.stock || []).filter(r => r === k).length + foursActifs().reduce((n, poste) => n + FOURS[poste].dedans.filter(p => p.r === k).length, 0) + FOUR.passe.filter(p => p.r === k).length + (PLAN.recette === k ? 1 : 0) + (ANNEXE.recette === k ? 1 : 0);
   for (const a of [heros, ...equipe]) if (a.tient && a.tient.r === k) n++;
   return n;
 }

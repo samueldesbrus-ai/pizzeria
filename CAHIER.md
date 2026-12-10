@@ -139,3 +139,11 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Bilan du soir et journées ; gains pendant l'absence ; classement Tabula (chiffre d'affaires ou nombre de restaurants).
 - Suite du royaume : ristorante, grand restaurant, quartiers de Paris ; Sofia jouable.
 - Musiques.
+
+## Cuisine agrandie (deux plans, deux fours)
+- Chaque plan de travail garde ses pâtons (`PLAN.stock`, `ANNEXE.stock`, `patons(k)`) : ce qu'on pétrit au second plan y reste.
+- Lino prend d'abord au second plan, Rosa ou Enzo au plan principal ; chacun peut se servir chez l'autre s'il y a au moins deux pâtons ou si l'autre pizzaiolo n'est pas là (`sourcePatons`).
+- Seul le four principal touche la passe : les pizzas du second four ne s'y posent plus d'elles-mêmes. Lino les porte jusqu'à la passe (`DEPOT_PASSE`, côté cuisine) et attend, pizza en main, si elle est pleine. Marco sorti du second four garde la pizza en main.
+- Sans Lino, Marco peut prendre un pâton pour charger le second four (`fourLibrePourMarco`).
+- Plan de pétrissage sans extension : plus d'image « table garnie » (une pizza géante) ; les pâtes étalées se dessinent une à une, à leur taille.
+- Poses assises de repli (`assiseMarche`) : coupe aux trois quarts de la hauteur (et non plus à 60 %, qui ne gardait que la tête des personnages chibi).

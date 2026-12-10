@@ -5,6 +5,19 @@
 /* ---------------- postes ---------------- */
 let quiPetrit = 0;
 const capPlan = () => R.stockPlan + (a_('cuisine2') ? 2 : 0);
+// Chaque plan de travail garde ses pâtons : ce qu'on pétrit au second plan reste au second plan.
+const patons = k => (PREPARATION[k] && PREPARATION[k].stock) || PLAN.stock;
+const capPatons = k => k === 'annexe' ? R.stockPlan : capPlan();
+const tousPatons = () => PLAN.stock.length + (a_('cuisine2') ? (ANNEXE.stock ||= []).length : 0);
+// Un four sans pizzaiolo attitré : Marco peut le charger lui-même.
+const fourLibrePourMarco = () => (!S.pizzaiolo && FOUR.dedans.length < capacite('four')) || (a_('fourAnnexe') && !a_('lino') && FOUR_ANNEXE.dedans.length < capacite('fourAnnexe'));
+// D'où un pizzaiolo prend ses pâtons : Lino d'abord au second plan, Rosa ou Enzo d'abord au plan principal.
+function sourcePatons(a) {
+  const ordre = a.nom === 'lino' ? ['annexe', 'plan'] : ['plan', 'annexe'];
+  return ordre.find(k => zoneActive(k) && patons(k).length && (k === ordre[0] || patons(k).length >= 2 || !(k === 'annexe' ? a_('lino') : S.pizzaiolo))) || null;
+}
+// Lino porte ses pizzas jusqu'à la passe (côté cuisine de la planche), il ne les fait pas apparaître de loin.
+const DEPOT_PASSE = { x: 262, y: 472 };
 function commandePour(a, disponible) {
   let choix = null;
   for (const c of clients) {
@@ -29,11 +42,13 @@ function travaille(a, dt) {
   if (a.travail === 'enfourne') { a.tTravail += dt; if (a.tTravail > R.enfourner) a.travail = null; return; }
   a.travail = null;
   const p = a.poste;
+  if (PREPARATION[p] && a.tient?.k === 'pate' && a.rendPaton && RESTAURANT !== 'trattoria') { patons(p).push(a.tient.r); a.tient = null; a.rendPaton = false; return; }
   if (PREPARATION[p] && !a.tient) {
     const station = PREPARATION[p];
-    const prend = PLAN.stock.length && (r.prendPate || (a === heros && RESTAURANT !== 'trattoria' && (!S.pizzaiolo || PLAN.stock.length >= capPlan())));
-    if (prend) { a.tient = { k: 'pate', r: PLAN.stock.shift() }; marque('pate'); }
-    else if (r.petrit && PLAN.stock.length < capPlan() && !(a === heros && (RESTAURANT === 'trattoria' ? IN.x || IN.y : heros.bouge && !heros.bute))) {
+    const stock = RESTAURANT === 'trattoria' ? PLAN.stock : patons(p);
+    const prend = stock.length && (r.prendPate || (a === heros && RESTAURANT !== 'trattoria' && (fourLibrePourMarco() || stock.length >= capPatons(p))));
+    if (prend) { a.tient = { k: 'pate', r: stock.shift() }; marque('pate'); }
+    else if (r.petrit && stock.length < capPatons(p) && !(a === heros && (RESTAURANT === 'trattoria' ? IN.x || IN.y : heros.bouge && !heros.bute))) {
       if (!station.recette) station.recette = prochaineRecette() || (a === heros ? carteActive()[0] : null);
       if (!station.recette) return;
       a.travail = 'petrit'; quiPetrit++;
@@ -41,7 +56,7 @@ function travaille(a, dt) {
       if (station.prog >= 1) {
         const recette = station.recette;
         station.prog = 0; station.recette = null;
-        PLAN.stock.push(recette);
+        stock.push(recette);
         marque('petri');
       }
     }
@@ -51,7 +66,8 @@ function travaille(a, dt) {
     const pret = four.dedans.findIndex(q => q.t >= RECETTES[q.r].four);
     if (a.tient && a.tient.k === 'pate') {
       // four plein avec une pizza prête : elle part sur la passe et la nouvelle entre
-      if (four.dedans.length >= capacite(p) && pret >= 0 && FOUR.passe.length < R.passe) FOUR.passe.push({ r: four.dedans.splice(pret, 1)[0].r, t: 0 });
+      const passeAPortee = p === 'four' || RESTAURANT === 'trattoria';
+      if (passeAPortee && four.dedans.length >= capacite(p) && pret >= 0 && FOUR.passe.length < R.passe) FOUR.passe.push({ r: four.dedans.splice(pret, 1)[0].r, t: 0 });
       if (four.dedans.length < capacite(p)) {
         four.dedans.push({ t: 0, r: a.tient.r }); a.tient = null; a.travail = 'enfourne'; a.tTravail = 0; son('decouverte', .25); marque('enfourne'); carte('four');
         return;
@@ -65,7 +81,7 @@ function travaille(a, dt) {
         : metier(a) === 'serveuse' ? -1 : pret;
       if (i >= 0) {
         const q = four.dedans.splice(i, 1)[0];
-        if (r.prendPate && FOUR.passe.length < R.passe) FOUR.passe.push({ r: q.r, t: 0 });
+        if (r.prendPate && (p === 'four' || RESTAURANT === 'trattoria') && FOUR.passe.length < R.passe) FOUR.passe.push({ r: q.r, t: 0 });
         else {
           a.tient = { k: 'pizza', r: q.r };
           if (c) reserveCommande(c, a);
@@ -73,7 +89,7 @@ function travaille(a, dt) {
         }
       }
     }
-    if (a.tient && a.tient.k === 'pizza' && (r.prendPate || (a.nom === 'marco' && RESTAURANT !== 'trattoria' && aUneServeuse())) && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; son('piece', .2); }
+    if ((p === 'four' || RESTAURANT === 'trattoria') && a.tient && a.tient.k === 'pizza' && (r.prendPate || (a.nom === 'marco' && RESTAURANT !== 'trattoria' && aUneServeuse())) && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; son('piece', .2); }
   }
   if (RESTAURANT !== 'trattoria' && p === 'passe' && a === heros && a.tient && a.tient.k === 'pizza' && aUneServeuse() && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; son('piece', .2); }
   if (FOURS[p] || p === 'passe') {
