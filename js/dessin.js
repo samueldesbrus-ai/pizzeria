@@ -235,6 +235,7 @@ function dessinePaton(x, y, largeur) {
   }
 }
 function dessineActeur(a, temps) {
+  if (a === heros && marcoCache) return;
   const horsFace = RESTAURANT === 'trattoria' && PREPARATION[a.poste] && a.y <= PREPARATION[a.poste].y + 4;
   const auPlan = !horsFace && a.travail === 'petrit' && (a.nom === 'marco' || metier(a) === 'commis') && IMG[a.nom + '-travail'];
   ombre(a.x, a.y - (auPlan ? PETRIR_DY : 0), 30);
@@ -825,10 +826,12 @@ function calqueSalle(temps, lh, principale, jointure) {
 }
 
 function dessine(temps) {
+  marcoCache = !!virage;                // au coin de rue, Marco est dessiné par-dessus le travelling (dessineVirage)
   if (dansPiece) dessinePiece(temps);   // chez Giuseppe, ou dans la réserve
   else if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
   dessineNuit();
-  dessineVirage(1 / 60);
+  marcoCache = false;
+  dessineVirage(temps);
   dessineSurcouche(temps);
   dessineFondu();
 }
@@ -889,6 +892,7 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
   }
   if (dansPiece) { const p = parolePiece(); if (p) bulleDialogue(p.phrase, p.x, p.y); return; }   // dans une pièce : seul celui qui y attend parle
   dessinePluie(temps);
+  if (virage) return;   // au coin de rue, les bulles attendent que la nouvelle rue soit en place
   const paroleRue = jointure && heros.y >= SEUIL_RUE ? quartier.parole(positionRue()) : null;
   if (paroleRue) bulleDialogue(paroleRue.phrase, paroleRue.x - offset, paroleRue.y);
   else if (clientEnMagie()) {

@@ -263,13 +263,18 @@ def t_coin(nav):
     j.ferme_cartes()
     j.attend("quartierPret() && rueAPrete()", 30)
     j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; }")
+    j.attend("RUE_A.every((_, i) => IMG['rue-a' + (i + 1)] instanceof ImageBitmap)", 10)   # tranches décodées d'avance : pas d'arrêt sur image au coin
     j.p.wait_for_timeout(400)
     j.capture('coin-lilas')
     avant = j.js("S.argent")
+    j.js("() => { window.__dt = []; let t0 = performance.now(); const f = t => { __dt.push(t - t0); t0 = t; if (__dt.length < 90) requestAnimationFrame(f); }; requestAnimationFrame(f); }")
     j.js("() => { for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
+    assert j.js("() => !!virage && !!virage.de"), 'le travelling part de la place de Marco dans la rue des Lilas'
     j.p.wait_for_timeout(300)
     j.capture('coin-virage')
     j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 5)
+    lent = j.js("Math.max(...__dt.slice(1))")
+    assert lent < 150, ('le coin de rue fige l\'écran', lent)
     assert j.js("() => heros.x < RUE_X[0] + 200 && heros.dir === 2"), 'on arrive par le bout gauche de la rue A (le Café des Acacias)'
     j.p.wait_for_timeout(400)
     j.capture('coin-rue-a')
