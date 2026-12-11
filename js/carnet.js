@@ -101,10 +101,12 @@ function rendCarnet() {
         const actif = !!S.carte[k]; b.textContent = actif ? 'À la carte' : 'Retirée'; b.className = actif ? 'on' : 'off';
         b.onclick = () => { if (actif && carteActive().length <= 1) return; S.carte[k] = actif ? 0 : 1; sauve(); rendCarnet(); };
         // le prix : 50 centimes de moins ou de plus, à 20 % au plus du prix conseillé
+        if (systeme('prix')) {   // les prix se règlent à partir du chapitre 2 (js/paliers.js)
         const r = document.createElement('div'); r.className = 'reglage-prix';
         const pas = S.prix?.[k] || 0;
         r.append(boutonCarnet('− 50 c', () => { changePrix(k, -1); rendCarnet(); }, pas <= -ecartMax(k)), boutonCarnet('+ 50 c', () => { changePrix(k, 1); rendCarnet(); }, pas >= ecartMax(k)));
         t.appendChild(r);
+        }
       }
       d.appendChild(b); liste.appendChild(d);
     }

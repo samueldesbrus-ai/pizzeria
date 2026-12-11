@@ -33,7 +33,7 @@ const attraitPrix = k => (RECETTES[k].prix / prixDe(k)) ** 3;   // une pizza plu
 const hache = n => Math.abs(Math.sin(n * 91.345 + 7.77) * 15731.743) % 1;
 // Pizza à la mode : dans chaque semaine, trois jours de vogue (du mercredi au vendredi), puis deux jours où elle lasse.
 function modeDuJour(j = S.jour || 1) {
-  if (j < 3) return null;
+  if (j < 3 || !systeme('mode')) return null;   // la mode arrive au chapitre 3 (js/paliers.js)
   const connues = Object.keys(S.recettes || {}).filter(k => RECETTES[k] && !RECETTES[k].secret);
   if (connues.length < 2) return null;
   const semaine = Math.floor((j - 1) / 7), d = (j - 1) % 7;
@@ -45,7 +45,7 @@ function attraitMode(k) { const m = modeDuJour(); return !m || m.k !== k ? 1 : m
 // Arrivage ou pénurie : tous les cinq jours, un ingrédient change de prix pendant trois jours.
 function marcheDuJour(j = S.jour || 1) {
   const cycle = Math.floor((j - 1) / 5), d = (j - 1) % 5;
-  if (j < 4 || d > 2) return null;
+  if (j < 4 || d > 2 || !systeme('marche')) return null;   // au chapitre 3 (js/paliers.js)
   const ks = Object.keys(INGREDIENTS), k = ks[Math.floor(hache(cycle * 7 + 1) * ks.length)];
   return { k, coef: hache(cycle * 11 + 5) < .55 ? 1.35 : .75 };
 }

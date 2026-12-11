@@ -752,6 +752,45 @@ def t_boutons(nav):
     j.fin()
 
 
+def t_paliers(nav):
+    """Les systèmes arrivent par chapitres : Pietro fait la réserve au chapitre 1, puis courses, prix, gamme, mode, marché, gestionnaire."""
+    j = Partie(nav, '?direct&neuf&vitesse=2')
+    j.ferme_cartes()
+    j.js("S.vus.encaisse = 1; S.argent = 100; S.jour = 1")
+    assert j.js("reserveAuto() && !systeme('prix') && !modeDuJour(5) && !marcheDuJour(4)"), 'chapitre 1 : rien que la boucle'
+    # Pietro refait la réserve avec la caisse
+    r = j.js("""() => { for (const k of Object.keys(INGREDIENTS)) reserve()[k].maison = 2;
+      const a = S.argent, txt = livraisonPietro(); return [stockDe('farine'), S.argent < a, txt.startsWith('Pietro')]; }""")
+    assert r[0] >= 30 and r[1:] == [True, True], r
+    # en plein service, il court chercher ce qui manque
+    j.js("heureService = 12 * 60; reserve().mozzarella.maison = 2; depannagePietro()")
+    assert j.js("S.urgence?.k === 'mozzarella' && S.urgence.qui === null"), 'dépannage de Pietro'
+    # la boutique n'a rien à choisir, la carte n'a pas de réglage de prix
+    j.js("heureService = 9 * 60; S.urgence = null; ouvreBoutique('Pietro')")
+    assert 'Pietro s’occupe de tout' in j.js("document.querySelector('#carnet .liste').textContent"), 'boutique du chapitre 1'
+    assert j.p.get_by_role('button', name='+10 ·').count() == 0
+    j.capture('paliers-pietro'); j.js("quitteBoutique(); ongletCarnet = 'carte'; rendCarnet()")
+    assert j.js("!document.querySelector('#carnet .reglage-prix')"), 'pas de prix au chapitre 1'
+    j.js("fermeCarnet()")
+    # chapitre 2 : un système par matin, chacun avec sa carte
+    j.js("S.chapitre = 2; nouveauJour()")
+    assert j.js("systeme('courses') && !systeme('prix') && S.vus.c_sys_courses"), 'les courses'
+    j.ferme_cartes(); j.js("nouveauJour()"); j.ferme_cartes()
+    assert j.js("systeme('prix') && !systeme('gamme')"), 'les prix, pas encore la gamme'
+    j.js("nouveauJour()"); j.ferme_cartes()
+    assert j.js("!systeme('gamme')"), 'chapitre 2 : rien de plus'
+    # chapitre 3 : gamme, mode, marché, gestionnaire, un par matin
+    j.js("S.chapitre = 3")
+    for sysid in ['gamme', 'mode', 'marche', 'gestionnaire']:
+        j.js("nouveauJour()")
+        assert j.js(f"systeme('{sysid}') && S.vus.c_sys_{sysid}"), sysid
+        j.ferme_cartes()
+    # une rechute ne referme rien
+    j.js("S.chapitre = 1")
+    assert j.js("systeme('courses') && systeme('gestionnaire') && !reserveAuto()"), 'rien ne se referme'
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

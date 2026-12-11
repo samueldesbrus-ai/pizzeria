@@ -94,6 +94,7 @@ function rendGestionnaire(liste) {
     d.append(boutonCarnet('Le congédier', () => { congedieGestionnaire(); rendCarnet(); }));
     return;
   }
+  if (!systeme('gestionnaire')) return;   // les candidats viennent au chapitre 3 (js/paliers.js)
   articleGestion(liste, 'La réserve, derrière le rideau', 'Un gestionnaire referait les stocks chaque matin, te conseillerait et négocierait chez Giuseppe. Trois candidats se présentent :');
   for (const [qui, c] of Object.entries(GESTIONNAIRES)) {
     const d = articleGestion(liste, `${c.nom} · ${c.titre}`, `+ ${c.force} − ${c.faiblesse} Salaire : ${francs(c.salaire)} par soir.`);

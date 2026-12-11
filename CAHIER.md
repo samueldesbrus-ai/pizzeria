@@ -37,6 +37,7 @@ Pas de module : les scripts de `js/` sont classiques, partagent la même portée
 | `boucle.js` | `maj(dt)` : une image de jeu. |
 | `evenements.js` | Événements aléatoires. |
 | `epicerie.js` | Épicerie de la Trattoria. |
+| `paliers.js` | Les systèmes qui arrivent par chapitres (réserve automatique au chapitre 1). |
 | `histoire.js` | Les affaires de famille (Nino). |
 | `dessin.js` | Dessin de la scène. |
 | `rue.js` | Deux salles sur le même plan de rue. |
@@ -78,6 +79,16 @@ Décisions de Samuel (10 déc.) ; document de travail : https://claude.ai/artifa
 - **Crédit de l’épicier** : jamais sans le demander (« Demander crédit », carte de confirmation) ; deux fois au plus, 10 % d’intérêt, remboursé au bilan ; pas de remise sur volume tant que l’ardoise court.
 - Le bilan est « Le cahier de comptes » : servis, recettes, courses, salaires, achats pour la salle, ardoise, gain.
 - Pas encore : courses à pied dans la rue (quand la rue de face sera prête).
+
+## Les systèmes arrivent par chapitres (js/paliers.js)
+Décision de Samuel (11 déc.) : trois paliers, calés sur les chapitres discrets (`CHAPITRES`, js/economie.js).
+- **Chapitre 1** : la boucle seule. `reserveAuto()` : Pietro refait la réserve « comme hier » au début du matin et de l’après-midi (`livraisonPietro`, les deux maisons, avec ce que la caisse peut payer, ligne « Courses » du cahier) et dépanne en service (`depannagePietro` : 20 portions au prix normal, 60 s, quand un ingrédient de la carte passe sous 6). La boutique n’a rien à choisir (`rendPietroAuto`). Pas de prix réglables, de gamme, de mode, de marché ni de gestionnaire.
+- **Chapitre 2** : `courses` (lots, « Compléter comme hier », crédit, urgence), puis `prix` (Carnet › Carte).
+- **Chapitre 3** : `gamme`, `mode`, `marche`, `gestionnaire`.
+- Au plus un système par matin (`systemeDuMatin`, dans `nouveauJour`), chacun avec sa carte `sys_<id>`. `S.systemes` (commun aux deux maisons) note le jour d’ouverture ; une rechute (chapitre 1) ne referme rien.
+- Anciennes parties : elles reçoivent sans carte ce que leur chapitre avait ouvert. `?tout` ouvre tout ; les sauvegardes d’essai (`?essai-quartier`) aussi, sauf avec `?paliers`.
+- Test : `python3 outils/test_jeu.py paliers`.
+- À surveiller : le chapitre 1 compte les achats pour la salle comme des pertes (`solde` du cahier). Le pilote, qui investit tout, reste au chapitre 1 au moins cinq jours.
 
 ## Les lieux
 - **Boui-boui** (1 080 × 1 920) : la cloison s'ouvre, puis la rénovation apporte finitions et cuisine ouverte (deux plans, second four).

@@ -26,7 +26,7 @@ const PIECES = {
       const g = typeof gestionnaire === 'function' && gestionnaire(), qui = S.gestionnaire?.qui;
       return g ? { nom: IMG[qui] ? qui : { firmin: 'professeur', paolo: 'etudiant', odette: 'secretaire' }[qui] || 'monsieur', x: 905, y: 560, titre: g.nom + ' · la réserve' } : null;
     },
-    action: { txt: () => typeof gestionnaire === 'function' && gestionnaire() ? 'Les comptes de la réserve' : 'Engager un gestionnaire', ici: (x, y) => x > 640 && y < 720, fait: () => { ongletCarnet = 'reserve'; ouvreCarnet(); } },
+    action: { txt: () => typeof gestionnaire === 'function' && gestionnaire() ? 'Les comptes de la réserve' : typeof systeme === 'function' && systeme('gestionnaire') ? 'Engager un gestionnaire' : 'La réserve', ici: (x, y) => x > 640 && y < 720, fait: () => { ongletCarnet = 'reserve'; ouvreCarnet(); } },
     accueil: () => typeof gestionnaire === 'function' && gestionnaire() && typeof conseilGestionnaire === 'function' ? conseilGestionnaire() : null,
   },
 };

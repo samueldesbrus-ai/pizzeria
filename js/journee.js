@@ -186,7 +186,8 @@ function lumieresSalles() {   // où sont les salles et leurs vitres, dans le re
 }
 function changeMoment(suivant) {
   if (!suivant) { annonce('22 h · Dernières pizzas : on ferme quand les derniers clients sont partis.'); return; }
-  annonce(ANNONCES[suivant.id]);
+  const pietro = suivant.id === 'apresmidi' ? livraisonPietro() : '';   // chapitre 1 : Pietro refait la réserve (js/paliers.js)
+  annonce(ANNONCES[suivant.id] + (pietro ? ' ' + pietro : ''));
   if (suivant.ouvert) { son('clochette', .4); prochaineArrivee = Math.min(prochaineArrivee, 1.5); }
   sauve();
 }
@@ -210,7 +211,8 @@ function nouveauJour() {
   }
   arriveeCandidats();   // les dix nouveaux, le matin où Marco a la trattoria (js/candidats.js)
   sauve();
-  const courses = coursesDuMatin(), rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
+  systemeDuMatin();   // un système nouveau, si le chapitre est atteint (js/paliers.js)
+  const courses = [livraisonPietro(), coursesDuMatin()].filter(Boolean).join(' ') || null, rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
   annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : ''));
 }
 function majBoutonOuvrir() {

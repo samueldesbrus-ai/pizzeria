@@ -113,6 +113,7 @@ function courseUrgence(k, gamme = S.gamme) {
   return true;
 }
 function majReserve(dt) {
+  depannagePietro();   // chapitre 1 : Pietro dépanne tout seul (js/paliers.js)
   const u = S.urgence;
   if (!u) return;
   u.reste -= dt;
@@ -160,10 +161,11 @@ function rendBoutique(liste) {   // chez l'épicier : on voit la caisse baisser 
   reserve();
   carnetEl.querySelector('#titre-carnet').textContent = boutique === 'Pietro' ? 'Pietro, le garçon de l’épicier' : 'Chez Giuseppe, épicier';
   const tete = articleGestion(liste, `Dans ta caisse : ${francs(Math.floor(S.argent * 20) / 20)}`,
-    (salairesDuSoir() ? `Garde ${francs(salairesDuSoir())} pour les salaires de ce soir. ` : '') + 'Les gros lots se négocient.');
+    (salairesDuSoir() ? `Garde ${francs(salairesDuSoir())} pour les salaires de ce soir. ` : '') + (reserveAuto() ? '' : 'Les gros lots se négocient.'));
   tete.classList.add('sous-carnet');
+  if (reserveAuto()) { rendPietroAuto(liste); return; }   // chapitre 1 : rien à choisir (js/paliers.js)
   if (boutique !== 'Pietro') for (const n of nouvellesGiuseppe()) articleGestion(liste, 'Giuseppe', `« ${n} »`).classList.add('sous-carnet');
-  for (const [g, gm] of Object.entries(GAMMES)) {
+  if (systeme('gamme')) for (const [g, gm] of Object.entries(GAMMES)) {
     const b = boutonCarnet(gm.nom + (g === 'italie' ? ' · +60 %' : ''), () => { S.gamme = g; sauve(); rendCarnet(); });
     b.setAttribute('aria-pressed', String(S.gamme === g)); tete.append(b);
   }
@@ -189,10 +191,10 @@ function rendBoutique(liste) {   // chez l'épicier : on voit la caisse baisser 
 function rendReserve(liste) {   // le carnet : on consulte la réserve ; en plein service, on envoie quelqu'un en urgence
   reserve();
   rendGestionnaire(liste);
-  const urgence = enUrgence();
+  const urgence = enUrgence() && systeme('courses');
   articleGestion(liste, urgence ? 'En plein service' : 'Les courses se font chez l’épicier',
     urgence ? `Il manque quelque chose ? Envoie quelqu’un : 10 portions à +30 %, sans remise. ${S.urgence ? 'Une course est déjà partie.' : 'Son poste reste vide le temps d’y aller.'}`
-      : quartierPret() ? 'Va voir Giuseppe et sa charrette, dans la rue, près de la Trattoria.' : 'Pietro, le garçon de l’épicier, passe au restaurant le matin et l’après-midi.');
+      : reserveAuto() ? 'Pietro, le garçon de l’épicier, refait ta réserve chaque matin et chaque après-midi, et dépanne en plein service.' : quartierPret() ? 'Va voir Giuseppe et sa charrette, dans la rue, près de la Trattoria.' : 'Pietro, le garçon de l’épicier, passe au restaurant le matin et l’après-midi.');
   if (S.credit.du > 0) articleGestion(liste, 'Ardoise chez l’épicier', `Tu lui dois ${francs(S.credit.du)}. Remboursé le soir, au bilan.`);
   for (const k of Object.keys(INGREDIENTS)) {
     const d = ligneStock(liste, k);
@@ -204,7 +206,7 @@ function rendReserve(liste) {   // le carnet : on consulte la réserve ; en plei
 }
 
 function pilReserve() {   // le pilote automatique (tests) refait ses courses
-  if (S.urgence) return;
+  if (S.urgence || reserveAuto()) return;
   const bas = Object.keys(INGREDIENTS).find(k => stockDe(k) < 12);
   if (!bas) return;
   if (enUrgence()) courseUrgence(bas, 'maison'); else acheteIngredient(bas, LOTS[1], "maison");
