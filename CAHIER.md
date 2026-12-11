@@ -293,3 +293,10 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Rue des Lilas après : Madame Rose et Giuseppe en parlent une fois sur trois (`apresVente`, `APRES_VENTE`) ; une bulle de plus de Marco devant la porte.
 - Pas encore : enseignes « Chez Manuel » / « Bar Carlo », Manuel et Fernanda en passants, le garçon de Carlo (images du Graphisme, tableau ligne 35) ; la fin « La petite maison ».
 - Test `candidats` (et `personnel`).
+
+## Boutons de l'écran et images perdues (js/rue.js, js/medias.js, index.html) — retours de Samuel, 11 déc.
+- Le nom du lieu (« Rue des Lilas », « Chez Giuseppe ») s'affiche 3,5 s en arrivant puis s'efface ; jamais par-dessus l'annonce du jour (`body:has(#bandeau.vu)`).
+- « Vue d'ensemble » est une loupe ronde (− / +) au-dessus du Carnet, plus un bouton texte en haut. Retirée dans la rue des Acacias (de face) : la façade y est déjà entière et la loupe ne faisait rien (elle basculait `planSalle` de la trattoria).
+- « Ouvrir le restaurant » / « Aller au lit » et le bouton d'action (« Faire les courses », « Saluer »…) se centrent dans la colonne à gauche du Carnet : plus de chevauchement.
+- `charge()` réessaie une image ratée (3 essais espacés, puis redemandable) ; `obj()` la redemande si le dessin la réclame (`rechargeSiManque`). Avant, un seul échec réseau la perdait jusqu'au rechargement : c'est ainsi que les plans de travail neufs (n3-plan) avaient disparu chez Samuel. En attendant le plan neuf, l'ancien (n1-plan) s'affiche.
+- Test : `boutons`.

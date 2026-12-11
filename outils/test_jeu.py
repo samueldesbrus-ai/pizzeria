@@ -680,6 +680,48 @@ def t_candidats(nav):
     j.fin()
 
 
+def t_boutons(nav):
+    """Boutons de l'écran : l'annonce du matin n'est plus cachée dans la rue, rien ne chevauche le Carnet, la loupe marche dehors ;
+    une image qui rate son chargement est redemandée (le plan de travail ne disparaît plus)."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    j.attend("quartierPret() && rueAPrete()", 30)
+    boite = lambda sel: j.js(f"(() => {{ const r = document.querySelector('{sel}').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }})()")
+    croise = lambda a, b: a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+    # dans la rue des Lilas, avec l'annonce du matin
+    j.js("() => { heros.x = 600; heros.y = SEUIL_RUE + 60; annonce('Vendredi 5 juin 1964 · Beau temps ce matin. Le matin : courses chez l’épicier, visites, aménagements. Ouverture à 11 h 30.'); }")
+    j.p.wait_for_timeout(700)
+    assert not j.js("document.getElementById('quartier-zoom').hidden"), 'la loupe est là dans la rue'
+    bandeau = boite('#bandeau')
+    for sel in ['#quartier-zoom', '#btn-carnet']:
+        assert not croise(bandeau, boite(sel)), ('annonce cachée par', sel)
+    assert j.js("getComputedStyle(document.getElementById('quartier-nom')).opacity") == '0', 'le nom de la rue ne passe pas sur l\'annonce'
+    j.capture('boutons-rue')
+    # la loupe recule bien la caméra, et la rapproche
+    avant = j.js("facteurVue"); j.p.click('#quartier-zoom'); j.p.wait_for_timeout(800)
+    assert j.js("facteurVue") < avant * .8, 'Vue d\'ensemble sans effet dans la rue'
+    j.p.click('#quartier-zoom'); j.p.wait_for_timeout(800)
+    assert abs(j.js("facteurVue") - avant) < .02
+    # chez Giuseppe : « Faire les courses » et « Ouvrir le restaurant » ne touchent pas le Carnet
+    j.js("() => { S.vus.encaisse = 1; heureService = 871; entrePiece('giuseppe'); heros.x = 560; heros.y = 600; }")
+    j.attend("actionPiece() && !document.getElementById('quartier-action').hidden && !document.getElementById('ouvrir').hidden", 5)
+    j.p.wait_for_timeout(900)
+    for sel in ['#quartier-action', '#ouvrir']:
+        assert not croise(boite(sel), boite('#btn-carnet')), (sel, 'chevauche le Carnet')
+    assert not croise(boite('#quartier-action'), boite('#ouvrir'))
+    j.capture('boutons-epicerie')
+    j.js("sortDePiece()")
+    # rue des Acacias (de face) : la façade est entière, pas de loupe inutile
+    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
+    j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 5)
+    j.p.wait_for_timeout(300)
+    assert j.js("document.getElementById('quartier-zoom').hidden"), 'loupe sans effet dans la rue des Acacias'
+    # une image perdue (réseau du téléphone) revient d'elle-même quand le dessin la réclame
+    j.js("() => { delete IMG['n3-plan']; delete chargementsImages['n3-plan']; rechargeSiManque('n3-plan'); }")
+    j.attend("!!IMG['n3-plan']", 5)
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
