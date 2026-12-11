@@ -302,3 +302,12 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - `charge()` réessaie une image ratée (3 essais espacés, puis redemandable) ; `obj()` la redemande si le dessin la réclame (`rechargeSiManque`). Avant, un seul échec réseau la perdait jusqu'au rechargement : c'est ainsi que les plans de travail neufs (n3-plan) avaient disparu chez Samuel. En attendant le plan neuf, l'ancien (n1-plan) s'affiche.
 - Test : `boutons`.
 - Les bulles de dialogue (`bulleDialogue`) se posent sous ce qui occupe le haut de l'écran, mesuré dans la page (`hautLibre`) : compteurs, annonce, nom du lieu, mission. Avant, une limite fixe de 62 px laissait la bulle de Giuseppe sous les compteurs sur iPhone (encoche).
+
+## Cibles tactiles et alertes hors du Carnet (index.html, js/equipe.js) — analyse validée par Samuel, 11 déc.
+- Tout ce qui se touche fait au moins 44 × 44 px : boutons du Carnet (achats, − 50 c / + 50 c, Parties, ×), champs de la devanture, barre de pose, boutons des cartes, accueil, boutons du bas. L'horloge ne descend plus sous 13 px. Les sous-onglets du Carnet (Réserve, Personnel, Carte…) ont le même style que les onglets.
+- En paysage (hauteur ≤ 500 px), l'en-tête du Carnet tient sur une ligne et la feuille prend 96 % de la hauteur. Le jeu lui-même reste une colonne au centre ; le manifeste impose déjà le portrait une fois installé.
+- **Alertes** (`majAlertes`, appelée par `objectif()`, au plus toutes les 0,4 s) : deux pastilles au-dessus du Carnet (`#alertes`), au-dessus de la loupe ou d'« Ouvrir le restaurant » s'ils sont là.
+  - Réserve : l'ingrédient de la carte du jour le plus bas sous 15 portions (« Mozzarella : 6 · bientôt vide » ; rouge à 0). Toucher ouvre le Carnet › Réserve.
+  - Paye : ce qu'il faudra payer ce soir (`dettesDuSoir`, salaires et loyer du samedi) dépasse la caisse (« Salaires du soir · il manque 7 F » ; rouge pendant le service du soir). Toucher ouvre le Carnet › Personnel.
+  - Rien pendant l'apprentissage (avant le premier encaissement), le soir après 22 h, ni pendant la pose d'un meuble.
+- Test : `cibles` (portrait 390 × 844 et paysage 844 × 390).

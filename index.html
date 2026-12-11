@@ -26,7 +26,7 @@
   #argent { display: flex; align-items: center; gap: 8px; background: var(--creme); border: 2px solid var(--brun);
     border-radius: 999px; padding: 4px 16px 4px 6px; font-size: 22px; font-weight: bold; box-shadow: 0 3px 0 rgba(0,0,0,.25);
     transition: transform .12s; }
-  #horloge { color:#745736; background:#fff3dc; border:1px solid #73573a; border-radius:12px; padding:3px 8px; font-size:clamp(11px,3vw,15px); font-weight:bold; font-variant-numeric:tabular-nums; align-self:center; }
+  #horloge { color:#745736; background:#fff3dc; border:1px solid #73573a; border-radius:12px; padding:3px 8px; font-size:clamp(13px,3.4vw,15px); font-weight:bold; font-variant-numeric:tabular-nums; align-self:center; }
   #horloge.service { background:#f6dfa5; color:#71451d; }
   #hud .ligne { display: flex; gap: 8px; align-items: center; }
   #reput { background: var(--creme); border: 2px solid var(--brun); border-radius: 999px; padding: 4px 12px; font-size: 18px;
@@ -146,6 +146,20 @@
   #quartier-zoom { bottom:calc(env(safe-area-inset-bottom) + 116px); right:23px; width:56px; height:56px; padding:0; border-radius:50%;
     display:flex; align-items:center; justify-content:center; opacity:.9; }
   #quartier-zoom svg { width:30px; height:30px; }
+  /* Alertes hors du Carnet (réserve basse, paye du soir) : pastilles au-dessus du Carnet, au-dessus de la loupe ou d'« Ouvrir » s'ils sont là. */
+  #alertes { position:fixed; right:12px; bottom:calc(env(safe-area-inset-bottom) + 114px); z-index:3; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  body:has(#ouvrir:not([hidden])) #alertes { bottom:calc(env(safe-area-inset-bottom) + 150px); }
+  body:has(#quartier-zoom:not([hidden])) #alertes { bottom:calc(env(safe-area-inset-bottom) + 182px); }
+  body:has(#pose.ouverte) #alertes, body:has(#btn-carnet.cache) #alertes { display:none; }
+  #alertes .alerte { min-height:44px; max-width:156px; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:1px; text-align:right;
+    padding:5px 12px 5px 28px; position:relative; border:2px solid var(--brun); border-radius:14px; background:var(--creme); color:var(--brun);
+    font:inherit; line-height:1.15; box-shadow:0 3px 0 rgba(0,0,0,.3); cursor:pointer; animation:alerte .5s ease-out; }
+  #alertes .alerte b { font-size:13.5px; } #alertes .alerte small { font-size:12px; color:#7a4a2a; }
+  #alertes .alerte::before { content:"!"; position:absolute; left:7px; top:50%; transform:translateY(-50%); width:16px; height:16px; border-radius:50%;
+    background:#d99a1e; color:#fff; font:bold 12px/16px Georgia,serif; text-align:center; }
+  #alertes .alerte.grave { background:var(--rouge); color:var(--creme); } #alertes .alerte.grave small { color:#f6dccb; }
+  #alertes .alerte.grave::before { background:var(--creme); color:var(--rouge); }
+  @keyframes alerte { from { transform:translateX(30px); opacity:0; } }
   #carte p { white-space: pre-line; }
   #carte .c { max-height: 92vh; overflow-y: auto; }
   #carte .choix-paye { display: flex; flex-direction: column; gap: 4px; margin: -6px 0 14px; text-align: left; font-size: 15px; }
@@ -159,6 +173,22 @@
   .sous-carnet button[aria-pressed="true"] { background:#753f32; color:#fff9eb; }
   #mission-jeudi { position:fixed; z-index:3; top:calc(env(safe-area-inset-top) + 60px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:7px 12px; background:#fff3dc; color:#4a2a18; font-size:14px; border:1px solid #4a2a18; border-radius:8px; pointer-events:none; text-align:center; }
   #carnet .fermer, #carnet .onglets button, #carnet .sous-carnet button { min-height:44px; }
+  /* Cibles tactiles : 44 px au moins partout (Carnet, pose, cartes, accueil, boutons du bas). */
+  #carnet button, #carnet input, #carnet select, #pose button, #carte button, #accueil button, #quartier-action, #ouvrir { min-height:44px; }
+  #carnet .fermer, #carnet .reglage-prix button, #pose button, #accueil .partie button.effacer { min-width:44px; }
+  #carnet .parties-btn { padding:4px 14px; }
+  #carte .choix-paye label { min-height:44px; }
+  #carnet .sous-carnet button { font:inherit; font-size:14px; padding:6px 12px; border:1.5px solid var(--brun); border-radius:999px; background:#fffaf0; color:var(--brun); cursor:pointer; }
+  #carnet .sous-carnet button[aria-pressed="true"] { background:#753f32; color:#fff9eb; }
+  #carnet .sous-carnet button:disabled { background:#d9ccb4; color:#7d6650; border-color:#b9a78a; }
+  /* En paysage, le Carnet garde son en-tête sur une ligne pour laisser de la place à la liste. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    #carnet .feuille { max-height:96vh; max-height:96dvh; padding-top:6px; }
+    #carnet .entete { flex-wrap:nowrap; font-size:16px; }
+    #carnet .solde { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+    #carnet .onglets { margin:4px -4px; }
+    #carnet .sous-carnet { padding:4px 10px; }
+  }
   button:focus-visible { outline:3px solid #253d49; outline-offset:3px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; scroll-behavior:auto !important; } }
   #quartier-action[hidden], #quartier-zoom[hidden], #ouvrir[hidden] { display:none; }
@@ -189,6 +219,7 @@
 <button type="button" id="ouvrir" hidden>Ouvrir le restaurant</button>
 <div id="indice">Glisse le doigt pour déplacer Marco</div>
 <div id="carte" role="dialog" aria-modal="true" aria-labelledby="titre-carte"><div class="c"><div class="sur"></div><h2 id="titre-carte"></h2><canvas width="220" height="260"></canvas><p></p><div class="boutons"></div></div></div>
+<div id="alertes" aria-live="polite"></div>
 <button id="btn-carnet" aria-label="Carnet du patron"><span>Carnet</span></button>
 <div id="carnet" role="dialog" aria-modal="true" aria-labelledby="titre-carnet"><div class="feuille">
   <div class="entete"><b id="titre-carnet">Carnet du patron</b><span class="solde"></span><button class="parties-btn">Parties</button><button class="fermer" aria-label="Fermer">×</button></div>
@@ -205,34 +236,34 @@
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <!-- le jeu : scripts classiques qui partagent la même portée, chargés dans cet ordre -->
-<script defer src="js/quartier.js?v=20261211ze"></script>
-<script defer src="js/base.js?v=20261211ze"></script>
-<script defer src="js/medias.js?v=20261211ze"></script>
-<script defer src="js/ecran.js?v=20261211ze"></script>
-<script defer src="js/chemins.js?v=20261211ze"></script>
-<script defer src="js/acteurs.js?v=20261211ze"></script>
-<script defer src="js/candidats.js?v=20261211ze"></script>
-<script defer src="js/postes.js?v=20261211ze"></script>
-<script defer src="js/carnet.js?v=20261211ze"></script>
-<script defer src="js/equipe.js?v=20261211ze"></script>
-<script defer src="js/paroles.js?v=20261211ze"></script>
-<script defer src="js/boucle.js?v=20261211ze"></script>
-<script defer src="js/journee.js?v=20261211ze"></script>
-<script defer src="js/maisons.js?v=20261211ze"></script>
-<script defer src="js/personnel.js?v=20261211ze"></script>
-<script defer src="js/reserve.js?v=20261211ze"></script>
-<script defer src="js/economie.js?v=20261211ze"></script>
-<script defer src="js/gestionnaire.js?v=20261211ze"></script>
-<script defer src="js/evenements.js?v=20261211ze"></script>
-<script defer src="js/epicerie.js?v=20261211ze"></script>
-<script defer src="js/histoire.js?v=20261211ze"></script>
-<script defer src="js/dessin.js?v=20261211ze"></script>
-<script defer src="js/rue.js?v=20261211ze"></script>
-<script defer src="js/ruefront.js?v=20261211ze"></script>
-<script defer src="js/commercants.js?v=20261211ze"></script>
-<script defer src="js/decor.js?v=20261211ze"></script>
-<script defer src="js/pieces.js?v=20261211ze"></script>
-<script defer src="js/demarrage.js?v=20261211ze"></script>
-<script defer src="js/accueil.js?v=20261211ze"></script>
+<script defer src="js/quartier.js?v=20261211zf"></script>
+<script defer src="js/base.js?v=20261211zf"></script>
+<script defer src="js/medias.js?v=20261211zf"></script>
+<script defer src="js/ecran.js?v=20261211zf"></script>
+<script defer src="js/chemins.js?v=20261211zf"></script>
+<script defer src="js/acteurs.js?v=20261211zf"></script>
+<script defer src="js/candidats.js?v=20261211zf"></script>
+<script defer src="js/postes.js?v=20261211zf"></script>
+<script defer src="js/carnet.js?v=20261211zf"></script>
+<script defer src="js/equipe.js?v=20261211zf"></script>
+<script defer src="js/paroles.js?v=20261211zf"></script>
+<script defer src="js/boucle.js?v=20261211zf"></script>
+<script defer src="js/journee.js?v=20261211zf"></script>
+<script defer src="js/maisons.js?v=20261211zf"></script>
+<script defer src="js/personnel.js?v=20261211zf"></script>
+<script defer src="js/reserve.js?v=20261211zf"></script>
+<script defer src="js/economie.js?v=20261211zf"></script>
+<script defer src="js/gestionnaire.js?v=20261211zf"></script>
+<script defer src="js/evenements.js?v=20261211zf"></script>
+<script defer src="js/epicerie.js?v=20261211zf"></script>
+<script defer src="js/histoire.js?v=20261211zf"></script>
+<script defer src="js/dessin.js?v=20261211zf"></script>
+<script defer src="js/rue.js?v=20261211zf"></script>
+<script defer src="js/ruefront.js?v=20261211zf"></script>
+<script defer src="js/commercants.js?v=20261211zf"></script>
+<script defer src="js/decor.js?v=20261211zf"></script>
+<script defer src="js/pieces.js?v=20261211zf"></script>
+<script defer src="js/demarrage.js?v=20261211zf"></script>
+<script defer src="js/accueil.js?v=20261211zf"></script>
 </body>
 </html>

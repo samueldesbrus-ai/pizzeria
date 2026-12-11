@@ -728,6 +728,46 @@ def t_boutons(nav):
     j.fin()
 
 
+def t_cibles(nav):
+    """Cibles tactiles de 44 px au moins (Carnet, pose, cartes), en portrait et en paysage ; alertes de réserve et de paye
+    au-dessus du Carnet, qui ouvrent le Carnet au bon onglet."""
+    PETITES = """() => [...document.querySelectorAll('button, input, select')].filter(e => { const r = e.getBoundingClientRect();
+        return r.width && r.height && getComputedStyle(e).visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight && (r.width < 44 || r.height < 44); })
+        .map(e => (e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 20) + ' ' + Math.round(e.getBoundingClientRect().width) + '×' + Math.round(e.getBoundingClientRect().height))"""
+    croise = lambda a, b: a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+    for largeur, hauteur in [(390, 844), (844, 390)]:
+        j = Partie(nav, '?direct&neuf', largeur, hauteur)
+        j.ferme_cartes()
+        j.js("() => { Object.assign(S.vus, { encaisse: 1, petri: 1, enfourne: 1, sortie: 1, servi: 1 }); btnCarnet.classList.remove('cache'); heureService = 12 * 60; S.argent = 5; engage('toni', 'toni'); reserve().mozzarella = { maison: 6, italie: 0 }; }")
+        j.attend("document.querySelectorAll('#alertes .alerte').length === 2", 5)
+        assert 'Mozzarella' in j.js("document.querySelector('#alertes .reserve').textContent")
+        assert 'il manque' in j.js("document.querySelector('#alertes .paye').textContent")
+        boite = lambda sel: j.js(f"(() => {{ const r = document.querySelector('{sel}').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }})()")
+        for sel in ['#alertes .reserve', '#alertes .paye']:
+            assert not croise(boite(sel), boite('#btn-carnet')), (sel, 'chevauche le Carnet')
+            assert not croise(boite(sel), boite('#hud .ligne')), (sel, 'chevauche les compteurs')
+        assert j.js(PETITES) == [], j.js(PETITES)
+        j.p.wait_for_timeout(600); j.capture(f'cibles-salle-{largeur}')
+        # toucher l'alerte ouvre le Carnet sur la réserve
+        j.p.click('#alertes .reserve'); j.p.wait_for_timeout(300)
+        assert j.js("carnetOuvert && ongletCarnet === 'reserve'")
+        for ong in ['materiel', 'meubles', 'deco', 'travaux', 'devanture', 'equipe', 'carte']:
+            j.js(f"() => {{ ongletCarnet = '{ong}'; rendCarnet(); }}"); j.p.wait_for_timeout(150)
+            assert j.js(PETITES) == [], (ong, j.js(PETITES))
+        j.capture(f'cibles-carnet-{largeur}')
+        j.js("fermeCarnet()")
+        # la réserve pleine et la caisse remplie : plus d'alerte
+        j.js("() => { reserve().mozzarella = { maison: 80, italie: 0 }; S.argent = 500; }")
+        j.attend("!document.querySelector('#alertes .alerte')", 5)
+        # la pose d'un meuble au mur
+        j.js("() => achete(CATALOGUE.find(i => i.place === 'mur' && !a_(i.id) && !etatAchat(i)[1]))"); j.p.wait_for_timeout(300)
+        assert j.js("document.getElementById('pose').classList.contains('ouverte')")
+        assert j.js(PETITES) == [], j.js(PETITES)
+        assert not croise(boite('#pose'), [0, 0, largeur, 0]) and boite('#pose')[0] >= 0 and boite('#pose')[2] <= largeur, ('barre de pose hors écran', boite('#pose'))
+        j.capture(f'cibles-pose-{largeur}')
+        j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
