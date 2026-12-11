@@ -118,6 +118,19 @@ function perso(nom, x, y, ligne, col, echelle = 1) {
   cx.drawImage(i, col * m.w, ligne * m.h, m.w, m.h, x - m.ax * s, y - m.ay * s, m.w * s, m.h * s);
 }
 const clientEnMagie = () => clients.find(c => c.etat === 'mange' && c.tourMagie && c.t < 7.5 && dist(heros, c.place) < 510);
+// Le haut de l'écran libre pour une bulle : sous les compteurs, l'annonce du jour, le nom du lieu, la mission
+// (mesuré à l'écran : sur iPhone l'encoche pousse tout vers le bas ; avant, la bulle de Giuseppe passait dessous).
+const HAUTS_OCCUPES = ['#hud .ligne', '#lieu-service', '#objectif', '#bandeau.vu', '#quartier-nom.montre', '#mission-jeudi:not([hidden])'];
+function hautLibre() {
+  let bas = 62;
+  for (const sel of HAUTS_OCCUPES) {
+    const el = document.querySelector(sel);
+    if (!el || getComputedStyle(el).visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (r.height && r.top < vh / 3) bas = Math.max(bas, r.bottom + 6);
+  }
+  return bas;
+}
 function bulleDialogue(phrase, px, py) {
   const x = (px - cam.x) * zoom, y = (py - cam.y) * zoom;
   if (x < 0 || x > vw || y > vh) return;
@@ -132,13 +145,14 @@ function bulleDialogue(phrase, px, py) {
   }
   const largeur = Math.max(...lignes.map(l => cx.measureText(l).width)) + 25, hauteur = 12 + 18 * lignes.length;
   const gauche = Math.max(8, Math.min(x - largeur / 2, vw - largeur - 8));
-  const haut = Math.max(62, y - 5 - hauteur), pointe = Math.max(gauche + 10, Math.min(x, gauche + largeur - 10));
+  const haut = Math.max(hautLibre(), y - 5 - hauteur), pointe = Math.max(gauche + 10, Math.min(x, gauche + largeur - 10));
   cx.fillStyle = '#fbf1de'; cx.strokeStyle = '#6b3e22'; cx.lineWidth = 2; cx.lineJoin = 'round';
   cx.beginPath(); cx.roundRect(gauche, haut, largeur, hauteur, 8); cx.fill(); cx.stroke();
   cx.beginPath(); cx.moveTo(pointe - 6, haut + hauteur - 1); cx.lineTo(pointe, haut + hauteur + 7); cx.lineTo(pointe + 6, haut + hauteur - 1); cx.fill(); cx.stroke();
   cx.fillStyle = '#4a2a18'; cx.textAlign = 'center';
   lignes.forEach((l, i) => cx.fillText(l, gauche + largeur / 2, haut + 20 + 18 * i));
   cx.restore();
+  bulleDialogue.derniere = { phrase, haut, bas: haut + hauteur };   // pour les tests
 }
 const PAS = [1, 2, 3, 2];
 // Les jambes avancent avec la distance parcourue, pas avec le temps : un cycle complet (4 images, deux pas) couvre deux foulées.

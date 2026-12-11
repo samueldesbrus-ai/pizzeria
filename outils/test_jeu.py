@@ -705,7 +705,13 @@ def t_boutons(nav):
     # chez Giuseppe : « Faire les courses » et « Ouvrir le restaurant » ne touchent pas le Carnet
     j.js("() => { S.vus.encaisse = 1; heureService = 871; entrePiece('giuseppe'); heros.x = 560; heros.y = 600; }")
     j.attend("actionPiece() && !document.getElementById('quartier-action').hidden && !document.getElementById('ouvrir').hidden", 5)
+    j.js("() => { dansPiece.parole = { texte: 'Les tomates sont arrivées de Naples ce matin.', t: 0 }; annonce('Jour 5 · Beau temps. Le matin : courses chez l’épicier.'); }")
     j.p.wait_for_timeout(900)
+    # la bulle de Giuseppe passe sous les compteurs et l'annonce, pas dessous
+    b = j.js("bulleDialogue.derniere")
+    assert b and 'Naples' in b['phrase'], b
+    for sel in ['#hud .ligne', '#bandeau']:
+        assert b['haut'] >= boite(sel)[3], ('bulle de Giuseppe cachée par', sel, b, boite(sel))
     for sel in ['#quartier-action', '#ouvrir']:
         assert not croise(boite(sel), boite('#btn-carnet')), (sel, 'chevauche le Carnet')
     assert not croise(boite('#quartier-action'), boite('#ouvrir'))

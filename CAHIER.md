@@ -301,3 +301,4 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - « Ouvrir le restaurant » / « Aller au lit » et le bouton d'action (« Faire les courses », « Saluer »…) se centrent dans la colonne à gauche du Carnet : plus de chevauchement.
 - `charge()` réessaie une image ratée (3 essais espacés, puis redemandable) ; `obj()` la redemande si le dessin la réclame (`rechargeSiManque`). Avant, un seul échec réseau la perdait jusqu'au rechargement : c'est ainsi que les plans de travail neufs (n3-plan) avaient disparu chez Samuel. En attendant le plan neuf, l'ancien (n1-plan) s'affiche.
 - Test : `boutons`.
+- Les bulles de dialogue (`bulleDialogue`) se posent sous ce qui occupe le haut de l'écran, mesuré dans la page (`hautLibre`) : compteurs, annonce, nom du lieu, mission. Avant, une limite fixe de 62 px laissait la bulle de Giuseppe sous les compteurs sur iPhone (encoche).
