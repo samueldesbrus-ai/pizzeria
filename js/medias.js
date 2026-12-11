@@ -37,7 +37,8 @@ function nettoieAlpha(img) {
   g.putImageData(donnees, 0, 0);
   return toile;
 }
-const passantsDetoures = new Set(['facteur', 'livreur', 'mamie', 'touriste', 'agent']);
+const passantsDetoures = new Set(['facteur', 'livreur', 'mamie', 'touriste', 'agent',   // fonds déjà transparents : pas de nettoyage du blanc
+  'raymond', 'carmela', 'lulu', 'germaine', 'said', 'simone', 'gaston', 'szwarc', 'aubry', 'firmin', 'paolo', 'odette']);   // lot 5
 const chargementsImages = {};
 const charge = n => chargementsImages[n] ||= new Promise(ok => {
   const i = new Image();

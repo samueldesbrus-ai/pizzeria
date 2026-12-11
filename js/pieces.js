@@ -22,9 +22,9 @@ const PIECES = {
     sol: { x0: 185, x1: 928, y0: 443, y1: 1208 }, porte: { x0: 430, x1: 655, y1: 1268 },
     bloque: [{ x0: 752, x1: 990, y0: 0, y1: 530 }],   // le bureau et sa chaise
     devant: [1148, 1478], ouverture: null,            // le rideau repasse devant Marco quand il sort
-    pnj: () => {   // le gestionnaire, debout près du bureau (en attendant son portrait : une silhouette de passage)
-      const g = typeof gestionnaire === 'function' && gestionnaire();
-      return g ? { nom: { firmin: 'professeur', paolo: 'etudiant', odette: 'secretaire' }[S.gestionnaire.qui] || 'monsieur', x: 905, y: 560, titre: g.nom + ' · la réserve' } : null;
+    pnj: () => {   // le gestionnaire, debout près du bureau, avec son portrait (planches/l5) ; sinon une silhouette de passage
+      const g = typeof gestionnaire === 'function' && gestionnaire(), qui = S.gestionnaire?.qui;
+      return g ? { nom: IMG[qui] ? qui : { firmin: 'professeur', paolo: 'etudiant', odette: 'secretaire' }[qui] || 'monsieur', x: 905, y: 560, titre: g.nom + ' · la réserve' } : null;
     },
     action: { txt: () => typeof gestionnaire === 'function' && gestionnaire() ? 'Les comptes de la réserve' : 'Engager un gestionnaire', ici: (x, y) => x > 640 && y < 720, fait: () => { ongletCarnet = 'reserve'; ouvreCarnet(); } },
     accueil: () => typeof gestionnaire === 'function' && gestionnaire() && typeof conseilGestionnaire === 'function' ? conseilGestionnaire() : null,

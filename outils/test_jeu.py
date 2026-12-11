@@ -362,6 +362,8 @@ def t_reserve(nav):
     assert j.js("dansPiece?.id") == 'reserve', 'on passe le rideau'
     j.js("engageGestionnaire('odette'); Object.assign(heros, {x: 800, y: Y_PIECE + 650})")
     j.attend("document.getElementById('quartier-action').textContent === 'Les comptes de la réserve' && !document.getElementById('quartier-action').hidden", 3)
+    j.attend("!!IMG.odette", 10)
+    assert j.js("PIECES.reserve.pnj().nom") == 'odette', 'Odette a son propre portrait, plus celui de la secrétaire'
     j.capture('reserve'); j.p.click('#quartier-action')
     j.attend("carnetOuvert && ongletCarnet === 'reserve'", 3)
     j.js("fermeCarnet(); Object.assign(heros, {x: 540, y: Y_PIECE + 1150}); for (let i = 0; i < 40 && dansPiece; i++) bougeDansPiece(0, 10)")
