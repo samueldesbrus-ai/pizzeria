@@ -366,6 +366,26 @@ def t_jambes(nav):
     j.capture('jambes'); j.fin()
 
 
+def t_rue_a(nav):
+    """Rue A (de face) : les clients arrivent par le trottoir, d'un bout de la rue hors de l'écran, et repartent de même ; les badauds s'arrêtent puis passent."""
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&vitesse=3')
+    j.ferme_cartes()
+    j.attend("rueFaceActive()", 30)
+    j.js("heros.x = PORTE.x + 150; heros.y = SEUIL_RUE + 110; prochainBadaud = 1")
+    j.attend("clients.some(c => c.etat === 'entre' && c.y >= SEUIL_RUE)", 30)
+    r = j.js("""(() => { const c = clients.find(c => c.etat === 'entre' && c.y >= SEUIL_RUE), lw = vw / zoom;
+      return {x: c.x, y: c.y, vu: c.x > cam.x && c.x < cam.x + lw, bas: Math.max(...c.chemin.map(p => p.y))}; })()""")
+    assert 1842 < r['y'] < 1964 and r['bas'] < 1964, ('sur le trottoir, pas sur la chaussée', r)
+    assert not r['vu'], ('il arrive hors de l\'écran', r)
+    j.attend("badauds.length > 0", 10)
+    j.attend("badauds.some(b => !b.bouge && b.dir === 4)", 30)   # il s'arrête devant la vitrine ou l'ardoise
+    j.capture('rue-a')
+    j.attend("clients.some(c => c.etat === 'sort' && c.y >= SEUIL_RUE)", 120)
+    bas = j.js("Math.max(...clients.filter(c => c.etat === 'sort').flatMap(c => c.chemin.map(p => p.y)))")
+    assert bas < 1964, ('il repart par le trottoir', bas)
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

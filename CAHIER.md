@@ -90,7 +90,7 @@ Décisions de Samuel (10 déc.) ; document de travail : https://claude.ai/artifa
 Décisions de Samuel (10 déc.) : deux rues de face reliées par un angle (rue A : Acacias → Épicerie ; rue B : Temple → Épicerie de quartier, plus tard), La Fornace devient la trattoria de Marco, le boui-boui reste dans la rue des Lilas.
 - **Une seule façade** : le rez-de-chaussée de La Fornace (tranche a/rue-a4, calée à 235 px pour que sa porte tombe sur PORTE.x) remplace la façade verte au bas de la salle ; le nom de l'enseigne est peint sur le store. Même image dehors et dedans.
 - **Pas de coupure, pas de fondu** : un seul monde (coordonnées de la trattoria, seuil = SEUIL_RUE). Quand Marco passe la porte, la caméra passe du cadrage de face au cadrage vu de dessus et les étages se replient vers le rez-de-chaussée ; Marco reste à l'image.
-- Reste : la rue des Lilas et le boui-boui par le bout gauche, la rue B par l'angle, les clients qui arrivent par le trottoir, les commerçants.
+- Reste : la rue des Lilas et le boui-boui par le bout gauche, la rue B par l'angle, les commerçants.
 
 ## Événements aléatoires
 Un toutes les 1 min 40 à 3 min 30 après le premier encaissement, jamais deux fois le même de suite.
@@ -194,6 +194,11 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - **Loyer du samedi** : 12 F (boui-boui), 50 F (trattoria), chacun sur sa caisse. Madame Lefèvre, la propriétaire, passe au bilan. Faute d'argent, elle patiente une semaine ; le samedi suivant, c'est le double ; encore impayé → faillite.
 - **Faillite** (aussi : impayés trois soirs, caisse vide, plus de crédit) : la première est une rechute (meubles saisis sauf une table, l'équipe s'en va, dettes effacées, plus de crédit) ; la deuxième met fin à la partie (épilogue, on recommence).
 - **Chapitres discrets** de l'ascension de Marco (`S.chapitre`) : vivre de son travail (3 soirs gagnants de suite) → faire marcher la boutique (★ 2,2 et 80 clients servis) → faire vivre ses amis (3 employés payés 5 soirs de suite) → l'héritage (la trattoria tourne et 600 F en caisse) → devenir incontournable. Pas de liste : une pensée de Marco dans le cahier du soir, et Giulia y prend de plus en plus de place.
+
+## Les clients par le trottoir de la rue A (js/acteurs.js, js/ruefront.js) — choix de Samuel, 11 déc.
+- En rue de face, les clients (et l'acheteur de l'épicerie) arrivent par un bout de la rue au hasard, juste hors de l'écran (`horsVueRueA` : 700 au moins de la porte, repoussé hors du champ si besoin), longent le trottoir sur `VOIE_FACE` puis passent par la marche de la porte. Ils repartent par un côté au hasard, sur `VOIE_FACE_SORTIE`. Le cheminement (A*) ne vaut qu'entre 0 et la largeur de la trattoria : au-delà, ils marchent tout droit (`bordTrottoirFace`).
+- Un client seul sur trois environ flâne (`flane`) : il s'arrête 1 à 2 s devant une ardoise posée sur le trottoir, sinon devant la vitrine du côté d'où il vient (`pointLecture`), tourné vers elle. Les points d'un chemin peuvent porter `pause` et `dir` (`suit`). Les tablées et les mariés ne flânent pas.
+- Les badauds (`badauds`, `majBadauds`) : toutes les 22 à 42 s pendant le service, un passant s'arrête à l'ardoise ou à la vitrine puis continue vers l'autre bout. Pour l'ambiance seulement, ils ne comptent ni dans l'affluence ni ailleurs (la question d'une vraie hésitation des clients est posée à l'Économie). Test `rue_a`.
 
 ## Le coin de rue (rue de face en jeu normal)
 - La rue de face est le jeu normal (`RUE_FACE`, l'ancienne vue de dessus avec `?rue-dessus`) ; ses six tranches se chargent avec le quartier (`chargeRueA`).

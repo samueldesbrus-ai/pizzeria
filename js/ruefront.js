@@ -105,7 +105,28 @@ function bougeRueFace(dx, dy) {
   if ((!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) && !contreLampadaire(x, heros.y)) heros.x = borne(x, RUE_X[0], RUE_X[1]);
   if (!contreLampadaire(heros.x, y)) heros.y = borne(y, SEUIL_RUE, BANDE_Y1);
 }
+// Les badauds : des passants qui ralentissent devant La Fornace, lisent l'ardoise ou regardent la vitrine, puis passent leur chemin.
+// Pour l'ambiance seulement : ce ne sont pas des clients, ils ne comptent nulle part.
+let badauds = [], prochainBadaud = 12;
+function majBadauds(dt) {
+  for (const b of badauds) if (suit(b, R.vClient * .9, dt)) b.fini = true;
+  badauds = badauds.filter(b => !b.fini);
+  if ((prochainBadaud -= dt) > 0) return;
+  prochainBadaud = 22 + Math.random() * 20;
+  if (!restaurantOuvert() || nuitDehors() || badauds.length) return;
+  const presents = personnagesPresents(), noms = PERSOS_CLIENTS.filter(n => IMG[n] && !COUPLE[n] && !presents.has(n));
+  if (!noms.length) return;
+  const gauche = Math.random() < .5, arret = pointLecture(gauche);
+  if (!arret) return;
+  const b = { nom: noms[Math.floor(Math.random() * noms.length)], x: horsVueRueA(gauche), y: VOIE_FACE, dir: gauche ? 2 : 6, pas: 0, etat: 'badaud' };
+  const bord = bordTrottoirFace(gauche, VOIE_FACE), autre = bordTrottoirFace(!gauche, VOIE_FACE);
+  const aller = trajet(bord, arret, true), retour = trajet(arret, autre, true);
+  if (!aller || !retour) return;
+  b.chemin = [bord, ...aller, arret, ...retour, { x: horsVueRueA(!gauche), y: VOIE_FACE }];
+  badauds.push(b);
+}
 function majRueFace(dt) {
+  majBadauds(dt);
   const cible = heros.y < SEUIL_RUE ? 1 : 0;
   if (cible > bascule) bascule = Math.min(1, bascule + dt / .9);
   else if (cible < bascule) bascule = Math.max(0, bascule - dt / .9);
@@ -170,6 +191,8 @@ function dessineRueFace(temps) {
     ombre(p.x, p.y, 21); perso(p.nom, p.x, p.y, p.pause > 0 ? 0 : p.v > 0 ? 2 : 6, p.pause > 0 ? 0 : PAS[Math.floor(p.pas * 8) % 4]);
   } }));
   for (const c of clients) if (c.y >= SEUIL_RUE) figures.push({ y: c.y, f: () => dessineClientDebout(c) });
+  for (const b of badauds) figures.push({ y: b.y, f: () => dessineClientDebout(b) });
+  if (acheteurEpicerie?.y >= SEUIL_RUE) figures.push({ y: acheteurEpicerie.y, f: () => dessineAcheteur(acheteurEpicerie) });
   if (heros.y >= SEUIL_RUE) figures.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
   figuresDecor(figures);
   figures.sort((a, b) => a.y - b.y);

@@ -38,11 +38,37 @@ const rythmeRepas = () => !S.vus.encaisse || S.sansRythme ? 1 : 1.18;   // on ne
 const VOIE_CLIENTS = 2148;
 const COTE_RUE = 160; // hors cadre, sprite compris
 function bordDeRue(gauche, marge = 0) {
+  if (rueFaceActive()) return horsVueRueA(gauche) + (gauche ? -marge : marge);
   if (!quartierPret()) return gauche ? -60 - marge : largeurSalle() + 60 + marge;
   const offset = DEVANTURES[RESTAURANT];
   return (gauche ? -COTE_RUE - marge : LARGEUR_QUARTIER + COTE_RUE + marge) - offset;
 }
 const versBordProche = () => RESTAURANT === 'pizzeria';
+// Rue A (de face) : les clients longent le trottoir depuis un bout de la rue, juste hors de l'écran, et repartent de même.
+const VOIE_FACE = SEUIL_RUE + 58, VOIE_FACE_SORTIE = SEUIL_RUE + 88;   // deux files sur le trottoir, entre la façade et les réverbères
+const VITRINES_FORNACE = [120, 980];                                    // devant la fenêtre à rideaux et devant la vitrine du four
+function horsVueRueA(gauche) {   // à 700 au moins de la porte, et jamais dans le champ : on n'apparaît pas sous les yeux du joueur
+  const lw = vw / zoom, base = gauche ? PORTE.x - 700 : LARGEUR_TRATTORIA + 150;
+  const x = base > cam.x - 80 && base < cam.x + lw + 80 ? (gauche ? cam.x - 120 : cam.x + lw + 120) : base;
+  return borne(x, RUE_X[0] - 120, RUE_X[1] + 120);
+}
+const bordTrottoirFace = (gauche, y) => ({ x: gauche ? 20 : LARGEUR_TRATTORIA - 20, y });   // là où commence le trottoir de La Fornace (cheminement)
+function pointLecture(gauche) {   // une ardoise posée sur le trottoir, sinon la vitrine du côté d'où l'on vient
+  const ardoises = S.meubles.filter(m => m.type === 'ardoise' && m.y > SEUIL_RUE);
+  const p = ardoises.length ? (a => ({ x: a.x, y: a.y + 30 }))(ardoises[Math.floor(Math.random() * ardoises.length)])
+    : { x: VITRINES_FORNACE[gauche ? 0 : 1], y: SEUIL_RUE + 34 };
+  return libre(p.x, p.y, 6) ? { ...p, dir: 4, pause: 1 + Math.random() * .9 } : null;
+}
+// Du bout du trottoir jusqu'à `cible` (la marche de la porte) ; un flâneur s'arrête d'abord lire l'ardoise ou regarder la vitrine.
+function arriveeRueA(depart, cible, flane) {
+  const gauche = depart.x < PORTE.x, bord = bordTrottoirFace(gauche, depart.y), arret = flane && pointLecture(gauche);
+  const etapes = arret ? [trajet(bord, arret, true), [arret], trajet(arret, cible, true)] : [trajet(bord, cible, true)];
+  return etapes.some(e => !e) ? null : [bord, ...etapes.flat()];
+}
+function departRueA(dep, gauche = Math.random() < .5) {
+  const bord = bordTrottoirFace(gauche, VOIE_FACE_SORTIE);
+  return [dep, ...trajet(dep, bord), { x: horsVueRueA(gauche), y: VOIE_FACE_SORTIE }];
+}
 const SALUTATIONS_PREMIERS_CLIENTS = 3;
 const SALUTATIONS = ['Bonjour, patron !', 'Bien le bonjour, Marco !', 'Buongiorno, Marco !', 'Bonjour, monsieur !',
   'Bonjour, je peux m’asseoir ici ?', 'Salut, Marco !', 'Bonjour chez vous !', 'Un petit bonjour, patron !'];
@@ -126,6 +152,11 @@ function cheminTable(depart, t) {
   return null;
 }
 function entreeClient(c) {
+  if (rueFaceActive()) {
+    const chemin = cheminTable({ x: PORTE.x, y: SEUIL_RUE + 6 }, c.place.table);
+    const dehors = chemin && arriveeRueA(c, { x: PORTE.x, y: SEUIL_RUE + 6 }, c.flane);
+    return dehors && [...dehors, ...chemin, { x: c.place.x, y: c.place.y }];
+  }
   const rueContinue = quartierPret();
   const trottoir = { x: PORTE.x, y: VOIE_CLIENTS };
   const entree = rueContinue
@@ -144,11 +175,12 @@ function commandeClient(nom, carte) {
   let r = Math.random() * poids.reduce((a, b) => a + b, 0);
   return carte.find((_, i) => (r -= poids[i]) <= 0) || carte[0];
 }
-function arrivee(nom, place, gauche, commande, rang = 0) {
+function arrivee(nom, place, gauche, commande, rang = 0, seul = true) {
   const x = bordDeRue(gauche, rang * 60);
   if (!commande || !faisable(commande)) commande = commandeClient(nom, carteActive());
   if (!commande) return null;
-  const c = { nom, x, y: quartierPret() ? VOIE_CLIENTS : 2210, dir: gauche ? 2 : 6, pas: 0, place, etat: 'entre', t: 0, attente: 0, commande };
+  const y = rueFaceActive() ? VOIE_FACE : quartierPret() ? VOIE_CLIENTS : 2210;
+  const c = { nom, x, y, dir: gauche ? 2 : 6, pas: 0, place, etat: 'entre', t: 0, attente: 0, commande, flane: seul && Math.random() < .35 };
   c.chemin = entreeClient(c);
   if (!c.chemin) return null;
   c.qualite = consomme(commande);   // les ingrédients partent à la commande
@@ -178,7 +210,7 @@ function separePersonnages(dt) {
 function personnagesPresents() {
   const s = new Set([...clients.map(c => c.nom), ...equipe.map(a => a.nom)]);
   if (typeof quartier !== 'undefined' && quartier?.noms && quartierPret()) for (const n of quartier.noms()) s.add(n);
-  if (typeof passantsFace !== 'undefined' && rueFaceActive()) for (const p of passantsFace) s.add(p.nom);
+  if (typeof passantsFace !== 'undefined' && rueFaceActive()) for (const p of [...passantsFace, ...badauds]) s.add(p.nom);
   return s;
 }
 const vuAujourdhui = n => (S.vusDuJour || []).includes(n);
@@ -196,7 +228,7 @@ function arriveeGroupe(dispo, carte, gauche) {
   const groupe = t.places.map((p, i) => {
     const ix = Math.floor(Math.random() * noms.length), nom = noms[ix];
     noms.splice(ix, 1);
-    return arrivee(nom, p, gauche, commandeClient(nom, carte), i);
+    return arrivee(nom, p, gauche, commandeClient(nom, carte), i, false);
   });
   if (groupe.some(c => !c)) return false;
   groupe.forEach(installeClient);
@@ -213,7 +245,7 @@ function nouveauClient() {
   const presents = personnagesPresents();   // jamais deux fois la même silhouette au même endroit
   dispo = dispo.filter(n => !presents.has(n) && !(COUPLE[n] && presents.has(COUPLE[n])));
   if (!dispo.length) return;
-  const gauche = quartierPret() ? versBordProche() : Math.random() < .5;
+  const gauche = quartierPret() && !rueFaceActive() ? versBordProche() : Math.random() < .5;
   if (!EVT && pauseGroupe <= 0 && (P.has('groupe') || Math.random() < (S.vus.encaisse && enServiceRepas() ? .22 : .12)) && arriveeGroupe(dispo, carte, gauche)) return;
   const frequence = n => (FREQ[n] || FREQ_PARISIENS[n]) * (vuAujourdhui(n) ? .12 : 1);   // le moins possible deux fois le même jour
   let rr = Math.random() * dispo.reduce((a, n) => a + frequence(n), 0), nom = dispo[0];
@@ -223,13 +255,13 @@ function nouveauClient() {
   if (!EVT && PARISIENS.magicien && pauseMagicien <= 0 && (P.has('magicien') || S.vus.encaisse && Math.random() < .085)) nom = 'magicien';
   const libres = TABLES.filter(t => placesJeudi(t).length === t.places.length);
   const pl = COUPLE[nom] ? libres[Math.floor(Math.random() * libres.length)].places[0] : places[Math.floor(Math.random() * places.length)];
-  const c = arrivee(nom, pl, gauche, commandeClient(nom, carte));
+  const c = arrivee(nom, pl, gauche, commandeClient(nom, carte), 0, !COUPLE[nom]);
   if (!c) return;
   installeClient(c);
   if (nom === 'magicien') pauseMagicien = 105;
   if (COUPLE[nom]) {
     const second = COUPLE[nom], partenaire = arrivee(second, pl.table.places[1], gauche,
-      Math.random() < .5 ? c.commande : commandeClient(second, carte), 1);
+      Math.random() < .5 ? c.commande : commandeClient(second, carte), 1, false);
     if (partenaire) installeClient(partenaire);
     effets.push({ type: 'texte', txt: 'Vive les mariés !', x: PORTE.x, y: 1700, t: 0 });
   }
@@ -242,6 +274,11 @@ function versCaisse(c) {
   pl.client = null; c.place = null;
 }
 function sortie(c) {
+  if (rueFaceActive()) {
+    const dep = c.place ? cheminTable({ x: PORTE.x, y: SEUIL_RUE + 20 }, c.place.table)?.at(-1) || { x: c.place.x, y: c.place.y + 38 } : { x: c.x, y: c.y };
+    c.chemin = departRueA(dep);
+  }
+  else {
   const gauche = quartierPret() ? versBordProche() : Math.random() < .5;
   const cote = bordDeRue(gauche);
   const sortieRue = quartierPret()
@@ -249,6 +286,7 @@ function sortie(c) {
     : { x: gauche ? 30 : largeurSalle() - 30, y: 2210 };
   const dep = c.place ? cheminTable(sortieRue, c.place.table)?.at(-1) || { x: c.place.x, y: c.place.y + 38 } : { x: c.x, y: c.y };
   c.chemin = [dep, ...trajet(dep, sortieRue), { x: cote, y: sortieRue.y }];
+  }
   if (c.place) { c.place.client = null; c.place = null; }
   libereCommande(c);
   const i = FILE.indexOf(c); if (i >= 0) { FILE.splice(i, 1); FILE.forEach((d, k) => { if (d.etat === 'file' || d.etat === 'vers_caisse') { d.chemin = trajet(d, slotFile(k)); d.etat = 'vers_caisse'; } }); }
@@ -271,8 +309,13 @@ function suit(a, v, dt, accepte = () => true) {
   while (a.chemin?.length && accepte(a.chemin[0])) {
     const cible = a.chemin[0], duree = dist(a, cible) / v;
     if (!marche(a, cible, v, restant)) return false;
-    a.chemin.shift();
     restant = Math.max(0, restant - duree);
+    if (cible.pause > 0) {   // une halte (lire l'ardoise, regarder une vitrine) : on se tourne et on attend
+      if (cible.dir !== undefined) a.dir = cible.dir;
+      const p = Math.min(cible.pause, restant); cible.pause -= p; restant -= p;
+      if (cible.pause > 0) return false;
+    }
+    a.chemin.shift();
   }
   return !a.chemin?.length;
 }

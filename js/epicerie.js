@@ -78,10 +78,12 @@ function majEpicerie(dt) {
     const seuil = { x: PORTE.x, y: SEUIL_RUE + 6 };
     const chemin = trajet(seuil, ACHAT_EPICERIE, true);
     if (!chemin) return;
-    const c = acteur('touriste', bordDeRue(false), VOIE_CLIENTS);
+    const face = rueFaceActive(), c = acteur('touriste', bordDeRue(false), face ? VOIE_FACE : VOIE_CLIENTS);
+    const dehors = face ? arriveeRueA(c, seuil, false) : [{ x: PORTE.x, y: VOIE_CLIENTS }, seuil];   // rue A : par le trottoir
+    if (!dehors) return;
     acheteurEpicerie = Object.assign(c, {
       etat: 'entre', panier: !!etat.panier, produit: enRayon[Math.floor(Math.random() * enRayon.length)],
-      chemin: [{ x: PORTE.x, y: VOIE_CLIENTS }, seuil, ...chemin],
+      chemin: [...dehors, ...chemin],
     });
     return;
   }
@@ -111,7 +113,7 @@ function servirEpicerie() {
     effets.push({ type: 'texte', txt: '+' + francs(prix), x: c.x, y: c.y - 145, t: 0 });
   }
   c.etat = 'sort'; c.sac = !!prix;
-  c.chemin = [...trajet(c, { x: PORTE.x, y: VOIE_CLIENTS }), { x: bordDeRue(false), y: VOIE_CLIENTS }];
+  c.chemin = rueFaceActive() ? departRueA({ x: c.x, y: c.y }) : [...trajet(c, { x: PORTE.x, y: VOIE_CLIENTS }), { x: bordDeRue(false), y: VOIE_CLIENTS }];
   sauve();
 }
 function dessineAcheteur(c) {
