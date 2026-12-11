@@ -2,7 +2,10 @@
 // Les affaires de famille : Nino, le pacte ou la rupture
 // Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
 
-// Acte III : une visite se débloque après plusieurs encaissements dans la Trattoria.
+// Nino au calendrier (version de test « optimisation », analyse du 11 déc. : préconisation 4) : la première visite vient après
+// quelques encaissements à La Fornace ; les suivantes, une par jeudi, en plein service. Les sommes tentent (25 à 35 F, le tiers
+// d'une bonne journée) ; le cahier du soir et les lettres de la Mamma relisent les choix (js/fil.js).
+const jeudiDeNino = () => estJeudi() && enServiceRepas();
 function histoireMarco() {
   return S.histoireMarco ||= { scene: 'huile', repas: 0, prochain: 5, commandes: 0 };
 }
@@ -10,35 +13,37 @@ function visiteMarco() {
   if (RESTAURANT !== 'trattoria' || trattoriaFermee() || enPause || heros.y >= SEUIL_RUE) return;
   const h = histoireMarco();
   if (h.scene === 'fin' || h.repas < h.prochain) return;
-  const suite = (scene, delai = 5) => {
-    h.scene = scene; h.prochain = h.repas + delai; sauve();
+  if (h.jourScene && (!jeudiDeNino() || h.jourScene === S.jour)) return;   // une scène par jeudi, après la première
+  if (!h.jourScene && !enServiceRepas() && S.vus.encaisse) return;
+  const suite = (scene, delai = 3) => {
+    h.scene = scene; h.prochain = h.repas + delai; h.jourScene = S.jour; sauve();
   };
   const scene = h.scene;
   const scenes = {
-    huile: ['Le colis de Naples', 'Un voyageur pose deux bouteilles sur le comptoir. « Marco Bellini ? On disait que tu étais parti à Lyon. » Marco se fige, puis reconnaît Nino, son ancien voisin. Nino propose de vendre son huile et ses pâtes aux habitués.', [
+    huile: ['Le colis de Naples', 'Un voyageur pose deux bouteilles sur le comptoir. « Marco Bellini ? On disait que tu étais parti à Lyon. » Marco se fige, puis reconnaît Nino, son ancien voisin. Nino propose de vendre son huile et ses pâtes aux habitués. « Je repasse jeudi. »', [
       ['Prendre le dépôt-vente', () => { suite('facture'); }],
       ['L’inviter seulement à déjeuner', () => suite('lettre')],
     ]],
     facture: ['Une caisse de trop', 'Nino revient après le service. Cette fois, la caisse ne porte aucun nom. « Tu peux me la garder une nuit ? Comme autrefois. » Marco reconnaît le sceau de la famille qui lui avait fait quitter Naples.', [
       ['Exiger une facture', () => suite('lettre')],
-      ['Garder la caisse · 6 F', () => { S.argent += 6; suite('dette'); }],
+      ['Garder la caisse · 25 F', () => { S.argent += 25; suite('dette'); }],
     ]],
     dette: ['Le couvert du fond', 'Un homme au pardessus réclame la place du fond. « Le patron a apprécié ton petit service. Il aimerait reprendre ses habitudes du jeudi. » Nino baisse les yeux. Marco comprend enfin qui l’a retrouvé.', [
-      ['Rendre l’avance disponible et refuser', () => { const reprise = Math.min(6, S.argent); S.argent -= reprise; h.issue = 'rupture'; suite('rupture', 3); }],
+      ['Rendre l’avance disponible et refuser', () => { const reprise = Math.min(25, S.argent); S.argent -= reprise; h.issue = 'rupture'; suite('rupture', 3); }],
       ['Accepter la table du jeudi', () => { h.issue = 'pacte'; suite('pacte', 3); }],
     ]],
-    lettre: ['Une lettre de sa sœur', 'Entre deux tickets, Marco déplie une lettre. Sa sœur lui écrit que les hommes qui le cherchaient à Naples ont demandé son adresse. Il confie enfin à Nino pourquoi il avait pris le train de nuit. Les prochaines livraisons auront toutes une facture.', [
+    lettre: ['Une lettre de sa sœur', 'Entre deux tickets, Marco déplie une lettre. Sa sœur lui écrit que les hommes qui le cherchaient à Naples ont demandé son adresse. Il dit enfin à Nino la nuit où il a refusé de cacher leurs paquets dans le four de son père, et le train qu’il a pris le lendemain. Les livraisons auront une facture.', [
       ['Ouvrir le rayon aux habitués', () => { h.issue = 'epicerie'; suite('fin'); }],
     ]],
     rupture: ['Le jeudi ordinaire', 'Jeudi, le pardessus passe devant la vitre. Marco soutient son regard. L’homme poursuit sa route. À la table du fond, une famille se partage la dernière pizza.', [
       ['Reprendre le service', () => suite('fin')],
     ]],
-    pacte: ['La nappe blanche', 'Jeudi soir, trois hommes laissent vingt francs sous une assiette intacte. Giulia demande pourquoi Marco a tiré le rideau. Il range les billets et remet la table pour le prochain service.', [
-      ['Ramasser les 7 F', () => { S.argent += 7; suite('fin'); }],
+    pacte: ['La nappe blanche', 'Jeudi soir, trois hommes laissent trente francs sous une assiette intacte. Giulia demande pourquoi Marco a tiré le rideau. Il range les billets et remet la table pour le prochain service.', [
+      ['Ramasser les 30 F', () => { S.argent += 30; suite('fin'); }],
     ]],
   };
   const [titre, texte, options] = scenes[scene];
-  CARTES.passeMarco = { sur: 'Acte III · Les affaires de famille', titre, texte, perso: 'marco' };
+  CARTES.passeMarco = { sur: `Les affaires de famille · ${dateCourte()}`, titre, texte, perso: 'marco' };
   carte('passeMarco', options.map(([txt, act]) => ({ txt, act })), true);
 }
 
@@ -56,7 +61,7 @@ function jeudi() {
 function ouvreJeudiSiDisponible() {
   if (RESTAURANT !== 'trattoria' || trattoriaFermee()) return;
   const h = S.histoireMarco;
-  if (h?.scene !== 'fin' || h.issue !== 'pacte' || h.quai) return;
+  if (h?.scene !== 'fin' || h.issue !== 'pacte' || h.quai || (h.jourScene === S.jour || !jeudiDeNino()) && !(ESSAI_QUARTIER && P.has('jeudi'))) return;   // le jeudi suivant
   h.quai = { phase: 'table' };
   sauve();
 }
@@ -96,6 +101,6 @@ function agitJeudi() {
   };
   carteJeudi('Le couvert du fond', 'Nino pose le ticket sous une assiette intacte. À côté de lui, l’homme au pardessus parle doucement : « On demande juste que tu laisses cette table libre le jeudi. Comme autrefois, à Naples. »', [
     { txt: 'Rompre l’accord', act() { conclut('rupture'); } },
-    { txt: 'Garder l’accord · 8 F', act() { mission.couvertsRestants = 3; S.argent += 8; conclut('pacte'); } },
+    { txt: 'Garder l’accord · 35 F', act() { mission.couvertsRestants = 3; S.argent += 35; conclut('pacte'); } },
   ]);
 }

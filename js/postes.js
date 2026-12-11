@@ -170,7 +170,7 @@ function paye(c) {
   const rec = RECETTES[c.commande], gout = (GOUTS[c.nom] || []).includes(c.commande) ? .5 : 0;
   const n = arrondiF(prixDe(c.commande) + facteurPourboire() * (gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c)));   // Vito +10 %, Mireille −10 % (js/candidats.js)
   bilanClient(c, false);
-  S.argent += n; noteServi(n); son('caisse', .45); voleePieces(CAISSE.x, CAISSE.y - 100, n >= 4 ? 4 : 3);
+  S.argent += n; noteServi(n); son('caisse', .45); try { navigator.vibrate?.(12); } catch (e) {}   // le geste réussi « claque » (Android) voleePieces(CAISSE.x, CAISSE.y - 100, n >= 4 ? 4 : 3);
   if (RESTAURANT === 'trattoria') {
     const histoire = histoireMarco();
     histoire.repas++;
@@ -211,8 +211,8 @@ function finChantier(ch) {
 /* ---------------- cartes pédagogiques (une fois chacune) ---------------- */
 const CARTES = {
   intro: { sur: 'Paris, 1964', titre: 'Pizzeria del Spaghetti de la Mamma Mia Calzone', perso: 'marco',
-    texte: 'Marco arrive de Naples avec la recette de sa mamma et trois sous. Son boui-boui : une planche, un vieux four, une table. Il fait tout lui-même : pâte, four, service, caisse. Ce midi, son premier client est déjà à table et sa Margherita cuit !' },
-  four: { sur: 'Attention', titre: 'Le four', texte: 'Une fois prête, sors vite la pizza : quelques secondes de trop et elle brûle. Si tu enfournes une nouvelle pâte, la pizza prête part sur la planche du passe-plat. Pas besoin de t’arrêter : il suffit de toucher le four, le plan ou la planche en passant.' },
+    texte: 'Marco arrive de Naples avec la recette de sa mamma, trois sous, et un départ précipité dont il ne parle à personne. Son boui-boui : une planche, un vieux four, une table. Ce midi, son premier client est déjà à table et sa Margherita cuit !' },
+  four: { sur: 'Attention', titre: 'Le four', texte: 'Sors vite la pizza prête : quelques secondes de trop et elle brûle. Une nouvelle pâte enfournée pousse la pizza prête sur le passe-plat. Inutile de t’arrêter : touche le four, le plan ou la planche en passant.' },
   carnet: { sur: 'Ta maison, tes choix', titre: 'Le carnet du patron', texte: () => (premiereMinute() || S.ouverture === 'fini' && nb('table') < 2 ? 'De quoi payer une 2e table : deux clients de plus à la fois ! ' : '') + 'Tout ce que tu peux acheter est dans le carnet, en bas à droite : tables, déco, personnel, matériel, pizzas, travaux. Ce que tu poses devient une case dorée : arrête-toi dessus pour payer.' },
   deco: { sur: 'Déco', titre: 'La réputation monte', texte: 'Une salle accueillante attire plus de clients, qui laissent de meilleurs pourboires.' },
   ardoise: { sur: 'Dehors', titre: 'L’ardoise attire les passants', texte: 'Les clients arrivent plus souvent. Tu peux sortir sur le trottoir par la porte.' },
@@ -226,7 +226,7 @@ const CARTES = {
   brule: { sur: 'Oh non', titre: 'Pizza brûlée', texte: 'Elle est restée trop longtemps dans le four. On en refait une. Un pizzaiolo t’éviterait ça.' },
   fache: { sur: 'Oh là là', titre: 'Un client est parti', texte: 'Il a trop attendu. Tu perds seulement sa commande.' },
   quartier: { sur: 'Le lendemain matin', titre: 'On frappe à la porte', perso: 'dame',
-    texte: 'Madame Rose, la fleuriste d’en face, un bouquet de basilic à la main : « Alors c’est vous, le Napolitain ? Toute la rue des Lilas parle de votre four. Venez donc dire bonjour, Giuseppe a des tomates qui sentent le soleil. » Sors par la porte : la rue t’attend, et l’épicier aussi.' },
+    texte: 'Madame Rose, la fleuriste d’en face : « Alors c’est vous, le Napolitain ? Toute la rue des Lilas parle de votre four. Giuseppe a des tomates qui sentent le soleil. » Sors par la porte : la rue t’attend.' },
 };
 const carteEl = document.getElementById('carte'); let enPause = false; const fileCartes = [];
 function carte(id, choix, force) { if (S.vus['c_' + id] && !force) return; S.vus['c_' + id] = 1; sauve(); fileCartes.push({ id, choix }); if (!carteEl.classList.contains('ouverte')) montreCarte(); }

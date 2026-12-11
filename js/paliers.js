@@ -16,7 +16,7 @@ const SYSTEMES = [
 ];
 Object.assign(CARTES, {
   sys_courses: { sur: 'Chapitre 2 · Nouveau', titre: 'Tes courses, toi-même', perso: 'marco',
-    texte: 'Pietro ne fera plus la réserve à ta place. Va chez Giuseppe (ou parle à Pietro, près de la porte, avant l’ouverture) : les gros lots se négocient, « Compléter comme hier » refait la réserve d’un coup, et Giuseppe peut faire crédit. En plein service, Carnet › Réserve envoie quelqu’un en urgence.' },
+    texte: 'Pietro te passe la main. Chez Giuseppe, ou auprès de Pietro près de la porte : les gros lots coûtent moins, « Compléter comme hier » refait tout d’un coup, et l’ardoise dépanne. En plein service : Carnet › Réserve.' },
   sys_prix: { sur: 'Chapitre 2 · Nouveau', titre: 'Tes prix', perso: 'marco',
     texte: 'Dans Carnet › Carte, chaque pizza se règle par 50 centimes, à 20 % au plus du prix conseillé. Plus cher : moins de monde, et la pizza se choisit moins. Moins cher : la salle se remplit.' },
   sys_gamme: { sur: 'Chapitre 3 · Nouveau', titre: 'Importé d’Italie', perso: 'marco',

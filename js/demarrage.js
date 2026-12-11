@@ -57,6 +57,7 @@ function boucle(t) {
   prepareOuverture();   // nouvelle partie : premier client à table, sa pizza au four (js/ouverture.js)
   const demarre = () => {
     carte('intro');
+    absenceAuRetour();   // les gains pendant l'absence (js/envie.js)
     if (P.get('evt') && EVENEMENTS[P.get('evt')]) {
       S.vus.encaisse = 1; btnCarnet.classList.remove('cache');
       prochainEvt = 3; dernierEvt = ''; forceEvt = P.get('evt');

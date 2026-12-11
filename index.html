@@ -37,6 +37,9 @@
   #objectif { max-width: 88vw; background: rgba(251,241,222,.92); border: 1.5px solid var(--brun); border-radius: 10px;
     padding: 4px 12px; font-size: 14px; font-style: italic; text-align: center; }
   #objectif:empty { display: none; }
+  #objectif.envie { pointer-events: auto; cursor: pointer; font-style: normal; font-size: 13.5px; min-height: 34px; display: flex; align-items: center; justify-content: center; position: relative; }
+  #objectif.envie::after { content: ''; position: absolute; inset: -5px 0; }   /* cible de 44 px */
+  #objectif.envie.pret { background: #f6dfa5; border-color: #b07d12; font-weight: bold; }
   #bandeau { max-width: 90vw; background: var(--rouge); color: var(--creme); border: 2px solid var(--brun); border-radius: 12px; padding: 6px 14px;
     font-size: 15px; font-weight: bold; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,.25); opacity: 0; transform: translateY(-8px) scale(.96); transition: opacity .35s, transform .35s; }
   #bandeau.vu { opacity: 1; transform: none; }
@@ -237,37 +240,39 @@
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <!-- le jeu : scripts classiques qui partagent la même portée, chargés dans cet ordre -->
-<script defer src="js/quartier.js?v=20261211zk"></script>
-<script defer src="js/base.js?v=20261211zk"></script>
-<script defer src="js/medias.js?v=20261211zk"></script>
-<script defer src="js/ecran.js?v=20261211zk"></script>
-<script defer src="js/chemins.js?v=20261211zk"></script>
-<script defer src="js/acteurs.js?v=20261211zk"></script>
-<script defer src="js/candidats.js?v=20261211zk"></script>
-<script defer src="js/postes.js?v=20261211zk"></script>
-<script defer src="js/carnet.js?v=20261211zk"></script>
-<script defer src="js/equipe.js?v=20261211zk"></script>
-<script defer src="js/paroles.js?v=20261211zk"></script>
-<script defer src="js/boucle.js?v=20261211zk"></script>
-<script defer src="js/journee.js?v=20261211zk"></script>
-<script defer src="js/maisons.js?v=20261211zk"></script>
-<script defer src="js/personnel.js?v=20261211zk"></script>
-<script defer src="js/reserve.js?v=20261211zk"></script>
-<script defer src="js/economie.js?v=20261211zk"></script>
-<script defer src="js/gestionnaire.js?v=20261211zk"></script>
-<script defer src="js/paliers.js?v=20261211zk"></script>
-<script defer src="js/evenements.js?v=20261211zk"></script>
-<script defer src="js/epicerie.js?v=20261211zk"></script>
-<script defer src="js/histoire.js?v=20261211zk"></script>
-<script defer src="js/dessin.js?v=20261211zk"></script>
-<script defer src="js/rue.js?v=20261211zk"></script>
-<script defer src="js/ruefront.js?v=20261211zk"></script>
-<script defer src="js/commercants.js?v=20261211zk"></script>
-<script defer src="js/decor.js?v=20261211zk"></script>
-<script defer src="js/pieces.js?v=20261211zk"></script>
-<script defer src="js/fornace.js?v=20261211zk"></script>
-<script defer src="js/ouverture.js?v=20261211zk"></script>
-<script defer src="js/demarrage.js?v=20261211zk"></script>
-<script defer src="js/accueil.js?v=20261211zk"></script>
+<script defer src="js/quartier.js?v=20261212a"></script>
+<script defer src="js/base.js?v=20261212a"></script>
+<script defer src="js/medias.js?v=20261212a"></script>
+<script defer src="js/ecran.js?v=20261212a"></script>
+<script defer src="js/chemins.js?v=20261212a"></script>
+<script defer src="js/acteurs.js?v=20261212a"></script>
+<script defer src="js/candidats.js?v=20261212a"></script>
+<script defer src="js/postes.js?v=20261212a"></script>
+<script defer src="js/carnet.js?v=20261212a"></script>
+<script defer src="js/equipe.js?v=20261212a"></script>
+<script defer src="js/paroles.js?v=20261212a"></script>
+<script defer src="js/boucle.js?v=20261212a"></script>
+<script defer src="js/journee.js?v=20261212a"></script>
+<script defer src="js/maisons.js?v=20261212a"></script>
+<script defer src="js/personnel.js?v=20261212a"></script>
+<script defer src="js/reserve.js?v=20261212a"></script>
+<script defer src="js/economie.js?v=20261212a"></script>
+<script defer src="js/gestionnaire.js?v=20261212a"></script>
+<script defer src="js/paliers.js?v=20261212a"></script>
+<script defer src="js/evenements.js?v=20261212a"></script>
+<script defer src="js/epicerie.js?v=20261212a"></script>
+<script defer src="js/histoire.js?v=20261212a"></script>
+<script defer src="js/dessin.js?v=20261212a"></script>
+<script defer src="js/rue.js?v=20261212a"></script>
+<script defer src="js/ruefront.js?v=20261212a"></script>
+<script defer src="js/commercants.js?v=20261212a"></script>
+<script defer src="js/decor.js?v=20261212a"></script>
+<script defer src="js/pieces.js?v=20261212a"></script>
+<script defer src="js/fornace.js?v=20261212a"></script>
+<script defer src="js/ouverture.js?v=20261212a"></script>
+<script defer src="js/fil.js?v=20261212a"></script>
+<script defer src="js/envie.js?v=20261212a"></script>
+<script defer src="js/demarrage.js?v=20261212a"></script>
+<script defer src="js/accueil.js?v=20261212a"></script>
 </body>
 </html>

@@ -99,7 +99,7 @@ function faillite(id = RESTAURANT) {
   if (autre) { const salle = sallesEnMemoire.get(id); if (salle) salle.equipe = []; partageCommuns(S, autre.s); sauveAutre(autre); }
   else { equipe = []; const a = autreRestaurant(); if (a) { partageCommuns(S, a.s); sauveAutre(a); } rebatir(); }
   CARTES.rechute = { sur: deux ? `Le lendemain · ${id === 'trattoria' ? 'La trattoria' : 'Le boui-boui'}` : 'Le lendemain', titre: 'L’huissier est passé', perso: 'marco',
-    texte: 'Les tables sont parties sur une charrette, sauf une. Rosa, Toni, Albert ont trouvé ailleurs. Giulia est partie la dernière ; elle a laissé son tablier plié sur le comptoir. Marco rallume le four. Il reste la farine, et l’envie. Personne ne lui fera plus crédit, mais il ne doit plus rien à personne.'
+    texte: 'Les tables sont parties sur une charrette, sauf une. L’équipe a trouvé du travail ailleurs ; la dernière a laissé son tablier plié sur le comptoir. Marco rallume le four. Il reste la farine, et l’envie. Personne ne lui fera plus crédit, mais il ne doit plus rien à personne.'
       + (deux ? ` L’autre maison, elle, garde son rideau levé.` : '') };
   sauve();
   carte('rechute');

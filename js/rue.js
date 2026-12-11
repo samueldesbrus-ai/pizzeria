@@ -181,7 +181,7 @@ function synchroniseQuartier() {
   const mission = decritJeudi();
   if (noteJeudi.textContent !== mission) noteJeudi.textContent = mission;
   noteJeudi.hidden = !mission || enPause;
-  const action = interactionJeudi();
+  const action = interactionJeudi() || interactionFil();
   const large = quartierPret();
   rueActive = large && heros.y >= SEUIL_RUE;
   const rueA = typeof dansRueA === 'function' && dansRueA();   // dehors, dans la rue des Acacias (de face)
@@ -234,6 +234,7 @@ actionQuartier.onclick = () => {
   if (dansPiece) { actionPiece()?.fait(); return; }
   const action = interactionJeudi();
   if (action) agitJeudi();
+  else if (interactionFil()) agitFil();
   else if (agitFornace()) return;
   else if (typeof dansRueA === 'function' && dansRueA() && agitRueA()) return;
   else if (marchandProche()) ouvreBoutique('Pietro');

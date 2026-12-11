@@ -19,7 +19,7 @@ function objectif() {
   // nouvelle partie (js/ouverture.js) : la pizza est déjà au four, on apprend à pétrir avec le 2e client
   const ordre = S.ouverture ? ['sortie', 'servi', 'encaisse', 'petri', 'enfourne'] : ['petri', 'enfourne', 'sortie', 'servi', 'encaisse'];
   const etape = ordre.find(e => !S.vus[e]);
-  if (etape) etapes[etape](); else txt = texteBut();
+  if (etape) { etapes[etape](); objEl.classList.remove('envie', 'pret'); } else txt = texteBut() || texteEnvie();   // l'envie de Marco (js/envie.js)
   if (objEl.textContent !== txt) objEl.textContent = txt;
   cibleFleche = cible;
   const minute = Math.floor(heureService), h = String(Math.floor(minute / 60)).padStart(2, '0');

@@ -21,7 +21,7 @@ function quartierDebloque(d) {
 let RESTAURANT = sauveLue(CLE_MAISON + '.caisse').bouibouiVendu || P.get('restaurant') === 'trattoria' && (ESSAI_QUARTIER || quartierDebloque(sauveLue(CLE_MAISON))) ? 'trattoria' : 'pizzeria';
 // Ce que les deux restaurants ont en commun, en plus de la caisse (js/maisons.js) : l'ardoise de Giuseppe, l'ascension de Marco, les faillites
 // … et les changements de maison prévus pour demain matin, la vente du boui-boui (js/personnel.js)
-const COMMUNS = ['credit', 'chapitre', 'serieGains', 'serieSalaires', 'faillites', 'servisTotal', 'mutations', 'bouibouiVendu', 'rue', 'nouveauxCandidats', 'repreneur', 'systemes', 'fornace'];
+const COMMUNS = ['credit', 'chapitre', 'serieGains', 'serieSalaires', 'faillites', 'servisTotal', 'mutations', 'bouibouiVendu', 'rue', 'nouveauxCandidats', 'repreneur', 'systemes', 'fornace', 'fil'];
 const cleRestaurant = id => id === 'trattoria' ? CLE_MAISON + '.trattoria' : CLE_MAISON;
 if (P.has('neuf')) try { localStorage.removeItem(cleRestaurant(RESTAURANT)); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch {}
 const largeurSalle = (id = RESTAURANT) => id === 'trattoria' ? LARGEUR_TRATTORIA : W;
@@ -373,6 +373,7 @@ function initialiseSauvegarde(id) {
   return s;
 }
 let S = initialiseSauvegarde(RESTAURANT);
+const DERNIERE_VISITE = S.date || 0;   // pour les gains pendant l'absence (js/envie.js)
 if (P.has('atelier')) S.argent += 170;
 const a_ = id => !!S.achats[id];
 let sansSauvegarde = false;

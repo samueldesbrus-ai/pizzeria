@@ -75,7 +75,7 @@ function majSoir(dt) {
   if (soir.etape === 'rassemble' && !bilanEnCours && (soir.t > 6 || equipe.every(a => a.rentre || dist(a, soir.places.get(a) || a) < 24))) ouvreBilan();
   if (soir.etape === 'depart') {
     equipe = equipe.filter(a => !a.parti);
-    if (!equipe.length || soir.t > 8) { equipe = []; soir = { etape: 'nuit', t: 0 }; annonce('L’équipe est rentrée. La rue s’endort. « Aller au lit » quand tu veux.'); }
+    if (!equipe.length || soir.t > 8) { equipe = []; soir = { etape: 'nuit', t: 0 }; annonce('L’équipe est rentrée. La rue s’endort. « Aller au lit » quand tu veux.'); nuitFil(); }   // la première nuit : l'enveloppe (js/fil.js)
   }
 }
 function rassembleEmploye(a, dt) {   // appelé par l'IA des employés : true si le soir décide à sa place
@@ -209,12 +209,12 @@ function nouveauJour() {
   if (!S.quartierDebloque && RESTAURANT === 'pizzeria') {   // le deuxième matin, le quartier vient à Marco
     S.quartierDebloque = true; demandeQuartier(); carte('quartier');
   }
-  const fornace = matinFornace();   // le bail, les travaux de La Fornace (js/fornace.js)
+  const fornace = matinFornace(), filMatin = matinFil();   // le fil de Naples : le pardessus, les lettres du dimanche (js/fil.js)   // le bail, les travaux de La Fornace (js/fornace.js)
   arriveeCandidats();   // les dix nouveaux, le matin où Marco a la trattoria (js/candidats.js)
   sauve();
   systemeDuMatin();   // un système nouveau, si le chapitre est atteint (js/paliers.js)
   const courses = [livraisonPietro(), coursesDuMatin()].filter(Boolean).join(' ') || null, rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
-  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : '') + (fornace ? ' ' + fornace : ''));
+  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : '') + (fornace ? ' ' + fornace : '') + (filMatin ? ' ' + filMatin : ''));
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';

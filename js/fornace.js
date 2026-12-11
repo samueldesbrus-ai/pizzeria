@@ -64,7 +64,7 @@ function matinFornace() {   // appelé par nouveauJour ; rend une phrase pour l'
     S.fornace = { etape: 'visite', depuis: S.jour };
     chargePersosFornace(); partageFornace();
     CARTES.fornaceVisite = { sur: 'Ce matin', titre: 'Un bail à céder', perso: LEFEVRE,
-      texte: 'Madame Lefèvre, la propriétaire, passe au boui-boui avant l’ouverture : « La Fornace, rue des Acacias, est fermée depuis que Monsieur Bellini est rentré à Turin. Le bail est à céder, et le quartier ne parle que de votre pâte. Venez visiter, je vous attends là-bas en journée. » Par la rue des Lilas, puis l’angle : la porte voûtée aux fleurs, au n°19.' };
+      texte: 'Madame Lefèvre, la propriétaire, passe avant l’ouverture : « La Fornace, rue des Acacias, est fermée depuis que son patron est rentré à Turin. Le bail est à céder, et le quartier ne parle que de votre pâte. » Elle t’attend là-bas en journée : rue des Lilas, puis l’angle, la porte voûtée aux fleurs.' };
     carte('fornaceVisite', undefined, true);
     return '';
   }
@@ -143,7 +143,7 @@ function signeBail(prix) {
   equipe = [];
   partageFornace(); son('niveau', .5);
   CARTES.fornaceSigne = { sur: 'Rue des Acacias', titre: 'Les clés de La Fornace', perso: 'marco',
-    texte: 'Madame Lefèvre pose deux clés sur une table et un reçu à côté. Marco reste seul dans la salle vide. Il ouvre la porte du four : il sent encore le bois. Le lendemain, Monsieur Pujol, le fumiste, est là avec ses seaux : « On commence par quoi, patron ? »' };
+    texte: 'Madame Lefèvre pose deux clés et un reçu sur la table. Seul dans la salle vide, Marco ouvre le four : il sent encore le bois. Le lendemain, Pujol le fumiste est là : « On commence par quoi, patron ? »' };
   carte('fornaceSigne', undefined, true);
 }
 
@@ -199,7 +199,7 @@ function inaugureFornace() {
   if (RESTAURANT === 'trattoria') { preparePersonnel(); appliqueEnseigneFornace(); }
   partageFornace(); son('niveau', .6);
   CARTES.fornaceInauguration = { sur: 'Rue des Acacias', titre: `Inauguration de ${nomFornace()}`, perso: 'raymond',
-    texte: 'Raymond apporte une caisse de vin, Carmela des olives, Lulu a gonflé des ballons sur son guidon. Germaine passe « juste pour voir » et reste deux heures. Aujourd’hui, tout le quartier vient goûter : la salle va se remplir. Madame Lefèvre lève son verre : « Le loyer, c’est samedi prochain. »' };
+    texte: 'Raymond apporte une caisse de vin, Carmela des olives, Lulu des ballons. Tout le quartier vient goûter : la salle va se remplir. Madame Lefèvre lève son verre : « Le loyer, c’est samedi prochain. »' };
   carte('fornaceInauguration', undefined, true);
   arriveeCandidats();   // les candidats frappent à la porte (js/candidats.js)
 }

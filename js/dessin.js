@@ -679,6 +679,8 @@ function calqueSalle(temps, lh, principale, jointure) {
       texte('Réservé', reserve.x, reserve.y - 123, 21);
     } });
   }
+  const visiteur = visiteurFil();   // le monsieur en pardessus, le matin du jour 3 (js/fil.js)
+  if (visiteur) L.push({ y: visiteur.table.y + 4, f: () => obj('quai-pardessus-assis', visiteur.x, visiteur.y, 78) });
   if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte) dessineEpicerie(L, jointure);
   if (RESTAURANT === 'trattoria' && principale) figuresFornace(L, temps);   // Madame Lefèvre, Pujol (js/fornace.js)
   if (RESTAURANT === 'trattoria') {

@@ -146,6 +146,9 @@ def t_journee(nav):
     assert 'baisse le rideau' in j.js("document.querySelector('#carte .sur').textContent"), 'carte du bilan'
     j.capture('bilan'); j.p.click('#carte .boutons button')
     j.attend("soir?.etape === 'nuit'", 15); j.p.wait_for_timeout(1500); j.capture('nuit')
+    # la première nuit : l'enveloppe sans timbre (js/fil.js)
+    assert 'enveloppe' in j.js("document.querySelector('#carte.ouverte h2')?.textContent || ''"), 'enveloppe du premier soir'
+    j.ferme_cartes()
     j.p.click('#ouvrir')
     j.attend("S.jour === 2 && momentDuJour()?.id === 'matin'", 5)
     # le deuxième matin, Madame Rose frappe : la rue des Lilas s'ouvre par l'histoire
@@ -903,6 +906,59 @@ def t_ouverture(nav):
     k.p.wait_for_timeout(800)
     assert not k.js('S.ouverture'), 'ouverture hors du boui-boui neuf'
     k.fin()
+
+
+def t_fil(nav):
+    """Le fil de Naples, l'envie de Marco, la promesse du cahier, les gains pendant l'absence (version « optimisation »)."""
+    j = Partie(nav, '?direct&neuf&vitesse=4')
+    j.ferme_cartes()
+    # l'envie de Marco : une ligne sous les compteurs, qui ouvre le Carnet au bon onglet
+    j.js("S.vus = {...S.vus, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1}; S.ouverture = 'fini'; S.argent = 5")
+    j.attend("document.getElementById('objectif').textContent.startsWith('Envie de Marco')", 5)
+    assert 'pizzaiolo' in j.js("document.getElementById('objectif').textContent"), j.js("document.getElementById('objectif').textContent")
+    j.capture('fil-envie')
+    j.p.click('#objectif'); j.attend("carnetOuvert && ongletCarnet === 'equipe'", 5)
+    j.js("fermeCarnet()")
+    j.js("S.argent = 30"); j.p.wait_for_timeout(700)
+    assert 'possible' in j.js("document.getElementById('objectif').textContent")
+    # le soir 1 : le cahier finit sur une promesse, puis l'enveloppe
+    j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
+    j.js("clients.length = 0"); j.attend("document.querySelector('#carte.ouverte')", 10)
+    assert 'Demain : ' in j.js("document.querySelector('#carte p').textContent"), 'promesse du soir'
+    j.capture('fil-cahier'); j.p.click('#carte .boutons button')
+    j.attend("soir?.etape === 'nuit' && document.querySelector('#carte.ouverte')", 15)
+    j.p.click("#carte button:has-text('farine')")
+    assert j.js("S.fil.enveloppe") == 'cachee'
+    # jour 3, avant l'ouverture : le monsieur en pardessus dans la salle fermée
+    j.js("S.jour = 2; S.quartierDebloque = true; nouveauJour()"); j.ferme_cartes()
+    assert j.js("S.jour === 3 && !!visiteurFil()"), 'le pardessus est là le matin du jour 3'
+    j.js("const v = visiteurFil(); Object.assign(heros, {x: v.x - 60, y: v.y + 110})"); j.p.wait_for_timeout(500)
+    assert j.p.inner_text('#quartier-action') == 'Parler au monsieur en pardessus'
+    j.capture('fil-pardessus')
+    j.p.click('#quartier-action'); j.p.wait_for_timeout(300)
+    j.p.click("#carte button:has-text('envoie')"); j.ferme_cartes()
+    assert j.js("S.fil.pardessus === 'question' && !visiteurFil()")
+    # dimanche (jour 7) : la lettre de la Mamma, qui donne le rêve de la faire venir
+    j.js("S.jour = 6; nouveauJour()")
+    assert 'nonna' in j.js("document.querySelector('#carte.ouverte h2')?.textContent || ''"), 'lettre du dimanche'
+    j.ferme_cartes()
+    assert j.js("S.fil.reve === true && S.fil.lettres === 1")
+    # chapitre 4 : l'envie devient « Faire venir la Mamma »
+    j.js("S.chapitre = 4; S.achats = {...S.achats, pizzaiolo: 1, giulia: 1, four2: 1, toni: 1, cloison: 1, renovation: 1}; S.meubles.push({type: 'table', x: 300, y: 900}, {type: 'table', x: 700, y: 900}); S.fornace = {etape: 'ouverte'}")
+    j.p.wait_for_timeout(700)
+    assert 'Mamma' in j.js("document.getElementById('objectif').textContent"), j.js("document.getElementById('objectif').textContent")
+    j.fin()
+    # gains pendant l'absence : une partie quittée il y a 8 heures
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    j.js("S.vus = {...S.vus, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1, c_intro: 1}; S.ouverture = 'fini'; S.servicesAvec = [{taux: 20, panier: 4}]; S.achats.pizzaiolo = 1; S.achats.giulia = 1; S.pizzaiolo = 'rosa'; sauve(); sansSauvegarde = true")
+    j.js("const k = cleRestaurant(RESTAURANT), d = JSON.parse(localStorage.getItem(k)); d.date = Date.now() - 8 * 3600e3; localStorage.setItem(k, JSON.stringify(d))")
+    j.p.goto(j.p.url.replace('&neuf', ''))
+    j.p.wait_for_function("typeof IMG !== 'undefined' && !!IMG['fond-n1']", timeout=20000)
+    j.attend("document.querySelector('#carte.ouverte')", 10)
+    t = j.js("document.querySelector('#carte .sur').textContent")
+    assert 'absence' in t, t
+    j.capture('fil-absence'); j.fin()
 
 
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
