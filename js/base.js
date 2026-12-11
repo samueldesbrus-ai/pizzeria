@@ -233,7 +233,10 @@ const CROCHETS = [
 const CATS = [['meubles', 'Mobilier'], ['equipe', 'Personnel'], ['materiel', 'Matériel'], ['deco', 'Déco'], ['carte', 'Carte'], ['travaux', 'Travaux'], ['devanture', 'Devanture']];
 const nb = t => S.meubles.filter(m => m.type === t).length + S.chantiers.filter(c => c.type === t).length;
 const MODELES_TABLE = {
-  formica: { nom: 'Table en formica', img: 'n1-table', largeur: 190, lx: 87, ly: 98, places: [{ dx: -37, dy: -74, vue: 'dos', plat: [-48, -139] }, { dx: 36, dy: -74, vue: 'dos', miroir: true, plat: [47, -139] }] },
+  formica: { nom: 'Table en formica', img: 'n1-table', largeur: 190, lx: 87, ly: 98, places: [   // tabourets : rien ne dépasse du plateau du tabouret sous les hanches
+    { dx: -37, dy: -74, vue: 'dos', plat: [-48, -139], chaise: [30, 28, -12, 9] },
+    { dx: 36, dy: -74, vue: 'dos', miroir: true, plat: [47, -139], chaise: [30, 28, -12, 9] },
+  ] },
   bistrot: { nom: 'Table ronde de bistrot', img: 'bb-table-ronde', largeur: 187, lx: 82, ly: 72, places: [{ dx: -62, dy: -48, vue: 'profil', plat: [-17, -83] }, { dx: 61, dy: -48, vue: 'profil', miroir: true, plat: [17, -83] }], prix: 55 },
   trattoria: { nom: 'Table de trattoria', img: 't-table4', largeur: 206, lx: 101, ly: 178, places: [
     { dx: 0, dy: -177, vue: 'face', arriere: true, plat: [33, -154] },
@@ -242,8 +245,8 @@ const MODELES_TABLE = {
     { dx: 0, dy: -44, vue: 'dos', plat: [2, -105], chaise: [31, 27, -26, 15] },   // chaise : demi-largeurs du dossier en haut et à l'assise, sous les épaules et sous la paille (par rapport à la place)
   ], prix: 95 },
   lilas2: { nom: 'Petite table des Lilas', img: 'petite-table-lilas', largeur: 145, lx: 83, ly: 90, places: [
-    { dx: -37, dy: -35, vue: 'dos', plat: [-38, -88] },
-    { dx: 38, dy: -35, vue: 'dos', miroir: true, plat: [38, -88] },
+    { dx: -37, dy: -35, vue: 'dos', plat: [-38, -88], chaise: [27, 24, -62, -20] },   // chaise-lilas-dos : montants du dossier, rien sous la paille
+    { dx: 38, dy: -35, vue: 'dos', miroir: true, plat: [38, -88], chaise: [27, 24, -62, -20] },
   ], prix: 60 },
   terrasse: { nom: 'Table de terrasse', img: 't-terrasse', largeur: 215, lx: 88, ly: 67, places: [{ dx: -68, dy: -51, vue: 'profil', plat: [-27, -77] }, { dx: 13, dy: -51, vue: 'profil', miroir: true, plat: [-3, -77] }], prix: 70, rue: true },
 };
