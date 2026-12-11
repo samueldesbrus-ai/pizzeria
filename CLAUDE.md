@@ -34,5 +34,8 @@ Le code n'avance qu'une tâche à la fois (deux conversations dans js/ se marche
 - Tests de bout en bout : `python3 outils/test_jeu.py [noms]` (Chromium headless, format téléphone, captures dans /tmp/pizzeria-tests). Tous doivent passer avant de pousser. Une fonctionnalité nouvelle = un test.
 - Vérifier à l'œil : capturer l'écran (Playwright) et regarder avant de dire que c'est fini.
 - Commits : message en français ; terminer par `Co-Authored-By: Claude <noreply@anthropic.com>` et la ligne `Claude-Session:` de la session en cours.
-- Pousser : `git -c push.negotiate=true push -q origin HEAD:main`, puis vérifier le hash distant. Jamais de push forcé.
+- Deux conversations (Code et Graphisme) poussent sur main : `git pull --rebase -q origin main` avant de commencer et juste avant de pousser.
+- Pousser : `git -c push.negotiate=true push -q origin HEAD:main`, puis vérifier le hash distant. Jamais de push forcé. Un push refusé : `git pull --rebase`, relancer les tests, repousser.
+- Une image remplacée sous le même nom (a/x.webp) peut rester en cache chez le joueur : le Graphisme ajoute une tâche Code pour la brancher ou en changer le nom.
+- CLAUDE.md ne change que sur demande de Samuel.
 - Images : webp dans a/ (sources dans planches/). Coordonnées du monde : salle de 1080 de large (trattoria 1420), seuil de la rue à y = 1842.
