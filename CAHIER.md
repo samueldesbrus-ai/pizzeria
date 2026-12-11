@@ -258,7 +258,7 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 
 ## Lot 5 : identités des commerçants et des gestionnaires (outils/import_l5.py) — 11 déc.
 - Un personnage par planche (planches/l5/<nom>.png, 1024 × 1024, Copilot, fond transparent) : 8 colonnes = directions, 4 lignes (immobile + 3 pas). Fiches et prompts : doc « Identités des commerçants et gestionnaires » (https://claude.ai/artifact/LY5b8ePq1a6UJWsDnVWoZG).
-- Importés : raymond, carmela, germaine, simone, gaston, szwarc, aubry, firmin, odette. Manquent lulu, said, paolo (même commande, `python3 outils/import_l5.py <noms>`).
+- Importés (les douze) : raymond, carmela, lulu, germaine, said, simone, gaston, szwarc, aubry, firmin, paolo, odette. Pour en refaire un : `python3 outils/import_l5.py <noms>`.
 - Découpage du lot 4 ; si des voisins se touchent (le journal de Gaston), colonnes coupées au creux près de chaque huitième et bouts du voisin écartés.
 - Fonds déjà transparents : ces noms sont dans `passantsDetoures` (js/medias.js), pas de nettoyage du blanc (tablier de Raymond).
-- Branchés : Firmin et Odette dans la réserve (js/pieces.js). Les commerçants attendent leur branchement (tableau, ligne 27) ; ils ne sont pas dans FREQ, donc jamais clients.
+- Branchés : Firmin, Paolo et Odette dans la réserve (js/pieces.js). Les commerçants attendent leur branchement (tableau, ligne 27) ; ils ne sont pas dans FREQ, donc jamais clients.
