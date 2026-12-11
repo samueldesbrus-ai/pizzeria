@@ -22,6 +22,43 @@ function objectif() {
   if (afficheHeure.textContent !== horloge) afficheHeure.textContent = horloge;
   afficheHeure.classList.toggle('service', !S.sansRythme && enServiceRepas());
   const r = reputation().toFixed(2).replace('.', ',').replace(/0$/, ''); if (repEl.textContent !== r) repEl.textContent = r;
+  majAlertes();
+}
+
+/* ---------------- alertes hors du Carnet : réserve basse, paye du soir (analyse du 11 déc.) ---------------- */
+// Deux pastilles au-dessus du Carnet ; les toucher ouvre le Carnet au bon onglet.
+const alertesEl = document.getElementById('alertes'), SEUIL_ALERTE_RESERVE = 15;
+let alertesCle = null, alertesVu = 0;
+function alertesDuMoment() {
+  if (!S.vus.encaisse || bilanEnCours || !momentDuJour()) return [];   // pas pendant l'apprentissage, ni le soir après 22 h
+  const a = [];
+  const utiles = [...new Set(carteActive().flatMap(k => Object.keys(COMPOSITION[k] || {})))];
+  const bas = utiles.filter(k => stockDe(k) < SEUIL_ALERTE_RESERVE).sort((x, y) => stockDe(x) - stockDe(y));
+  if (bas.length && !reserveAuto()) {   // au chapitre 1, Pietro fait la réserve tout seul (js/paliers.js)
+    const k = bas[0], n = stockDe(k), nom = INGREDIENTS[k].nom;
+    a.push({ id: 'reserve', onglet: 'reserve', grave: n === 0,
+      titre: n ? `${nom} : ${n}` : `Plus de ${nom.toLowerCase()}`,
+      detail: bas.length > 1 ? `et ${bas.length - 1} autre${bas.length > 2 ? 's' : ''} bientôt vide${bas.length > 2 ? 's' : ''}` : n ? 'bientôt vide' : 'des pizzas rayées' });
+  }
+  const dettes = dettesDuSoir(), du = dettes.reduce((t, d) => t + d.montant, 0);
+  if (du > S.argent + 1e-9) {
+    const loyer = dettes.some(d => d.type === 'loyer');
+    a.push({ id: 'paye', onglet: 'equipe', grave: momentDuJour().id === 'soir',
+      titre: loyer ? 'Salaires et loyer' : 'Salaires du soir', detail: `il manque ${francs(Math.ceil((du - S.argent) * 2) / 2)}` });
+  }
+  return a;
+}
+function majAlertes() {
+  const t = performance.now(); if (t - alertesVu < 400) return; alertesVu = t;
+  const a = alertesDuMoment(), cle = JSON.stringify(a);
+  if (cle === alertesCle) return; alertesCle = cle;
+  alertesEl.replaceChildren(...a.map(x => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'alerte ' + x.id + (x.grave ? ' grave' : '');
+    b.innerHTML = `<b></b><small></small>`; b.querySelector('b').textContent = x.titre; b.querySelector('small').textContent = x.detail;
+    b.setAttribute('aria-label', `${x.titre}, ${x.detail}. Ouvrir le Carnet`);
+    b.onclick = () => { if (pose) return; initSon(); ongletCarnet = x.onglet; ouvreCarnet(); };
+    return b;
+  }));
 }
 
 /* ---------------- employés ---------------- */
