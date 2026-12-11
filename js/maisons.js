@@ -261,7 +261,9 @@ function regleBilan(dettes) {
   if (giulia.length) lignes.push('Giulia ne dit rien. Mais elle s’en souviendra.');
   const mot = motDuSoir(solde); if (mot) lignes.push(mot);   // un mot de l'équipe rassemblée autour du chef
   S.servisTotal = (S.servisTotal || 0) + j.servis;
-  const pensee = chapitreDuSoir(solde, tousPayes); if (pensee) lignes.push(pensee);   // l'ascension de Marco : une pensée, pas une liste
+  // le chapitre compte l'exploitation seule (décision de Samuel, 11 déc.) : recettes moins courses, salaires et loyers dus ; les meubles achetés n'en font pas un soir perdu
+  const exploitation = j.recettes - (j.courses || 0) - dettes.filter(d => d.type === 'salaire' || d.type === 'loyer').reduce((t, d) => t + (d.montant || 0), 0);
+  const pensee = chapitreDuSoir(exploitation, tousPayes); if (pensee) lignes.push(pensee);   // l'ascension de Marco : une pensée, pas une liste
   // faillite : loyer d'une maison impayé deux samedis, ou son équipe impayée trois soirs, caisse vide et plus de crédit
   for (const m of maisons) if ((m.s.impayes || 0) >= 3 && S.argent < 1 && !creditPossible() && !faillites.includes(m.id)) faillites.push(m.id);
   S.failliteAVenir = faillites.length ? faillites : false;

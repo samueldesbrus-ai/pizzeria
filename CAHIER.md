@@ -89,7 +89,7 @@ Décision de Samuel (11 déc.) : trois paliers, calés sur les chapitres discret
 - Au plus un système par matin (`systemeDuMatin`, dans `nouveauJour`), chacun avec sa carte `sys_<id>`. `S.systemes` (commun aux deux maisons) note le jour d’ouverture ; une rechute (chapitre 1) ne referme rien.
 - Anciennes parties : elles reçoivent sans carte ce que leur chapitre avait ouvert. `?tout` ouvre tout ; les sauvegardes d’essai (`?essai-quartier`) aussi, sauf avec `?paliers`.
 - Test : `python3 outils/test_jeu.py paliers`.
-- À surveiller : le chapitre 1 compte les achats pour la salle comme des pertes (`solde` du cahier). Le pilote, qui investit tout, reste au chapitre 1 au moins cinq jours.
+- Soir gagnant (chapitre 1, décision de Samuel du 11 déc.) : l’exploitation seule, recettes − courses − salaires et loyers dus ; les achats pour la salle ne comptent pas (`exploitation`, js/maisons.js).
 
 ## Les lieux
 - **Boui-boui** (1 080 × 1 920) : la cloison s'ouvre, puis la rénovation apporte finitions et cuisine ouverte (deux plans, second four).
