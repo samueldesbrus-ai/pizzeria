@@ -347,23 +347,26 @@ def t_reserve(nav):
 
 
 def t_jambes(nav):
-    """Place de devant de la trattoria (vue de dos) : les jambes du client restent dans la chaise, rien ne dépasse à côté."""
-    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&vitesse=0.0001')
-    j.ferme_cartes(); j.p.wait_for_timeout(800)
-    j.js("""window.__pl = TABLES.find(t => t.modele === 'trattoria').places[3];
-      for (const c of clients) if (c.place === __pl) c.place = null; __pl.client = null; clients = clients.filter(c => c.place !== __pl);
-      heros.x = __pl.x + 190; heros.y = __pl.y + 80;
-      window.__zone = () => { const t = __pl.table, x = Math.round((t.x + 33 - cam.x) * zoom * dpr), y = Math.round((t.y - 34 - cam.y) * zoom * dpr);
-        return Array.from(cx.getImageData(x, y, Math.round(14 * zoom * dpr), Math.round(20 * zoom * dpr)).data); };""")
-    j.p.wait_for_timeout(300); vide = j.js('__zone()')
-    for nom in ['ouvrier', 'marin', 'chanteuse', 'agent']:
-        j.js("""nom => { clients = clients.filter(c => c.place !== __pl);
-          const c = { nom, x: __pl.x, y: __pl.y, dir: 0, pas: 0, place: __pl, etat: 'attend', t: 0, attente: 0, commande: 'margherita', qualite: 1 };
-          __pl.client = c; clients.push(c); }""", nom)
-        j.p.wait_for_timeout(250)
-        ecart = max(abs(a - b) for a, b in zip(vide, j.js('__zone()')))
-        assert ecart < 12, f'les jambes de {nom} dépassent de la chaise (écart {ecart})'
-    j.capture('jambes'); j.fin()
+    """Places vues de dos (trattoria, formica, petite table des Lilas) : les jambes du client restent dans sa chaise ou sur son tabouret, rien ne dépasse à côté."""
+    for params, modele, n in [('?direct&essai-quartier&olive&restaurant=trattoria&vitesse=0.0001', 'trattoria', 3),
+                              ('?direct&neuf&vitesse=0.0001', 'formica', 0),
+                              ('?direct&essai-quartier&olive&restaurant=trattoria&vitesse=0.0001', 'lilas2', 0)]:
+        j = Partie(nav, params)
+        j.ferme_cartes(); j.p.wait_for_timeout(800)
+        j.js("""([modele, n]) => { window.__pl = TABLES.find(t => modeleTable(t.m) === MODELES_TABLE[modele]).places[n];
+          for (const c of clients) if (c.place === __pl) c.place = null; __pl.client = null; clients = clients.filter(c => c.place !== __pl);
+          heros.x = __pl.x + 190; heros.y = __pl.y + 80;
+          window.__zone = () => { const x = Math.round((__pl.x + 33 - cam.x) * zoom * dpr), y = Math.round((__pl.y + 10 - cam.y) * zoom * dpr);
+            return Array.from(cx.getImageData(x, y, Math.round(14 * zoom * dpr), Math.round(20 * zoom * dpr)).data); }; }""", [modele, n])
+        j.p.wait_for_timeout(300); vide = j.js('__zone()')
+        for nom in ['ouvrier', 'marin', 'chanteuse', 'agent']:
+            j.js("""nom => { clients = clients.filter(c => c.place !== __pl);
+              const c = { nom, x: __pl.x, y: __pl.y, dir: 0, pas: 0, place: __pl, etat: 'attend', t: 0, attente: 0, commande: 'margherita', qualite: 1 };
+              __pl.client = c; clients.push(c); }""", nom)
+            j.p.wait_for_timeout(250)
+            ecart = max(abs(a - b) for a, b in zip(vide, j.js('__zone()')))
+            assert ecart < 12, f'{modele} : les jambes de {nom} dépassent de la chaise (écart {ecart})'
+        j.capture('jambes-' + modele); j.fin()
 
 
 def t_rue_a(nav):
