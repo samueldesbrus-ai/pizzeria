@@ -21,6 +21,7 @@ function boucle(t) {
   const cadreSalle = 640 / LARGEUR_TRATTORIA;
   const salleLarge = RESTAURANT === 'trattoria' && planSalle && vw / vh < .8 && !pose ? cadreSalle + (1 - cadreSalle) * vueSurRue : 1;
   facteurVue += (salleLarge * (1 - .30 * large) - facteurVue) * (1 - Math.exp(-9 * brut));
+  majCompteur(brut);
   dessine(t);
   synchroniseQuartier();
   majBoutonOuvrir();
@@ -53,6 +54,7 @@ function boucle(t) {
   preparePersonnel();
   if (S.vus.bouge) indEl.style.opacity = 0;
   btnCarnet.classList.toggle('cache', !S.vus.encaisse);
+  prepareOuverture();   // nouvelle partie : premier client à table, sa pizza au four (js/ouverture.js)
   const demarre = () => {
     carte('intro');
     if (P.get('evt') && EVENEMENTS[P.get('evt')]) {

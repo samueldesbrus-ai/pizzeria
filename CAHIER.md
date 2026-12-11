@@ -306,3 +306,13 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - `charge()` réessaie une image ratée (3 essais espacés, puis redemandable) ; `obj()` la redemande si le dessin la réclame (`rechargeSiManque`). Avant, un seul échec réseau la perdait jusqu'au rechargement : c'est ainsi que les plans de travail neufs (n3-plan) avaient disparu chez Samuel. En attendant le plan neuf, l'ancien (n1-plan) s'affiche.
 - Test : `boutons`.
 - Les bulles de dialogue (`bulleDialogue`) se posent sous ce qui occupe le haut de l'écran, mesuré dans la page (`hautLibre`) : compteurs, annonce, nom du lieu, mission. Avant, une limite fixe de 62 px laissait la bulle de Giuseppe sous les compteurs sur iPhone (encoche).
+
+## La première minute (js/ouverture.js) — analyse du jeu, choix de Samuel le 11 déc. (« Pizza déjà au four »)
+But : un premier franc en moins de 20 s, comme les références du genre. Seulement pour une **nouvelle partie au boui-boui** (`prepareOuverture` au démarrage : rien vu, 0 F, pas d'essai) ; les anciennes sauvegardes n'ont pas `S.ouverture`.
+- Marco a enfourné avant d'ouvrir : un client (`premier`) attend déjà à la table, sa Margherita est au four et sera prête 3 s après la carte d'intro. Elle ne brûle pas (`premiere`).
+- Ordre du guidage (`objectif`, js/equipe.js) : sortir → servir → encaisser → pétrir → enfourner (l'ancien ordre reste pour les parties sans ouverture).
+- Servi : « Pour le chef ! », 50 centimes de pourboire tout de suite (vers 5 s) et le 2e client entre. Le 1er client mange en 2,5 s au lieu de 6. Premier encaissement vers 10 s avec le pilote.
+- Puis un but sous les compteurs : « Objectif : une 2e table · x / prix » (prix du catalogue). La carte du carnet arrive quand l'argent l'atteint, plus au premier encaissement.
+- États : `S.ouverture` = 'attend' → 'service' → 'but' → 'fini'.
+- Chiffres qui montent (toutes les parties) : à chaque encaissement des pièces volent de la caisse au compteur (`voleePieces`) et le compteur défile en 0,6 s environ (`majCompteur`, appelé par la boucle d'animation, même en pause) ; il suit tout de suite quand l'argent baisse.
+- Test : `python3 outils/test_jeu.py ouverture`.
