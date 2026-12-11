@@ -44,28 +44,7 @@ function ia(a, dt) {
   if (rassembleEmploye(a, dt)) return;   // le soir : rassemblement autour du patron, puis départ
   if (a.pause > 0) { a.pause -= dt; a.bouge = false; a.distrait = true; return; } a.distrait = false;
   if (a.travail === 'enfourne') { a.bouge = false; return; }
-  if (RESTAURANT === 'trattoria' && metier(a) === 'commis') {
-    const seuil = { x: RIDEAU_PATE.x, y: RIDEAU_PATE.y + 14 };
-    a.poste = null;
-    if (a.tient?.k === 'pate') {
-      const depot = libre(REMISE_COMMIS.x, REMISE_COMMIS.y, 8) ? REMISE_COMMIS : RETRAIT_CUISINE;
-      if (va(a, depot, dt) && PLAN.stock.length < capPlan()) {
-        PLAN.stock.push(a.tient.r);
-        a.tient = null;
-      }
-    } else if (va(a, seuil, dt) && PLAN.stock.length < capPlan()) {
-      // Le pétrissage des commis se déroule en coulisse. Le plan de Marco reste dans la cuisine.
-      const recette = a.recetteCoulisse ||= prochaineRecette();
-      if (!recette) return;
-      a.petrissageCoulisse = (a.petrissageCoulisse || 0) + dt / (RECETTES[recette].pate * r.petrir);
-      if (a.petrissageCoulisse >= 1) {
-        a.tient = { k: 'pate', r: recette };
-        a.petrissageCoulisse = 0;
-        a.recetteCoulisse = null;
-      }
-    }
-    return;
-  }
+  // À la trattoria aussi, le commis pétrit au plan de la cuisine (retour de Samuel, 11 déc. : il ne sort plus du rideau de la réserve).
   let but = null, poste = null;
   if (r.prendPate && a.nom === 'lino' && RESTAURANT !== 'trattoria' && a.tient?.k === 'pizza') {
     // Lino apporte la pizza à la passe ; si elle est pleine, il attend à côté, la pizza en main

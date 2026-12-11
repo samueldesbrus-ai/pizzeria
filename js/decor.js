@@ -28,8 +28,34 @@ function decorDeSaison() {
   if (m === 11 || (m === 0 && d.getDate() <= 6)) return 'guirlande';
   return null;
 }
-// Les ampoules de la guirlande, en fraction de l'image (pour les allumer la nuit)
-const AMPOULES = [[.075, .47], [.183, .68], [.308, .79], [.446, .89], [.581, .89], [.714, .79], [.825, .65], [.928, .46]];
+// Une seule grande guirlande de réverbère en réverbère (retour de Samuel, 11 déc.) : une corde qui pend, et le long d'elle
+// des fanions (l'été) ou des ampoules (à Noël) pris un à un dans l'image de la décoration. Dans l'image : [x, y, l, h].
+const PIECES_DECO = {
+  fanions: { piece: [146, 90, 108, 119], l: 34, pas: 56, corde: '#c9a066', noeud: [4, 0, 66, 60] },
+  guirlande: { piece: [158, 74, 42, 62], l: 17, pas: 46, corde: '#4a3020', noeud: [370, 0, 29, 30] },
+};
+function guirlandeEntre(a, b, deco) {   // la corde entre deux réverbères et les pièces accrochées : { x0, x1, haut, creux, pieces: [{ x, y }] }
+  const p = PIECES_DECO[deco], x0 = a.x + 10, x1 = b.x - 10, haut = a.y - LANTERNE + 4, portee = x1 - x0;
+  const creux = Math.min(70, portee * .07), n = Math.max(1, Math.round(portee / p.pas) - 1);
+  const pieces = [];
+  for (let k = 1; k <= n; k++) { const t = k / (n + 1); pieces.push({ x: x0 + t * portee, y: haut + 4 * creux * t * (1 - t) }); }
+  return { x0, x1, haut, creux, pieces };
+}
+function dessineGuirlande(a, b, deco, im) {
+  const p = PIECES_DECO[deco], g = guirlandeEntre(a, b, deco), [sx, sy, sl, sh] = p.piece, h = p.l * sh / sl;
+  cx.save();
+  for (const [larg, coul] of [[4.5, 'rgba(40,24,12,.8)'], [2.5, p.corde]]) {   // la corde, cernée
+    cx.strokeStyle = coul; cx.lineWidth = larg; cx.beginPath(); cx.moveTo(g.x0, g.haut);
+    cx.quadraticCurveTo((g.x0 + g.x1) / 2, g.haut + 2 * g.creux, g.x1, g.haut); cx.stroke();
+  }
+  for (const [i, q] of g.pieces.entries()) {
+    const l = deco === 'fanions' && i % 2 ? p.l * .92 : p.l;   // un fanion sur deux un peu plus petit : moins mécanique
+    cx.drawImage(im, sx, sy, sl, sh, q.x - l / 2, q.y - 3, l, l * sh / sl);
+  }
+  const [nx, ny, nl, nh] = p.noeud, tn = deco === 'fanions' ? 26 : 12;   // les nœuds aux deux bouts
+  for (const x of [g.x0, g.x1]) cx.drawImage(im, nx, ny, nl, nh, x - tn / 2, g.haut - tn * .45, tn, tn * nh / nl);
+  cx.restore();
+}
 
 // Ce qui se dessine avec les passants (trié par y) : les réverbères, et entre eux la décoration de saison
 function figuresDecor(figures) {
@@ -37,10 +63,7 @@ function figuresDecor(figures) {
   for (const [i, l] of lampes.entries()) figures.push({ y: l.y, f() {
     obj('reverbere', l.x, l.y);
     const suiv = lampes[i + 1];
-    if (!im || !suiv) return;
-    const portee = suiv.x - l.x - 24, n = Math.max(1, Math.round(portee / (deco === 'fanions' ? 190 : 280)));
-    const w = portee / n, h = w * im.height / im.width, haut = l.y - LANTERNE + 22;
-    for (let k = 0; k < n; k++) cx.drawImage(im, l.x + 12 + k * w, haut, w, h);
+    if (im && suiv) dessineGuirlande(l, suiv, deco, im);
   } });
 }
 // La nuit, dans la passe « lumière » : les lanternes et les ampoules de Noël
@@ -52,13 +75,11 @@ function lueursDecor(g, X, Y, k, force) {
     g.fillStyle = d; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
   if (!im) return;
-  for (let i = 0; i + 1 < lampes.length; i++) {
-    const a = lampes[i], portee = lampes[i + 1].x - a.x - 24, n = Math.max(1, Math.round(portee / 280)), w = portee / n, h = w * im.height / im.width;
-    for (let j = 0; j < n; j++) for (const [fx, fy] of AMPOULES) {
-      const x = X(a.x + 12 + j * w + fx * w), y = Y(a.y - LANTERNE + 22 + fy * h), r = 16 * k, d = g.createRadialGradient(x, y, 0, x, y, r);
-      d.addColorStop(0, `rgba(255,214,140,${.55 * force})`); d.addColorStop(1, 'rgba(255,214,140,0)');
-      g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2);
-    }
+  const p = PIECES_DECO.guirlande, h = p.l * p.piece[3] / p.piece[2];
+  for (let i = 0; i + 1 < lampes.length; i++) for (const q of guirlandeEntre(lampes[i], lampes[i + 1], 'guirlande').pieces) {
+    const x = X(q.x), y = Y(q.y - 3 + h * .72), r = 16 * k, d = g.createRadialGradient(x, y, 0, x, y, r);
+    d.addColorStop(0, `rgba(255,214,140,${.55 * force})`); d.addColorStop(1, 'rgba(255,214,140,0)');
+    g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
 }
 

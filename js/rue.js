@@ -107,6 +107,8 @@ function bougeMarco(dx, dy) {
   if (RUE_FACE && dx > 0 && x + dx > COIN_LILAS && heros.y >= SEUIL_RUE + 30) { tourneCoin('trattoria'); return; }
   if (RUE_FACE && x + dx > COIN_LILAS) dx = Math.min(0, dx);
   if (traverseTrottoir(x + dx, heros.y)) { x += dx; heros.x += dx; }
+  else if (dx && Math.abs(dy) < Math.abs(dx) && contreLampadaire(x + dx - DEVANTURES[RESTAURANT], heros.y))
+    dy = (heros.y > Y_LAMPES - 3 ? 1 : -1) * Math.max(4, Math.abs(dx));   // contre un réverbère : on glisse autour sans s'arrêter
   const y = heros.y + dy;
   if (traverseTrottoir(x, y)) { heros.y = y; return; }
   if (y >= SEUIL_RUE) return;

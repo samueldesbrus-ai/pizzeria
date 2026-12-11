@@ -15,7 +15,12 @@ const RUE_A = ['Café des Acacias', 'Épicerie italienne', 'Garage vélos', 'La 
 const FORNACE = 3, CALAGE = 235;                   // la salle commence à 235 px dans la tranche : sa porte (x 470) tombe sur celle de La Fornace
 const origineTranche = i => (i - FORNACE) * TRANCHE.l - CALAGE;
 const RUE_X = [origineTranche(0) + 60, origineTranche(RUE_A.length) - 60];
-const imgY = y => SEUIL_RUE + (y - TRANCHE.sol);  // ordonnée dans l'image → ordonnée du monde
+const ETIRE = 1.8;                                 // le trottoir (et la chaussée) sous le pied des façades, étiré en profondeur : de la place pour marcher
+const imgY = y => SEUIL_RUE + (y - TRANCHE.sol) * (y > TRANCHE.sol ? ETIRE : 1);  // ordonnée dans l'image → ordonnée du monde
+function dessineTranche(im, sx, sw, dx, dw) {      // une bande verticale de tranche : la façade telle quelle, le sol étiré
+  cx.drawImage(im, sx, 0, sw, TRANCHE.sol, dx, imgY(0), dw, TRANCHE.sol);
+  cx.drawImage(im, sx, TRANCHE.sol, sw, TRANCHE.h - TRANCHE.sol, dx, SEUIL_RUE, dw, imgY(TRANCHE.h) - SEUIL_RUE);
+}
 const BANDE_Y1 = imgY(922);                        // bord de la chaussée
 const HAUT_RDC = imgY(TRANCHE.rdc);
 let bascule = 1;                                   // 0 = rue vue de face, 1 = salle vue de dessus
@@ -100,12 +105,16 @@ function bougeRueFace(dx, dy) {
   const y = heros.y + dy;
   const dansPorte = heros.x >= PORTE_Z.x0 && heros.x <= PORTE_Z.x1;
   if (y < SEUIL_RUE) { if (dansPorte && libre(heros.x, y)) heros.y = y; return; }
-  const surSeuil = heros.y < SEUIL_RUE + 26;      // sur la marche, on entre ou on sort, on ne glisse pas de côté
   const x = heros.x + dx;
-  if (dx < 0 && x < RUE_X[0] && !surSeuil) { tourneCoin('pizzeria'); return; }   // le Café des Acacias fait l'angle avec la rue des Lilas
-  if (dx > 0 && x > FIN_RUE_A && !surSeuil) marcoAuBoutDroit();                    // la barrière de travaux, à l'angle de la rue B
-  if ((!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) && !contreLampadaire(x, heros.y)) heros.x = borne(x, RUE_X[0], FIN_RUE_A);
-  if (!contreLampadaire(heros.x, y)) heros.y = borne(y, SEUIL_RUE, BANDE_Y1);
+  if (dx < 0 && x < RUE_X[0]) { tourneCoin('pizzeria'); return; }   // le Café des Acacias fait l'angle avec la rue des Lilas
+  if (dx > 0 && x > FIN_RUE_A) marcoAuBoutDroit();                    // la barrière de travaux, à l'angle de la rue B
+  let yy = y;   // on longe librement la façade, marche de la porte comprise
+  if (!contreLampadaire(x, heros.y)) heros.x = borne(x, RUE_X[0], FIN_RUE_A);
+  else if (dx && Math.abs(dy) < Math.abs(dx)) {          // contre un réverbère : on glisse autour, du côté le plus proche
+    const l = lampadaires().find(l => Math.abs(x - l.x) < 20);
+    yy = heros.y + (heros.y > l.y - 3 ? 1 : -1) * Math.max(4, Math.abs(dx));
+  }
+  if (!contreLampadaire(heros.x, yy)) heros.y = borne(yy, SEUIL_RUE, BANDE_Y1 + 14);
 }
 // Les badauds : des passants qui ralentissent devant La Fornace, lisent l'ardoise ou regardent la vitrine, puis passent leur chemin.
 // Pour l'ambiance seulement : ce ne sont pas des clients, ils ne comptent nulle part.
@@ -143,8 +152,8 @@ function dessineRueFace(temps) {
   unifieFacade();
   const e = bascule * bascule * (3 - 2 * bascule);
   // les deux cadrages : la rue de face (toute la hauteur de la façade) et la salle vue de dessus (comme d'habitude)
-  const hFace = TRANCHE.h, lFace = hFace * vw / vh;
-  const xFace = borne(heros.x, RUE_X[0] - 60 + lFace / 2, RUE_X[1] + 60 - lFace / 2), yFace = imgY(0) + hFace / 2;
+  const hFace = TRANCHE.h + 60, lFace = hFace * vw / vh;   // le haut des toits passe sous les compteurs, le trottoir est entier
+  const xFace = borne(heros.x, RUE_X[0] - 60 + lFace / 2, RUE_X[1] + 60 - lFace / 2), yFace = imgY(TRANCHE.h) - hFace / 2;
   const zSalle = zoomNormal * facteurVue, lwS = vw / zSalle, lhS = vh / zSalle, ls = LARGEUR_TRATTORIA;
   const xSalle = lwS > ls ? ls / 2 : borne(heros.x, lwS / 2, ls - lwS / 2);
   const ySalle = lhS > imgY(TRANCHE.h) ? imgY(TRANCHE.h) - lhS / 2 : borne(heros.y - lhS * .55, 0, imgY(TRANCHE.h) - lhS) + lhS / 2;
@@ -162,11 +171,11 @@ function dessineRueFace(temps) {
   RUE_A.forEach((_, i) => {
     const x = origineTranche(i), im = IMG['rue-a' + (i + 1)];
     if (x + TRANCHE.l < cam.x || x > cam.x + lw) return;
-    if (i !== FORNACE) { cx.drawImage(im, x, haut, TRANCHE.l + 1, TRANCHE.h); return; }
-    cx.drawImage(im, 0, 0, CALAGE, TRANCHE.h, x, haut, CALAGE, TRANCHE.h);
+    if (i !== FORNACE) { dessineTranche(im, 0, TRANCHE.l, x, TRANCHE.l + 1); return; }
+    dessineTranche(im, 0, CALAGE, x, CALAGE);
     const fin = CALAGE + LARGEUR_TRATTORIA;
-    cx.drawImage(im, fin, 0, TRANCHE.l - fin, TRANCHE.h, fin + x, haut, TRANCHE.l - fin + 1, TRANCHE.h);
-    cx.drawImage(im, CALAGE, TRANCHE.sol, LARGEUR_TRATTORIA, TRANCHE.h - TRANCHE.sol, 0, SEUIL_RUE, LARGEUR_TRATTORIA, TRANCHE.h - TRANCHE.sol);
+    dessineTranche(im, fin, TRANCHE.l - fin, fin + x, TRANCHE.l - fin + 1);
+    cx.drawImage(im, CALAGE, TRANCHE.sol, LARGEUR_TRATTORIA, TRANCHE.h - TRANCHE.sol, 0, SEUIL_RUE, LARGEUR_TRATTORIA, imgY(TRANCHE.h) - SEUIL_RUE);
   });
   devanturesRueADeNuit(cx);   // la nuit, les voisins ont baissé leur rideau de fer
   // 2. la salle, dès que la façade commence à se replier

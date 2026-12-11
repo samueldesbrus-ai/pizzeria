@@ -45,7 +45,7 @@ function bordDeRue(gauche, marge = 0) {
 }
 const versBordProche = () => RESTAURANT === 'pizzeria';
 // Rue A (de face) : les clients longent le trottoir depuis un bout de la rue, juste hors de l'écran, et repartent de même.
-const VOIE_FACE = SEUIL_RUE + 58, VOIE_FACE_SORTIE = SEUIL_RUE + 88;   // deux files sur le trottoir, entre la façade et les réverbères
+const VOIE_FACE = SEUIL_RUE + 80, VOIE_FACE_SORTIE = SEUIL_RUE + 135;   // deux files sur le trottoir, entre la façade et les réverbères
 const VITRINES_FORNACE = [120, 980];                                    // devant la fenêtre à rideaux et devant la vitrine du four
 function horsVueRueA(gauche) {   // à 700 au moins de la porte, et jamais dans le champ : on n'apparaît pas sous les yeux du joueur
   const lw = vw / zoom, base = gauche ? PORTE.x - 700 : LARGEUR_TRATTORIA + 150;

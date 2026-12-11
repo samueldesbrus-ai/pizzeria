@@ -87,7 +87,12 @@ def t_trattoria(nav):
     assert j.js('!planSalle'), 'la caméra doit suivre Marco par défaut'
     j.js("window.__t = {four: false, service: false}; (function f(){ __t.four ||= FOUR.dedans.length > 0; __t.service ||= clients.some(c => c.etat === 'mange'); requestAnimationFrame(f); })()")
     j.attend('__t.four && __t.service', 30)
-    j.capture('trattoria'); j.fin()
+    j.capture('trattoria')
+    # le commis pétrit au plan de la cuisine, il ne passe pas par le rideau de la réserve
+    j.js("engage('toni', 'toni'); window.__r = 1e9; (function f(){ const t = equipe.find(a => a.nom === 'toni'); if (t) __r = Math.min(__r, dist(t, RIDEAU_PATE)); requestAnimationFrame(f); })()")
+    j.attend("equipe.some(a => a.nom === 'toni' && a.poste === 'plan' && a.travail === 'petrit')", 30)
+    assert j.js("__r") > 300, ('Toni passe par le rideau', j.js("__r"))
+    j.capture('trattoria-toni'); j.fin()
 
 
 def t_rue(nav):
@@ -382,6 +387,23 @@ def t_jambes(nav):
         j.capture('jambes-' + modele); j.fin()
 
 
+def t_trottoir(nav):
+    """Trottoir de la rue A élargi : on le longe d'un bout à l'autre sans rester coincé (le long des façades, devant la porte, aux réverbères)."""
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria')
+    j.ferme_cartes()
+    j.attend("rueFaceActive()", 30)
+    assert j.js("BANDE_Y1 - SEUIL_RUE") > 200, 'trottoir élargi'
+    for y in ['SEUIL_RUE + 5', 'SEUIL_RUE + 60', 'SEUIL_RUE + 150', 'l.y - 3', 'l.y + 3']:   # le long de la façade, au milieu, contre les réverbères
+        r = j.js(f"""() => {{ const l = lampadaires()[0]; heros.x = RUE_X[0] + 30; heros.y = {y}; let av = heros.x, arret = 0, pire = 0;
+          for (let i = 0; i < 3000 && heros.x < FIN_RUE_A - 5; i++) {{ bougeMarco(6, 0); arret = heros.x === av ? arret + 1 : 0; pire = Math.max(pire, arret); av = heros.x; }}
+          return [Math.round(heros.x - FIN_RUE_A), pire]; }}""")
+        assert r[0] >= -6 and r[1] < 8, ('coincé sur le trottoir', y, r)
+    j.js("() => { heros.x = 1439 - 60; heros.y = SEUIL_RUE + 150; }")
+    j.p.wait_for_timeout(600)
+    j.capture('trottoir')
+    j.fin()
+
+
 def t_rue_a(nav):
     """Rue A (de face) : les clients arrivent par le trottoir, d'un bout de la rue hors de l'écran, et repartent de même ; les badauds s'arrêtent puis passent."""
     j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&vitesse=3')
@@ -391,14 +413,14 @@ def t_rue_a(nav):
     j.attend("clients.some(c => c.etat === 'entre' && c.y >= SEUIL_RUE)", 30)
     r = j.js("""(() => { const c = clients.find(c => c.etat === 'entre' && c.y >= SEUIL_RUE), lw = vw / zoom;
       return {x: c.x, y: c.y, vu: c.x > cam.x && c.x < cam.x + lw, bas: Math.max(...c.chemin.map(p => p.y))}; })()""")
-    assert 1842 < r['y'] < 1964 and r['bas'] < 1964, ('sur le trottoir, pas sur la chaussée', r)
+    assert 1842 < r['y'] < j.js('BANDE_Y1') and r['bas'] < j.js('BANDE_Y1'), ('sur le trottoir, pas sur la chaussée', r)
     assert not r['vu'], ('il arrive hors de l\'écran', r)
     j.attend("badauds.length > 0", 10)
     j.attend("badauds.some(b => !b.bouge && b.dir === 4)", 30)   # il s'arrête devant la vitrine ou l'ardoise
     j.capture('rue-a')
     j.attend("clients.some(c => c.etat === 'sort' && c.y >= SEUIL_RUE)", 120)
     bas = j.js("Math.max(...clients.filter(c => c.etat === 'sort').flatMap(c => c.chemin.map(p => p.y)))")
-    assert bas < 1964, ('il repart par le trottoir', bas)
+    assert bas < j.js('BANDE_Y1'), ('il repart par le trottoir', bas)
     j.fin()
 
 
