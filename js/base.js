@@ -21,7 +21,7 @@ function quartierDebloque(d) {
 let RESTAURANT = sauveLue(CLE_MAISON + '.caisse').bouibouiVendu || P.get('restaurant') === 'trattoria' && (ESSAI_QUARTIER || quartierDebloque(sauveLue(CLE_MAISON))) ? 'trattoria' : 'pizzeria';
 // Ce que les deux restaurants ont en commun, en plus de la caisse (js/maisons.js) : l'ardoise de Giuseppe, l'ascension de Marco, les faillites
 // … et les changements de maison prévus pour demain matin, la vente du boui-boui (js/personnel.js)
-const COMMUNS = ['credit', 'chapitre', 'serieGains', 'serieSalaires', 'faillites', 'servisTotal', 'mutations', 'bouibouiVendu', 'rue'];
+const COMMUNS = ['credit', 'chapitre', 'serieGains', 'serieSalaires', 'faillites', 'servisTotal', 'mutations', 'bouibouiVendu', 'rue', 'nouveauxCandidats', 'repreneur'];
 const cleRestaurant = id => id === 'trattoria' ? CLE_MAISON + '.trattoria' : CLE_MAISON;
 if (P.has('neuf')) try { localStorage.removeItem(cleRestaurant(RESTAURANT)); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch {}
 const largeurSalle = (id = RESTAURANT) => id === 'trattoria' ? LARGEUR_TRATTORIA : W;
@@ -388,7 +388,7 @@ addEventListener('pagehide', sauve);
 function reputation() {
   let r = 1 + (a_('cloison') ? .25 : 0);
   for (const it of CATALOGUE) if (it.rep) r += it.rep * (it.place === 'mur' ? (a_(it.id) ? 1 : 0) : S.meubles.filter(m => m.type === it.id).length);
-  return Math.max(.5, r + (S.bonusRep || 0) + (S.noteAccueil || 0) + repTemp.v);
+  return Math.max(.5, r + (typeof repEquipe === 'function' ? repEquipe() : 0) + (S.bonusRep || 0) + (S.noteAccueil || 0) + repTemp.v);
 }
 const capaciteAchetee = s => s.achats.four4 ? 4 : s.achats.four2 ? 2 : 1;
 const minimumFour = () => RESTAURANT === 'trattoria' || a_('cuisine2') || a_('renovation') ? 2 : 1;

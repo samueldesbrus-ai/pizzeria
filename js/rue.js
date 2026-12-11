@@ -57,7 +57,7 @@ function restaureSalle(id, salle) {
 function preparePersonnel() {
   for (const id of Object.keys(POSTE_EMB)) if (a_(id) && recrue(id)) engage(id, recrue(id));
   if (S.pizzaiolo) embauche(S.pizzaiolo, POSTES.four[1].x, POSTES.four[1].y);
-  if (a_('lino')) embauche('lino', POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y);
+  if (a_('lino')) embauche(S.equipe?.lino || 'lino', POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y);
 }
 
 function entreRestaurant(id, x) {

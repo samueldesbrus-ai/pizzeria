@@ -34,6 +34,7 @@ function boucle(t) {
     }).catch(() => {});
   await Promise.all(['fond-n1', 'accueil', 'assis', 'marco', 'marco-travail', 'n1-four', 'n1-four-allume', 'n1-four-fumee', 'four', 'four-allume', 'n4-four', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie',
     'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-ouverte'].map(charge));
+  chargeCandidats();   // les nouveaux candidats, ou leur silhouette d'emprunt (js/candidats.js)
   quartier = creerQuartier({ cx, img: IMG, perso, cadre, ombre, dirDe });
   if (quartierDebloque(S)) await demandeQuartier();
   if (RESTAURANT === 'trattoria' && P.has('epicerie') && ESSAI_QUARTIER && !S.epicerie) {

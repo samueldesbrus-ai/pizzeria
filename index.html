@@ -55,6 +55,9 @@
   #carte .boutons { display: flex; gap: 10px; justify-content: center; }
   #carte .boutons.choix button { display: flex; flex-direction: column; align-items: center; padding: 6px 10px 10px; border-radius: 16px; background: #fffaf0; color: var(--brun); flex: 0 1 112px; min-width: 0; }
   #carte .boutons.choix canvas { width: 75px; height: 90px; margin: 0 0 4px; }
+  #carte .boutons.choix.nombreux { flex-wrap: wrap; gap: 6px; }
+  #carte .boutons.choix.nombreux button { flex: 0 1 30%; padding: 4px 4px 8px; font-size: .85em; }
+  #carte .boutons.choix.nombreux canvas { width: 56px; height: 68px; }
   #carte button { font: inherit; font-size: 17px; font-weight: bold; color: var(--creme); background: var(--vert);
     border: 2px solid var(--brun); border-radius: 999px; padding: 8px 26px; cursor: pointer; box-shadow: 0 3px 0 var(--brun); }
   #btn-carnet { position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 18px); width: 74px; height: 86px; z-index: 3;
@@ -194,33 +197,34 @@
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <!-- le jeu : scripts classiques qui partagent la même portée, chargés dans cet ordre -->
-<script defer src="js/quartier.js?v=20261211zc"></script>
-<script defer src="js/base.js?v=20261211zc"></script>
-<script defer src="js/medias.js?v=20261211zc"></script>
-<script defer src="js/ecran.js?v=20261211zc"></script>
-<script defer src="js/chemins.js?v=20261211zc"></script>
-<script defer src="js/acteurs.js?v=20261211zc"></script>
-<script defer src="js/postes.js?v=20261211zc"></script>
-<script defer src="js/carnet.js?v=20261211zc"></script>
-<script defer src="js/equipe.js?v=20261211zc"></script>
-<script defer src="js/paroles.js?v=20261211zc"></script>
-<script defer src="js/boucle.js?v=20261211zc"></script>
-<script defer src="js/journee.js?v=20261211zc"></script>
-<script defer src="js/maisons.js?v=20261211zc"></script>
-<script defer src="js/personnel.js?v=20261211zc"></script>
-<script defer src="js/reserve.js?v=20261211zc"></script>
-<script defer src="js/economie.js?v=20261211zc"></script>
-<script defer src="js/gestionnaire.js?v=20261211zc"></script>
-<script defer src="js/evenements.js?v=20261211zc"></script>
-<script defer src="js/epicerie.js?v=20261211zc"></script>
-<script defer src="js/histoire.js?v=20261211zc"></script>
-<script defer src="js/dessin.js?v=20261211zc"></script>
-<script defer src="js/rue.js?v=20261211zc"></script>
-<script defer src="js/ruefront.js?v=20261211zc"></script>
-<script defer src="js/commercants.js?v=20261211zc"></script>
-<script defer src="js/decor.js?v=20261211zc"></script>
-<script defer src="js/pieces.js?v=20261211zc"></script>
-<script defer src="js/demarrage.js?v=20261211zc"></script>
-<script defer src="js/accueil.js?v=20261211zc"></script>
+<script defer src="js/quartier.js?v=20261211zd"></script>
+<script defer src="js/base.js?v=20261211zd"></script>
+<script defer src="js/medias.js?v=20261211zd"></script>
+<script defer src="js/ecran.js?v=20261211zd"></script>
+<script defer src="js/chemins.js?v=20261211zd"></script>
+<script defer src="js/acteurs.js?v=20261211zd"></script>
+<script defer src="js/candidats.js?v=20261211zd"></script>
+<script defer src="js/postes.js?v=20261211zd"></script>
+<script defer src="js/carnet.js?v=20261211zd"></script>
+<script defer src="js/equipe.js?v=20261211zd"></script>
+<script defer src="js/paroles.js?v=20261211zd"></script>
+<script defer src="js/boucle.js?v=20261211zd"></script>
+<script defer src="js/journee.js?v=20261211zd"></script>
+<script defer src="js/maisons.js?v=20261211zd"></script>
+<script defer src="js/personnel.js?v=20261211zd"></script>
+<script defer src="js/reserve.js?v=20261211zd"></script>
+<script defer src="js/economie.js?v=20261211zd"></script>
+<script defer src="js/gestionnaire.js?v=20261211zd"></script>
+<script defer src="js/evenements.js?v=20261211zd"></script>
+<script defer src="js/epicerie.js?v=20261211zd"></script>
+<script defer src="js/histoire.js?v=20261211zd"></script>
+<script defer src="js/dessin.js?v=20261211zd"></script>
+<script defer src="js/rue.js?v=20261211zd"></script>
+<script defer src="js/ruefront.js?v=20261211zd"></script>
+<script defer src="js/commercants.js?v=20261211zd"></script>
+<script defer src="js/decor.js?v=20261211zd"></script>
+<script defer src="js/pieces.js?v=20261211zd"></script>
+<script defer src="js/demarrage.js?v=20261211zd"></script>
+<script defer src="js/accueil.js?v=20261211zd"></script>
 </body>
 </html>

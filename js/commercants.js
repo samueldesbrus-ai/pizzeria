@@ -37,10 +37,10 @@ function chezTrattoria(fn) {   // un effet de la rue A touche la trattoria (sa r
 const jourDate = (mois, jour) => Math.round((new Date(1964, mois, jour) - PREMIER_JOUR) / 864e5) + 1;   // jour du jeu d'une date de 1964
 
 // ---------------- l'histoire de Nino, vue de la rue ----------------
-function ouiNino() {   // combien de « oui » à Nino : le dépôt-vente, puis la caisse sans facture
-  const h = S.histoireMarco; if (!h) return 0;
-  if (['dette', 'pacte', 'rupture'].includes(h.scene) || ['pacte', 'rupture'].includes(h.issue)) return 2;
-  return h.scene === 'facture' || h.depot ? 1 : 0;
+function ouiNino() {   // combien de « oui » à Nino : le dépôt-vente, puis la caisse sans facture ; le boui-boui vendu à Monsieur Carlo en est un de plus
+  const h = S.histoireMarco, carlo = S.repreneur === 'carlo' ? 1 : 0; if (!h) return carlo;
+  if (['dette', 'pacte', 'rupture'].includes(h.scene) || ['pacte', 'rupture'].includes(h.issue)) return 2 + carlo;
+  return (h.scene === 'facture' || h.depot ? 1 : 0) + carlo;
 }
 const pacteNino = () => S.histoireMarco?.issue === 'pacte';
 

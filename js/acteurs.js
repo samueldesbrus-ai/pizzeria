@@ -23,7 +23,7 @@ const POSTE_EMB = { giulia: 'serveuse', toni: 'commis', albert: 'caissier', serv
 const CANDIDATS = { serveuse: ['giulia', 'lucia', 'paulette'], commis: ['toni', 'momo'], caissier: ['albert', 'josette'] };
 const role = a => a.role || ROLES[a.nom];
 const recrue = id => S.equipe?.[id] || (['giulia', 'toni', 'albert'].includes(id) ? S.equipe?.[POSTE_EMB[id]] || id : null);
-const candidatsDisponibles = id => CANDIDATS[POSTE_EMB[id]].filter(n => !equipe.some(a => a.nom === n) && enCourse?.nom !== n && !engagesAilleurs().includes(n));   // personne dans les deux maisons (js/personnel.js)   // enCourse : parti chez l'épicier (js/reserve.js)
+const candidatsDisponibles = id => CANDIDATS[POSTE_EMB[id]].filter(n => !equipe.some(a => a.nom === n) && enCourse?.nom !== n && !engagesAilleurs().includes(n) && candidatOuvert(n));   // personne dans les deux maisons (js/personnel.js)   // enCourse : parti chez l'épicier (js/reserve.js)
 function engage(id, nom) {
   const a = embauche(nom);
   if (id === 'commis2') a.preparation = 'annexe';
@@ -190,7 +190,7 @@ function arrivee(nom, place, gauche, commande, rang = 0, seul = true) {
 // Si deux personnes se bloquent plus d'une seconde, celui qui marche finit par se faufiler (pas de blocage sans fin).
 const ECART = 34;
 function separePersonnages(dt) {
-  const debout = [heros, ...equipe, ...clients.filter(c => c.etat !== 'attend' && c.etat !== 'mange' && !c.parti)];
+  const debout = [heros, ...equipe.filter(a => !a.rentre), ...clients.filter(c => c.etat !== 'attend' && c.etat !== 'mange' && !c.parti)];
   for (const a of debout) if (a.faufile > 0) a.faufile -= dt;
   for (let i = 0; i < debout.length; i++) for (let j = i + 1; j < debout.length; j++) {
     const a = debout[i], b = debout[j];
@@ -212,6 +212,7 @@ function personnagesPresents() {
   if (typeof quartier !== 'undefined' && quartier?.noms && quartierPret()) for (const n of quartier.noms()) s.add(n);
   if (typeof passantsFace !== 'undefined' && rueFaceActive()) for (const p of [...passantsFace, ...badauds]) s.add(p.nom);
   if (typeof commercantsVisibles === 'function') for (const c of commercantsVisibles()) s.add(c.id);   // les commerçants de la rue A
+  for (const n of [...s]) if (silhouetteDe(n)) s.add(silhouetteDe(n));   // un nouveau candidat sous la silhouette d'un habitant (js/candidats.js)
   return s;
 }
 const vuAujourdhui = n => (S.vusDuJour || []).includes(n);

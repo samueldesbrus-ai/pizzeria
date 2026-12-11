@@ -41,12 +41,13 @@ function va(a, but, dt) {
 }
 function ia(a, dt) {
   const r = role(a); a.t += dt;
+  if (rentreChezSoi(a, dt)) return;      // « part à » : Mado à 22 h (js/candidats.js)
   if (rassembleEmploye(a, dt)) return;   // le soir : rassemblement autour du patron, puis départ
   if (a.pause > 0) { a.pause -= dt; a.bouge = false; a.distrait = true; return; } a.distrait = false;
   if (a.travail === 'enfourne') { a.bouge = false; return; }
   // À la trattoria aussi, le commis pétrit au plan de la cuisine (retour de Samuel, 11 déc. : il ne sort plus du rideau de la réserve).
   let but = null, poste = null;
-  if (r.prendPate && a.nom === 'lino' && RESTAURANT !== 'trattoria' && a.tient?.k === 'pizza') {
+  if (r.prendPate && secondFour(a) && RESTAURANT !== 'trattoria' && a.tient?.k === 'pizza') {
     // Lino apporte la pizza à la passe ; si elle est pleine, il attend à côté, la pizza en main
     a.poste = null;
     if (va(a, DEPOT_PASSE, dt) && FOUR.passe.length < R.passe) { FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null; son('piece', .2); }
@@ -54,11 +55,11 @@ function ia(a, dt) {
     return;
   }
   if (r.prendPate) {
-    const k = a.nom === 'lino' ? 'fourAnnexe' : 'four';
+    const k = secondFour(a) ? 'fourAnnexe' : 'four';
     const four = FOURS[k], pret = four.dedans.some(q => q.t >= RECETTES[q.r].four);
     const source = RESTAURANT === 'trattoria' ? (PLAN.stock.length ? 'plan' : null) : sourcePatons(a);
     // un pâton en main mais le four est plein (Marco s'en est servi) : on le repose sur le plan
-    if (a.tient?.k === 'pate' && !pret && four.dedans.length >= capacite(k) && RESTAURANT !== 'trattoria') { a.rendPaton = true; poste = a.nom === 'lino' ? 'annexe' : 'plan'; }
+    if (a.tient?.k === 'pate' && !pret && four.dedans.length >= capacite(k) && RESTAURANT !== 'trattoria') { a.rendPaton = true; poste = secondFour(a) ? 'annexe' : 'plan'; }
     else if (!a.tient && !pret && four.dedans.length < capacite(k) && source) {
       if (RESTAURANT === 'trattoria') {
         a.retraitPate ||= libre(RETRAIT_CUISINE.x, RETRAIT_CUISINE.y, 8) && trajet(a, RETRAIT_CUISINE, true)
@@ -95,15 +96,17 @@ function ia(a, dt) {
       if (commandePour(a, k => FOUR.passe.some(p => p.r === k))) poste = 'passe';
       else poste = foursActifs().find(k => !(k === 'four' ? S.pizzaiolo : a_('lino')) && commandePour(a, rec => FOURS[k].dedans.some(q => q.r === rec && q.t >= RECETTES[rec].four)));
       if (!poste && !caissier && FILE[0]?.etat === 'file' && (!CAISSE.par || CAISSE.par === a) && heros.poste !== 'caisse') poste = 'caisse';
-      else if (!poste) but = { x: 458 + (a_('cloison') ? 73 * CANDIDATS.serveuse.indexOf(a.nom) : 0), y: 770 + (a_('cloison') ? 0 : 42 * CANDIDATS.serveuse.indexOf(a.nom)) };
+      else if (!poste) { const i = Math.max(0, equipe.filter(e => metier(e) === 'serveuse').indexOf(a)); but = { x: 458 + (a_('cloison') ? 73 * i : 0), y: 770 + (a_('cloison') ? 0 : 42 * i) }; }
     }
   }
   if (poste) but = posteLibre(poste, a);
   const arrive = va(a, but, dt);
   a.poste = arrive && poste ? poste : null; if (a.poste) a.dir = POSTES[poste][0].dir;
-  if (!arrive && a.bouge && r.distrait && Math.random() < r.distrait * dt * .25) {
+  const d = distraction(r);   // Nanard ne s'endort qu'hors service (js/candidats.js)
+  if (!arrive && a.bouge && d && Math.random() < d * dt * .25) {
     a.pause = 1.6;
-    if (a.nom === 'lino') effets.push({ type: 'texte', txt: ['Une pâte en forme de lune !', 'Où ai-je posé ma toque ?', 'Trois pincées de fantaisie !'][Math.floor(Math.random() * 3)], x: a.x, y: a.y - 160, t: 0 });
+    const mots = MOTS_DISTRAITS[a.nom];
+    if (mots && (a.nom === 'lino' || Math.random() < .4)) effets.push({ type: 'texte', txt: mots[Math.floor(Math.random() * mots.length)], x: a.x, y: a.y - 160, t: 0 });
   }
 }
 

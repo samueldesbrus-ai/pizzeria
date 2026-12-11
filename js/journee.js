@@ -34,7 +34,7 @@ function journee() {   // les comptes du jour, dans la sauvegarde
 }
 // Salaires du soir (décision de Samuel) : une journée de SMIG parisien vaut environ 15 F
 const SALAIRES = { commis: 12, serveuse: 14, caissier: 15, pizzaiolo: 20 };
-const metierPaye = a => metier(a) || (['enzo', 'rosa', 'lino'].includes(a.nom) ? 'pizzaiolo' : null);
+const metierPaye = a => metier(a) || (PIZZAIOLOS.includes(a.nom) ? 'pizzaiolo' : null);
 const salairesDuSoir = () => [...equipe, ...(enCourse ? [enCourse] : [])].filter(a => !a.fin).reduce((t, a) => t + (SALAIRES[metierPaye(a)] || 0), 0) + (reserveTrattoria() ? gestionnaire()?.salaire || 0 : 0) + salairesAutre();
 const moralEquipe = () => S.impayes ? Math.max(.7, 1 - .15 * S.impayes) : 1;   // salaires impayés : l'équipe traîne les pieds
 // L'autre restaurant, les deux équipes, les deux loyers, le cahier en deux parties : js/maisons.js
@@ -60,17 +60,19 @@ function majSoir(dt) {
     if (S.bilanFait === journee().jour) { soir = { etape: 'nuit', t: 0 }; equipe = []; return; }   // partie rechargée après le bilan
     if (clients.length) return;   // on attend que les derniers clients soient partis
     const centre = heros.y < (RESTAURANT === 'trattoria' ? SEUIL_RUE - 40 : 1480) ? { x: heros.x, y: heros.y } : { x: PORTE.x, y: 1380 };
-    const places = new Map(equipe.map((a, i) => {
-      const n = equipe.length, ang = Math.PI * (.15 + .7 * (n > 1 ? i / (n - 1) : .5));
+    const presents = equipe.filter(a => !a.rentre);   // Mado est déjà rentrée (js/candidats.js)
+    const places = new Map(presents.map((a, i) => {
+      const n = presents.length, ang = Math.PI * (.15 + .7 * (n > 1 ? i / (n - 1) : .5));
       return [a, { x: centre.x + Math.cos(ang) * 150, y: centre.y + 25 + Math.sin(ang) * 75 }];
     }));
     for (const a of equipe) { a.tient = null; a.travail = null; a.poste = null; a.chemin = null; a.pause = 0; }
     soir = { etape: 'rassemble', t: 0, centre, places };
     annonce('22 h · On baisse le rideau. L’équipe se rassemble autour du patron.');
+    giuliaSurLaVente();   // le soir de la vente (js/personnel.js)
     return;
   }
   soir.t += dt;
-  if (soir.etape === 'rassemble' && !bilanEnCours && (soir.t > 6 || equipe.every(a => dist(a, soir.places.get(a) || a) < 24))) ouvreBilan();
+  if (soir.etape === 'rassemble' && !bilanEnCours && (soir.t > 6 || equipe.every(a => a.rentre || dist(a, soir.places.get(a) || a) < 24))) ouvreBilan();
   if (soir.etape === 'depart') {
     equipe = equipe.filter(a => !a.parti);
     if (!equipe.length || soir.t > 8) { equipe = []; soir = { etape: 'nuit', t: 0 }; annonce('L’équipe est rentrée. La rue s’endort. « Aller au lit » quand tu veux.'); }
@@ -84,7 +86,7 @@ function rassembleEmploye(a, dt) {   // appelé par l'IA des employés : true si
     if (va(a, p, dt)) { a.bouge = false; a.dir = dirDe(soir.centre.x - a.x, soir.centre.y - a.y); }
     return true;
   }
-  if (va(a, { x: PORTE.x, y: SEUIL_RUE + 30 }, dt)) a.parti = true;
+  if (a.rentre || va(a, { x: PORTE.x, y: SEUIL_RUE + 30 }, dt)) a.parti = true;
   return true;
 }
 function payeEtFerme() {   // le bouton du bilan : les salaires sont versés, chacun rentre
@@ -202,9 +204,11 @@ function nouveauJour() {
   bilanEnCours = false; soir = null;
   const mutations = appliqueMutations();   // ceux qui changent de maison (js/personnel.js)
   equipe = []; preparePersonnel();   // l'équipe arrive pour la journée
+  arriveesDuMatin.filter(m => m.vers === RESTAURANT).forEach((m, i) => ditEnArrivant(m.nom, phraseArrivee(m.nom, m.vers), 1 + i * 3));   // ceux qui changent de maison
   if (!S.quartierDebloque && RESTAURANT === 'pizzeria') {   // le deuxième matin, le quartier vient à Marco
     S.quartierDebloque = true; demandeQuartier(); carte('quartier');
   }
+  arriveeCandidats();   // les dix nouveaux, le matin où Marco a la trattoria (js/candidats.js)
   sauve();
   const courses = coursesDuMatin(), rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
   annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : ''));

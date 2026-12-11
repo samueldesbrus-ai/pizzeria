@@ -468,6 +468,7 @@ def t_bilan_deux(nav):
     assert j.js("autreRestaurant().s.loyerSamedis") == 1 and j.js("S.credit.du") == 0
     # le lendemain, la caisse ne suffit pas : Marco choisit, l'équipe de la trattoria est précochée après celle d'ici
     j.p.click('#ouvrir'); j.attend("S.jour === 7", 5)
+    assert j.js("document.querySelector('#carte.ouverte h2')?.textContent") == 'On frappe à la porte'; j.ferme_cartes()   # les nouveaux candidats (js/candidats.js)
     j.js("() => { S.argent = %d + 14; journee().argentDebut = S.argent; autreRestaurant().s.servicesAvec = []; journee().svc = { pizzeria: { servis: 0, recettes: 0, presence: 210 } }; heureService = 1319.5; }" % ici)
     j.attend("!momentDuJour()", 10)
     j.js("clients.length = 0; prochaineArrivee = 1e9"); j.attend("document.querySelector('#carte.ouverte .choix-paye')", 10)
@@ -520,6 +521,8 @@ def t_personnel(nav):
     j.js("fermeCarnet()")
     assert j.js("autreRestaurant().s.mutations.length") == 1, 'les deux maisons savent qui part'
     j.js("nouveauJour()")
+    assert j.js("document.querySelector('#carte.ouverte h2')?.textContent") == 'On frappe à la porte', 'les nouveaux candidats arrivent'
+    j.ferme_cartes()
     assert j.js("!personnesDe(S).some(p => p.nom === 'giulia') && !equipe.some(a => a.nom === 'giulia')"), 'Giulia a quitté le boui-boui'
     assert j.js("personnesDe(autreRestaurant().s).some(p => p.nom === 'giulia')"), 'Giulia est à la trattoria'
     j.js("() => entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x)")
@@ -533,7 +536,8 @@ def t_personnel(nav):
     j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Vendre le boui-boui ?'", 5)
     assert 'Pas de place pour Rosa' in j.js("document.querySelector('#carte p').textContent")
     j.capture('personnel-vente')
-    j.p.locator('#carte .boutons button', has_text='Vendre').click()
+    assert j.js("[...document.querySelectorAll('#carte .boutons button')].map(b => b.textContent).join('|')").startswith('Les Rodrigues'), 'Nino n’est pas venu : pas de Monsieur Carlo'
+    j.p.locator('#carte .boutons button', has_text='Les Rodrigues').click()
     j.p.wait_for_timeout(300)
     assert j.js("S.bouibouiVendu && !autreRestaurant() && lesMaisons().length === 1"), 'le boui-boui est vendu'
     assert abs(j.js("S.argent") - (argent + prix - 20)) < .01, (j.js("S.argent"), argent, prix)
@@ -604,6 +608,75 @@ def t_commercants(nav):
     j.js("() => { soir = { etape: 'nuit' }; heureService = 22 * 60 + 10; }")
     assert j.js("commercantsVisibles().map(c => c.id).join()") == 'raymond,said'
     j.js("() => { soir = null; heureService = 9 * 60; }")
+    j.fin()
+
+
+def t_candidats(nav):
+    """Les dix nouveaux candidats (carte « On frappe à la porte », carte d'embauche des libres, portraits d'emprunt sans sosie,
+    Aldo au second four, Mado part à 22 h, Ginette, Vito, Yvette) et la vente du boui-boui à deux repreneurs (Monsieur Carlo)."""
+    j = Partie(nav, '?direct&essai-quartier&vitesse=3')
+    j.ferme_cartes()
+    j.attend("quartierPret()", 20)
+    assert 'yvette' not in j.js("candidatsDisponibles('serveuse2')"), 'pas avant la trattoria'
+    j.js("() => entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x)")
+    j.js("nouveauJour()")
+    assert j.js("document.querySelector('#carte.ouverte h2')?.textContent") == 'On frappe à la porte'
+    j.attend("NOUVEAUX.every(n => IMG[n])", 10)
+    j.capture('candidats-porte'); j.ferme_cartes()
+    assert j.js("S.nouveauxCandidats && autreRestaurant().s.nouveauxCandidats"), 'les deux maisons le savent'
+    # le pizzaiolo : Rosa est au boui-boui ; Enzo, Gennaro, Mado, chacun avec sa phrase
+    j.js("() => { S.argent = 2000; achete(CATALOGUE.find(i => i.id === 'pizzaiolo')); }")
+    noms = j.js("[...document.querySelectorAll('#carte.ouverte .boutons button')].map(b => b.textContent.split(' ·')[0])")
+    assert noms == ['Enzo', 'Gennaro', 'Mado'], noms
+    assert 'Gennaro fait voler la pâte' in j.js("document.querySelector('#carte p').textContent")
+    j.p.locator('#carte .boutons button', has_text='Mado').click(); j.p.wait_for_timeout(200)
+    assert j.js("S.pizzaiolo") == 'mado' and j.js("bullesEquipe.some(b => b.qui.nom === 'mado')"), 'Mado arrive et parle'
+    # une serveuse : Giulia est au boui-boui ; six libres sur la carte, en deux rangées
+    j.js("() => achete(CATALOGUE.find(i => i.id === 'giulia'))")
+    noms = j.js("[...document.querySelectorAll('#carte.ouverte .boutons button')].map(b => b.textContent.split(' ·')[0])")
+    assert 'Giulia' not in noms and {'Yvette', 'Mireille', 'Conchita', 'Ginette'} <= set(noms), noms
+    j.p.wait_for_timeout(300); j.capture('candidats-serveuses')
+    rep = j.js("reputation()")
+    j.p.locator('#carte .boutons button', has_text='Ginette').click(); j.p.wait_for_timeout(200)
+    assert abs(j.js("reputation()") - rep - .05) < .001, 'Ginette : ★ +0,05'
+    # portrait d'emprunt : tant que Ginette est là, la concierge ne vient pas manger
+    assert j.js("portraitsProvisoires.has('ginette') ? personnagesPresents().has('mamie') : true"), 'règle anti-sosie'
+    # Aldo : Lino a son four au boui-boui
+    j.js("() => { autreRestaurant().s.achats.lino = 1; }")
+    assert j.js("secondFourLibre()") == 'aldo'
+    j.js("() => engageA(S, 'aldo', 'lino')")
+    assert j.js("secondFour({ nom: 'aldo' }) && personnesDe(S).some(p => p.nom === 'aldo' && p.place === 'lino') && equipeDe(S).includes('aldo')"), j.js("personnesDe(S)")
+    assert j.js("categorie('aldo') === 'lino' && metierPaye({ nom: 'aldo' }) === 'pizzaiolo'")
+    j.js("() => retire(S, 'aldo')")
+    assert not j.js("S.achats.lino || S.equipe.lino"), 'Aldo parti, la place est libre'
+    # Vito et Mireille sur les pourboires, Yvette laisse tomber
+    j.js("() => { equipe.push(acteur('vito', 500, 900)); }")
+    assert abs(j.js("facteurPourboire()") - 1.1) < .001
+    j.js("equipe = equipe.filter(a => a.nom !== 'vito')")
+    assert j.js("() => { const a = acteur('yvette', 500, 900); a.tient = { k: 'pizza', r: 'margherita' }; ROLES.yvette.maladroite = 1; const c = { commande: 'margherita', etat: 'attend' }; const r = laisseTomber(a, c); ROLES.yvette.maladroite = 1 / 40; return r && !a.tient && c.etat === 'attend'; }")
+    # Mado rentre à 22 h ; elle est payée ce soir
+    paye = j.js("salairesDuSoir()")
+    j.js("() => { heureService = 22 * 60 + 1; S.vus.encaisse = 1; }")
+    j.attend("equipe.find(a => a.nom === 'mado')?.annonceRentre", 5)
+    j.js("() => { const a = equipe.find(a => a.nom === 'mado'); for (let i = 0; i < 200 && !a.rentre; i++) rentreChezSoi(a, .05); }")
+    assert j.js("equipe.find(a => a.nom === 'mado').rentre"), 'Mado est rentrée'
+    j.attend("document.querySelector('#carte.ouverte')", 10)
+    assert j.js("salairesDuSoir()") == paye, 'Mado est payée'
+    # la vente : Nino est venu, deux repreneurs ; Monsieur Carlo paie une fois et demie et compte comme un « oui »
+    j.js("() => { fermeCarte(); bilanEnCours = false; soir = null; heureService = 9 * 60; S.histoireMarco = { scene: 'lettre', repas: 0, prochain: 5, commandes: 0 }; }")
+    prix = j.js("repriseBouiboui()"); argent = j.js("S.argent"); indem = j.js("planVente().indemnites")
+    j.js("confirmeVente()")
+    boutons = j.js("[...document.querySelectorAll('#carte.ouverte .boutons button')].map(b => b.textContent)")
+    assert len(boutons) == 3 and boutons[1].startswith('Monsieur Carlo'), boutons
+    j.capture('candidats-vente')
+    j.p.locator('#carte .boutons button', has_text='Monsieur Carlo').click(); j.p.wait_for_timeout(300)
+    assert abs(j.js("S.argent") - (argent + int(prix * 1.5 * 2) / 2 - indem)) < .01
+    assert j.js("S.repreneur === 'carlo' && ouiNino() === 1"), j.js("ouiNino()")
+    assert 'sans enlever ses gants' in j.js("document.querySelector('#carte p').textContent")
+    j.capture('candidats-cles'); j.ferme_cartes()
+    assert 'Il pèse plus lourd' in j.js("penseeVente(journee().repreneur)")
+    j.js("() => { if (!equipe.some(a => a.nom === 'giulia')) equipe.push(acteur('giulia', 500, 900)); giuliaSurLaVente(); }")
+    assert j.js("bullesEquipe.some(b => b.texte.startsWith('Un ami de Nino'))")
     j.fin()
 
 

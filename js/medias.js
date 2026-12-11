@@ -38,7 +38,8 @@ function nettoieAlpha(img) {
   return toile;
 }
 const passantsDetoures = new Set(['facteur', 'livreur', 'mamie', 'touriste', 'agent',   // fonds déjà transparents : pas de nettoyage du blanc
-  'raymond', 'carmela', 'lulu', 'germaine', 'said', 'simone', 'gaston', 'szwarc', 'aubry', 'firmin', 'paolo', 'odette']);   // lot 5
+  'raymond', 'carmela', 'lulu', 'germaine', 'said', 'simone', 'gaston', 'szwarc', 'aubry', 'firmin', 'paolo', 'odette',   // lot 5
+  'yvette', 'mireille', 'conchita', 'ginette', 'nanard', 'vito', 'henri', 'gennaro', 'mado', 'aldo']);   // lot 6 (js/candidats.js)
 const chargementsImages = {};
 const charge = n => chargementsImages[n] ||= new Promise(ok => {
   const i = new Image();

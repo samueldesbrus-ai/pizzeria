@@ -45,7 +45,7 @@ function equipeDe(s) {   // les noms de l'équipe engagée dans un restaurant, d
   const noms = Object.keys(POSTE_EMB).filter(id => s.achats?.[id])
     .map(id => s.equipe?.[id] || (['giulia', 'toni', 'albert'].includes(id) ? s.equipe?.[POSTE_EMB[id]] || id : null));
   if (s.pizzaiolo) noms.push(s.pizzaiolo);
-  if (s.achats?.lino) noms.push('lino');
+  if (s.achats?.lino) noms.push(s.equipe?.lino || 'lino');   // Lino, ou Aldo
   return [...new Set(noms)].filter(n => n && SALAIRES[metierPaye({ nom: n })]);
 }
 const gestionnaireDe = s => s.gestionnaire ? GESTIONNAIRES[s.gestionnaire.qui] : null;
@@ -246,7 +246,7 @@ function regleBilan(dettes) {
   if (deux && j.faches) lignes.push(`${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}.`);
   const depenses = Math.max(0, j.argentDebut + j.recettes + (j.vente || 0) - S.argent), solde = S.argent - j.argentDebut;
   const autres = Math.max(0, depenses - j.courses - paye - rembourse - (j.indemnites || 0));
-  if (j.vente) lignes.push(`Vente du boui-boui : + ${francs(j.vente)}`);
+  if (j.vente) lignes.push(`Vente du boui-boui : + ${francs(j.vente)}`, `Marco : « ${penseeVente(j.repreneur || 'rodrigues')} »`);   // la pensée du cahier (js/personnel.js)
   if (j.indemnites) lignes.push(`Indemnités de départ : − ${francs(j.indemnites)}`);
   if (j.courses) lignes.push(`Courses : − ${francs(j.courses)}`);
   if (autres >= .05) lignes.push(`Achats pour la salle : − ${francs(autres)}`);

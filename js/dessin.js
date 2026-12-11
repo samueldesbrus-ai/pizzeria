@@ -235,7 +235,7 @@ function dessinePaton(x, y, largeur) {
   }
 }
 function dessineActeur(a, temps) {
-  if (a === heros && marcoCache) return;
+  if (a === heros && marcoCache || a.rentre) return;   // a.rentre : parti chez lui avant la fermeture (js/candidats.js)
   const horsFace = RESTAURANT === 'trattoria' && PREPARATION[a.poste] && a.y <= PREPARATION[a.poste].y + 4;
   const auPlan = !horsFace && a.travail === 'petrit' && (a.nom === 'marco' || metier(a) === 'commis') && IMG[a.nom + '-travail'];
   ombre(a.x, a.y - (auPlan ? PETRIR_DY : 0), 30);
@@ -256,7 +256,8 @@ function dessineActeur(a, temps) {
   }
   if (a.distrait) texte('?', a.x + 30, a.y - 160, 40, '#b8362a');
 }
-const NOM_AFF = { lino: 'Lino', enzo: 'Enzo', rosa: 'Rosa', giulia: 'Giulia', toni: 'Toni', albert: 'Albert', lucia: 'Lucia', paulette: 'Paulette', momo: 'Momo', josette: 'Josette' };
+const NOM_AFF = { lino: 'Lino', enzo: 'Enzo', rosa: 'Rosa', giulia: 'Giulia', toni: 'Toni', albert: 'Albert', lucia: 'Lucia', paulette: 'Paulette', momo: 'Momo', josette: 'Josette',
+  yvette: 'Yvette', mireille: 'Mireille', conchita: 'Conchita', ginette: 'Ginette', nanard: 'Nanard', vito: 'Vito', henri: 'Henri', gennaro: 'Gennaro', mado: 'Mado', aldo: 'Aldo' };   // js/candidats.js
 let fondOuvert;
 function decorInterieur() {
   const ancien = IMG['fond-n1'], neuf = IMG['fond-n1b'];
@@ -768,7 +769,7 @@ function calqueSalle(temps, lh, principale, jointure) {
   if (chat && (!jointure || chat.y < SEUIL_RUE)) L.push({ y: chat.y, f: () => dessineChat(chat, temps) });
   if (musicien && (!jointure || musicien.y < SEUIL_RUE)) L.push({ y: musicien.y, f: () => dessineMusicien(musicien) });
   if (principale && (!jointure || heros.y < SEUIL_RUE)) L.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
-  for (const a of equipe) L.push({ y: a.y, f: () => {
+  for (const a of equipe) if (!a.rentre) L.push({ y: a.y, f: () => {
     if (RESTAURANT === 'trattoria' && metier(a) === 'commis') {
       const passage = Math.hypot(a.x - RIDEAU_PATE.x, a.y - RIDEAU_PATE.y - 14);
       if (passage < 52) {

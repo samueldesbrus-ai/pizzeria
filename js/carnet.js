@@ -33,8 +33,8 @@ function etatAchat(it) {   // [prix, raison du refus ou '']
   if (it.travaux && !a_('cloison')) return [prix, 'Après les travaux'];
   if (it.trattoria && RESTAURANT !== 'trattoria') return [prix, 'À la Trattoria des Lilas'];
   if (it.id === 'lino' && !S.pizzaiolo) return [prix, 'Engage d’abord un pizzaiolo'];
-  if (it.id === 'lino' && engagesAilleurs().includes('lino')) return [prix, 'Lino travaille ' + aLa(autreRestaurant().id)];
-  if (it.id === 'pizzaiolo' && !['enzo', 'rosa'].some(n => !engagesAilleurs().includes(n))) return [prix, 'Plus de candidat libre'];
+  if (it.id === 'lino' && !secondFourLibre()) return [prix, 'Lino travaille ' + aLa(autreRestaurant().id)];
+  if (it.id === 'pizzaiolo' && !pizzaiolosLibres().length) return [prix, 'Plus de candidat libre'];
   if (POSTE_EMB[it.id] && !(it.max && a_(it.id)) && !candidatsDisponibles(it.id).length) return [prix, 'Plus de candidat libre'];
   if (it.cuisine && !a_('cuisine2')) return [prix, 'Après l’extension cuisine'];
   if (it.requis && !a_(it.requis)) return [prix, 'Requiert ' + CATALOGUE.find(i => i.id === it.requis).nom];
@@ -256,25 +256,30 @@ function achete(it, ou) {
   if (POSTE_EMB[it.id]) {
     const m = POSTE_EMB[it.id], candidats = candidatsDisponibles(it.id);
     if (!candidats.length) return;
-    fermeCarnet(); son('niveau', .5);
+    fermeCarnet(); son('niveau', .5); carteEmbauche(m, candidats);   // une phrase par candidat libre (js/candidats.js)
     carte(m, candidats.map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
       S.argent -= prix; S.achats[it.id] = 1;
       S.equipe = S.equipe || {}; S.equipe[it.id] = n;
-      engage(it.id, n); sauve();
+      engage(it.id, n); ditEnArrivant(n); sauve();
     } })), true);
     return;
   }
   if (it.id === 'pizzaiolo') {
     fermeCarnet(); son('niveau', .5);
-    carte('pizzaiolo', ['enzo', 'rosa'].filter(n => !engagesAilleurs().includes(n)).map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
+    const libres = pizzaiolosLibres(); carteEmbauche('pizzaiolo', libres);
+    carte('pizzaiolo', libres.map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
       S.argent -= prix; S.achats.pizzaiolo = 1; S.pizzaiolo = n;
-      embauche(n); sauve();
+      embauche(n); ditEnArrivant(n); sauve();
     } })), true);
     return;
   }
   S.argent -= prix; S.achats[it.id] = 1;
   if (it.cat === 'materiel') son('construit', .6);
-  if (it.id === 'lino') embauche('lino', POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y);
+  if (it.id === 'lino') {   // Lino, ou Aldo, son frère, quand Lino a déjà son four ailleurs
+    const n = secondFourLibre(); if (n !== 'lino') (S.equipe ||= {}).lino = n;
+    embauche(n, POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y); ditEnArrivant(n);
+    if (n !== 'lino') annonce('Lino travaille ailleurs : Aldo, son frère aîné, prend le second four.');
+  }
   if (it.id === 'cuisine2') { rebatir(); son('construit', .7); fermeCarnet(); carte('cuisine2'); }
   if (it.id === 'renovation') rebatir();
   if (it.id === 'renovation' || it.id === 'terrasse') son('construit', .7);

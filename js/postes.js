@@ -13,7 +13,7 @@ const tousPatons = () => PLAN.stock.length + (a_('cuisine2') ? (ANNEXE.stock ||=
 const fourLibrePourMarco = () => (!S.pizzaiolo && FOUR.dedans.length < capacite('four')) || (a_('fourAnnexe') && !a_('lino') && FOUR_ANNEXE.dedans.length < capacite('fourAnnexe'));
 // D'où un pizzaiolo prend ses pâtons : Lino d'abord au second plan, Rosa ou Enzo d'abord au plan principal.
 function sourcePatons(a) {
-  const ordre = a.nom === 'lino' ? ['annexe', 'plan'] : ['plan', 'annexe'];
+  const ordre = secondFour(a) ? ['annexe', 'plan'] : ['plan', 'annexe'];
   return ordre.find(k => zoneActive(k) && patons(k).length && (k === ordre[0] || patons(k).length >= 2 || !(k === 'annexe' ? a_('lino') : S.pizzaiolo))) || null;
 }
 // Lino porte ses pizzas jusqu'à la passe (côté cuisine de la planche), il ne les fait pas apparaître de loin.
@@ -132,6 +132,7 @@ function clientAServir(a) {
 function servir(a) {
   const c = clientAServir(a);
   if (!c) return false;
+  if (laisseTomber(a, c)) return true;   // Yvette (js/candidats.js)
   a.tient = null; sert(c, a); return true;
 }
 function serviceTrattoria() {
@@ -166,7 +167,7 @@ function sert(c, a) {
 function paye(c) {
   if (c.sansSou) { noteClient(c, false); return payeSansSou(c); }
   const rec = RECETTES[c.commande], gout = (GOUTS[c.nom] || []).includes(c.commande) ? .5 : 0;
-  const n = arrondiF(prixDe(c.commande) + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c));
+  const n = arrondiF(prixDe(c.commande) + facteurPourboire() * (gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c)));   // Vito +10 %, Mireille −10 % (js/candidats.js)
   bilanClient(c, false);
   S.argent += n; noteServi(n); son('caisse', .45);
   if (RESTAURANT === 'trattoria') {
@@ -253,7 +254,7 @@ function montreCarte() {
     if (o.perso) { const p = document.createElement('canvas'); p.width = 150; p.height = 180; dessinePerso(p, o.perso); b.appendChild(p); }
     b.appendChild(document.createTextNode(o.txt)); b.onclick = () => { o.act && o.act(); fermeCarte(); }; boutons.appendChild(b);
   }
-  boutons.classList.toggle('choix', !!f.choix); carteEl.classList.add('ouverte');
+  boutons.classList.toggle('choix', !!f.choix); boutons.classList.toggle('nombreux', (f.choix?.length || 0) > 3); carteEl.classList.add('ouverte');
   boutons.querySelector('button')?.focus({ preventScroll: true });
   majPause(); son('carte', .4);
   if (PILOTE) setTimeout(() => boutons.querySelector('button').click(), 50);

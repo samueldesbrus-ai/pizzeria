@@ -8,15 +8,15 @@
 
 const PLACES = { serveuse: ['giulia', 'serveuse2', 'serveuse3'], commis: ['toni', 'commis2'], caissier: ['albert'], pizzaiolo: ['pizzaiolo'], lino: ['lino'] };
 const PAS_DE_PORTE = 40;   // francs par étoile du boui-boui, à la vente (doc de l'économie)
-const categorie = nom => nom === 'lino' ? 'lino' : ['enzo', 'rosa'].includes(nom) ? 'pizzaiolo' : METIER[nom];
-const candidatsDe = cat => cat === 'pizzaiolo' ? ['enzo', 'rosa'] : cat === 'lino' ? ['lino'] : CANDIDATS[cat];
+const categorie = nom => CANDIDATS.lino.includes(nom) ? 'lino' : CANDIDATS.pizzaiolo.includes(nom) ? 'pizzaiolo' : METIER[nom];
+const candidatsDe = cat => CANDIDATS[cat].filter(candidatOuvert);
 const recrueDe = (s, id) => s.equipe?.[id] || (['giulia', 'toni', 'albert'].includes(id) ? s.equipe?.[POSTE_EMB[id]] || id : null);
 const vendu = () => !!S.bouibouiVendu;
 
 function personnesDe(s) {   // [{ nom, place }] : qui est engagé dans cette maison, et à quelle place du carnet
   const l = [];
   if (s.pizzaiolo) l.push({ nom: s.pizzaiolo, place: 'pizzaiolo' });
-  if (s.achats?.lino) l.push({ nom: 'lino', place: 'lino' });
+  if (s.achats?.lino) l.push({ nom: s.equipe?.lino || 'lino', place: 'lino' });   // Lino, ou Aldo
   for (const id of Object.keys(POSTE_EMB)) if (s.achats?.[id]) { const n = recrueDe(s, id); if (n) l.push({ nom: n, place: id }); }
   return l;
 }
@@ -33,7 +33,7 @@ const placeLibre = (s, nom) => PLACES[categorie(nom)]?.find(id => placeOuverte(s
 function engageA(s, nom, place) {
   s.achats ||= {}; s.achats[place] = 1;
   if (place === 'pizzaiolo') s.pizzaiolo = nom;
-  else if (place !== 'lino') { s.equipe ||= {}; s.equipe[place] = nom; }
+  else if (place !== 'lino' || nom !== 'lino') { s.equipe ||= {}; s.equipe[place] = nom; }
 }
 function retire(s, nom) {   // il quitte la maison ; ceux du même métier remontent aux premières places (la deuxième serveuse devient la première)
   const p = personnesDe(s).find(x => x.nom === nom);
@@ -47,7 +47,7 @@ function retire(s, nom) {   // il quitte la maison ; ceux du même métier remon
 }
 function arriveIci(nom, place) {   // un nouvel acteur dans la salle où se trouve Marco
   if (place === 'pizzaiolo') embauche(nom, POSTES.four[1].x, POSTES.four[1].y);
-  else if (place === 'lino') embauche('lino', POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y);
+  else if (place === 'lino') embauche(nom, POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y);
   else engage(place, nom);
 }
 const salleARefaire = id => { const salle = sallesEnMemoire.get(id); if (salle?.initialise) { salle.equipe = []; salle.equipeAFaire = 1; } };
@@ -97,8 +97,10 @@ function annuleMutation(nom) {
   const autre = autreRestaurant(); if (autre) { partageCommuns(S, autre.s); sauveAutre(autre); }
   sauve();
 }
+let arriveesDuMatin = [];   // { nom, vers } : ils disent une phrase en arrivant (js/paroles.js, ARRIVEE_MAISON)
 function appliqueMutations() {   // le matin, avant l'arrivée des équipes : ceux qui changent de maison
   const l = S.mutations || [];
+  arriveesDuMatin = [];
   S.mutations = [];
   const autre = autreRestaurant();
   if (!l.length || !autre) { if (autre) { autre.s.mutations = []; sauveAutre(autre); } return ''; }
@@ -107,7 +109,7 @@ function appliqueMutations() {   // le matin, avant l'arrivée des équipes : ce
     .filter(m => maisons[m.vers] && maisons[m.de] && retire(maisons[m.de], m.nom));
   for (const m of parts) {
     const pl = placeLibre(maisons[m.vers], m.nom);
-    if (pl) { engageA(maisons[m.vers], m.nom, pl); dits.push(`${NOM_AFF[m.nom]} ${aLa(m.vers)}`); }
+    if (pl) { engageA(maisons[m.vers], m.nom, pl); dits.push(`${NOM_AFF[m.nom]} ${aLa(m.vers)}`); arriveesDuMatin.push({ nom: m.nom, vers: m.vers }); }
     else engageA(maisons[m.de], m.nom, placeLibre(maisons[m.de], m.nom));   // plus de place là-bas : il reste
   }
   autre.s.mutations = [];
@@ -161,39 +163,80 @@ function articleVente(liste) {
   const actions = articleGestion(liste, 'Vendre le boui-boui', `Reprise ${francs(prix)} : la moitié de ce que tu y as acheté, et ${francs(PAS_DE_PORTE)} de pas-de-porte par étoile. Définitif.`);
   actions.appendChild(boutonCarnet(`Vendre · ${francs(prix)}`, confirmeVente));
 }
+// La scène de la vente (doc de l'histoire, « La vente du boui-boui », validé par Samuel le 11 déc.) : deux repreneurs,
+// les Rodrigues (prix habituel) ou Monsieur Carlo (une fois et demie, seulement si Nino est déjà venu ; compte comme un « oui » à Nino).
+const ninoEstVenu = () => !!S.histoireMarco && (S.histoireMarco.scene !== 'huile' || !!S.histoireMarco.issue);
+const PRIX_CARLO = 1.5;   // à régler par l'Économie (tableau ligne 37)
+const REPRENEURS = {
+  rodrigues: { nom: 'Les Rodrigues', prix: p => p,
+    texte: 'Manuel et Fernanda Rodrigues, un jeune couple de Porto, veulent y ouvrir un casse-croûte. « Ils sont arrivés avec deux valises, comme toi. »',
+    cles: 'Marco tourne la clé une dernière fois et la pose dans la main de Manuel. Fernanda touche le four en briques comme on touche une église. Marco leur laisse la table en formica : « Elle porte chance. Elle m’a porté jusqu’ici. »',
+    pensee: 'J’ai vendu le boui-boui. Ce soir, il y a de la lumière dedans, et ce n’est pas moi. C’est bien.' },
+  carlo: { nom: 'Monsieur Carlo', prix: p => Math.floor(p * PRIX_CARLO * 2) / 2,
+    texte: 'Monsieur Carlo, un ami de Nino. « Il paie comptant, il ne visite pas, il ne demande pas le prix du four. »',
+    cles: 'Monsieur Carlo ne prend pas la clé : il la fait prendre par un garçon. Il compte les billets sur la table en formica, sans enlever ses gants. « Ton four, on le gardera éteint. On n’a pas besoin de four. »',
+    pensee: 'J’ai vendu le boui-boui. L’argent est là, sur la table. Il pèse plus lourd qu’il ne devrait.' },
+};
+const repreneursPossibles = () => ninoEstVenu() ? ['rodrigues', 'carlo'] : ['rodrigues'];
 function confirmeVente() {
-  const prix = repriseBouiboui(), { suivent, partent, indemnites } = planVente();
+  const prix = repriseBouiboui(), { suivent, partent, indemnites } = planVente(), possibles = repreneursPossibles();
   const noms = l => l.map(n => NOM_AFF[n] || n).join(', ');
-  CARTES.venteBouiboui = { sur: 'Carnet · Travaux', titre: 'Vendre le boui-boui ?', perso: 'marco',
-    texte: `Un repreneur offre ${francs(prix)} pour le fonds, les murs de la rue des Lilas et ce qu’il y a dedans. Plus de loyer là-bas, plus de retour possible.`
+  CARTES.venteBouiboui = { sur: 'Travaux', titre: 'Vendre le boui-boui ?', perso: 'marco',
+    texte: `Madame Lefèvre a trouvé ${possibles.length > 1 ? 'deux repreneurs' : 'un repreneur'} pour le bail. Une fois les clés rendues, on ne revient pas en arrière.`
+      + possibles.map(id => '\n' + REPRENEURS[id].texte).join('')
       + (suivent.length ? `\nSuivent Marco à la trattoria : ${noms(suivent)}.` : '')
       + (partent.length ? `\nPas de place pour ${noms(partent)} : une journée de salaire chacun, ${francs(indemnites)} en tout.` : '') };
   fermeCarnet();
-  carte('venteBouiboui', [{ txt: 'Garder le boui-boui', act: ouvreCarnet }, { txt: `Vendre · ${francs(prix)}`, act: vendBouiboui }], true);
+  carte('venteBouiboui', [
+    ...possibles.map(id => ({ txt: `${REPRENEURS[id].nom} · ${francs(REPRENEURS[id].prix(prix))}`, act: () => vendBouiboui(id) })),
+    { txt: 'Garder le boui-boui', act: ouvreCarnet }], true);
 }
-function vendBouiboui() {
+function adieuxEquipe(partent) {   // ceux qui partent avec leur journée de salaire disent au revoir sur la carte des clés
+  if (!partent.length) return '';
+  const n = partent.map(x => NOM_AFF[x] || x);
+  if (n.length === 1) return `\n${n[0]} prend son enveloppe : « Si un jour vous rouvrez, patron, je suis le premier. »`;
+  const liste = n.slice(0, -1).join(', ') + ' et ' + n.at(-1);
+  const tablier = partent.find(x => metier({ nom: x }) === 'serveuse') || partent.at(-1);
+  return `\n${liste} prennent leur enveloppe. ${NOM_AFF[tablier] || tablier} a laissé son tablier plié sur le comptoir.`;
+}
+function vendBouiboui(qui = 'rodrigues') {
   const autre = autreRestaurant();
   if (RESTAURANT !== 'trattoria' || autre?.id !== 'pizzeria') return;
-  const bb = autre.s, prix = repriseBouiboui(), { suivent, partent, indemnites } = planVente(), j = journee();
+  const r = REPRENEURS[qui] || REPRENEURS.rodrigues;
+  const bb = autre.s, prix = r.prix(repriseBouiboui()), { suivent, partent, indemnites } = planVente(), j = journee();
   for (const n of [...suivent, ...partent]) retire(bb, n);
   for (const n of suivent) { const pl = placeLibre(S, n); engageA(S, n, pl); arriveIci(n, pl); }
+  suivent.forEach((n, i) => ditEnArrivant(n, phraseArrivee(n, 'trattoria'), 1 + i * 3));   // ceux qui suivent disent leur phrase d'arrivée
   S.argent += prix - indemnites;
-  j.vente = (j.vente || 0) + prix; j.indemnites = (j.indemnites || 0) + indemnites;
+  j.vente = (j.vente || 0) + prix; j.indemnites = (j.indemnites || 0) + indemnites; j.repreneur = qui;
   Object.assign(bb, { meubles: [], murs: {}, equipe: {}, pizzaiolo: null, loyerRetard: 0, impayes: 0, servicesAvec: [], vendu: 1 });
   for (const id of ['lino', ...Object.keys(POSTE_EMB), 'pizzaiolo']) delete bb.achats[id];
   delete bb.gestionnaire;
-  S.mutations = []; S.bouibouiVendu = S.jour || 1;
+  S.mutations = []; S.bouibouiVendu = S.jour || 1; S.repreneur = qui;   // Carlo compte comme un « oui » à Nino (ouiNino, js/commercants.js)
   partageCommuns(S, bb); sauveAutre(autre);
   const salle = sallesEnMemoire.get('pizzeria');
   if (salle) Object.assign(salle, { equipe: [], clients: [], tables: [] });
   sauve(); son('niveau', .5);
-  CARTES.bouibouiVendu = { sur: 'Rue des Lilas', titre: 'Les clés du boui-boui', perso: 'marco',
-    texte: 'Marco tourne la clé une dernière fois et la pose dans la main du repreneur. Le four en briques, la première table en formica : tout reste là, pour quelqu’un d’autre. Désormais, tout se joue à la trattoria.' };
+  CARTES.bouibouiVendu = { sur: 'Rue des Lilas', titre: 'Les clés du boui-boui', perso: 'marco', texte: r.cles + adieuxEquipe(partent) };
   carte('bouibouiVendu', undefined, true);
 }
+// Le soir de la vente, Giulia vient dire un mot à Marco, où qu'elle travaille (au rassemblement du soir)
+function giuliaSurLaVente() {
+  if (!S.bouibouiVendu || S.bouibouiVendu !== S.jour || S.venteDite === S.jour) return;
+  const g = equipe.find(a => a.nom === 'giulia' && !a.rentre); if (!g) return;
+  S.venteDite = S.jour;
+  const proche = (S.giulia?.pas || 0) >= 5;
+  const lignes = S.repreneur === 'carlo' ? [[g, 'Un ami de Nino… Marco, tu sais ce qu’ils vont en faire, de notre boui-boui.']]
+    : proche ? [[g, 'C’est là que je t’ai vu brûler ta première pizza.'], [heros, 'Et tu es restée quand même.'], [g, 'Je suis restée pour la pizza.']]
+      : [[g, 'Des Portugais ? Tant mieux. La rue aura encore une odeur.']];
+  lignes.forEach(([qui, texte], i) => bullesEquipe.push({ qui, texte, t: -(1 + i * 2.8), duree: 3.8 + i * 2.8 }));
+  if (S.repreneur === 'carlo') g.y = Math.max(g.y - 30, 0);   // elle fait un pas en arrière
+}
+const penseeVente = qui => REPRENEURS[qui]?.pensee || '';
 function porteVendue() {   // Marco devant la porte du boui-boui vendu : une bulle à la fois
   if (bullesEquipe.some(b => b.qui === heros)) return;
   const l = ['Ce n’est plus chez moi, ici.', 'Le boui-boui est vendu. Bonne chance au suivant.', 'Ma première table en formica… Allez, Marco.'];
+  const apres = APRES_VENTE[S.repreneur]?.porte; if (apres) l.push(apres);
   bullesEquipe.push({ qui: heros, texte: l[Math.floor(Math.random() * l.length)], t: 0, duree: 2.6 });
 }
 function dessineVendu() {   // la porte du boui-boui vendu : rideau de fer baissé, une affichette

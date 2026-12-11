@@ -32,6 +32,7 @@ Pas de module : les scripts de `js/` sont classiques, partagent la même portée
 | `acteurs.js` | Marco, employés, clients, tables et sièges, arrivées. |
 | `postes.js` | Travail aux postes, service, chantiers, cartes pédagogiques. |
 | `carnet.js` | Carnet du patron, pose libre, déplacer / améliorer / revendre. |
+| `candidats.js` | Les dix nouveaux candidats (rôles, carte d'embauche, portraits d'emprunt, « part à »). |
 | `equipe.js` | Guidage du premier service, employés, joueur automatique. |
 | `boucle.js` | `maj(dt)` : une image de jeu. |
 | `evenements.js` | Événements aléatoires. |
@@ -277,3 +278,18 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Pas encore branché : le partage des rayons (Carmela) et le triporteur (Lulu) attendent les étapes de l'histoire ; le neveu de Saïd (Karim) attend un portrait et sa place dans l'équipe. Les chiffres sont ceux proposés par le doc (« à régler », tableau ligne 30).
 - **Plaque de l'angle** : « Rue des Écoles », peinte sur a/rue-a6, est repeinte « Rue du Temple » au canevas avant le décodage de la tranche (`repeintPlaque`, appelée par `decodeTranche`).
 - Test `commercants`.
+
+## Les nouveaux candidats (js/candidats.js) — doc de l'histoire, validé par Samuel le 11 déc.
+- Dix personnes de plus (`NOUVEAUX`) : serveuses Yvette, Mireille, Conchita, Ginette ; commis Nanard, Vito ; caisse Henri ; pizzaiolos Gennaro, Mado ; Aldo (frère de Lino) au second four. `CANDIDATS.pizzaiolo` et `CANDIDATS.lino` remplacent les listes écrites en dur ; `secondFour(a)` remplace `a.nom === 'lino'` ; Aldo est rangé dans `s.equipe.lino`.
+- Ils arrivent le matin où Marco a la trattoria (`arriveeCandidats` dans `nouveauJour`, carte « On frappe à la porte », `S.nouveauxCandidats`, commun). Avant, `candidatOuvert` les cache.
+- Carte d'embauche composée des libres (`carteEmbauche`, une phrase chacun, `SUR_LA_CARTE`) ; plus de 3 choix : boutons sur deux rangées (`.nombreux`). Phrase d'arrivée en bulle (`ditEnArrivant`).
+- En jeu (chiffres « à régler » du doc, tableau ligne 37) : Yvette fait tomber une pizza sur 40 (`laisseTomber`, la commande repart au four) ; Mireille et Vito sur les pourboires (`facteurPourboire`, ×0,9 / ×1,1) ; Ginette ★ +0,05 pour sa maison (`repEquipe` dans `reputation`) ; Nanard distrait 30 % hors service seulement (`distraitHors`) ; Henri sort fumer ; Gennaro au four : la salle patiente ×1,15 (`spectacleFour`) ; Mado part à 22 h (`partA`, `rentreChezSoi` : elle sort par la porte, `a.rentre`, reste payée ; la même règle servira à Karim, 21 h).
+- **Portraits d'emprunt** tant que planches/l6/<nom>.png n'est pas importé (`PROVISOIRES` : sofia, secretaire, pois, mamie, glacier, moustachu, jazzman, marin, maman, ouvrier). `chargeCandidats` prend le vrai portrait dès qu'il est dans a/sprites.json (noms déjà dans `passantsDetoures`). Règle anti-sosie : `personnagesPresents` ajoute la silhouette empruntée, cet habitant ne vient pas manger pendant ce temps.
+- Répliques : `PAROLES_EQUIPE` (au calme), `LES_AUTRES_VOIENT` (Giulia), `ARRIVEE_MAISON` (réaffectation, dite le lendemain matin par `arriveesDuMatin`) dans js/paroles.js.
+
+## La scène de vente du boui-boui (js/personnel.js) — validé par Samuel le 11 déc.
+- Carte « Vendre le boui-boui ? » : les Rodrigues (reprise habituelle) ou Monsieur Carlo (×1,5, `PRIX_CARLO`, seulement si Nino est déjà venu : `ninoEstVenu`) ; « Garder le boui-boui ». `S.repreneur` (commun) ; Carlo compte comme un « oui » à Nino (`ouiNino`).
+- Ceux qui suivent disent leur phrase d'arrivée ; ceux qui partent disent au revoir sur la carte des clés (`adieuxEquipe`) ; carte « Les clés du boui-boui » selon le repreneur ; le cahier du soir ajoute la pensée de Marco (`penseeVente`) ; le soir même, Giulia dit son mot au rassemblement (`giuliaSurLaVente`, proche = `S.giulia.pas >= 5`).
+- Rue des Lilas après : Madame Rose et Giuseppe en parlent une fois sur trois (`apresVente`, `APRES_VENTE`) ; une bulle de plus de Marco devant la porte.
+- Pas encore : enseignes « Chez Manuel » / « Bar Carlo », Manuel et Fernanda en passants, le garçon de Carlo (images du Graphisme, tableau ligne 35) ; la fin « La petite maison ».
+- Test `candidats` (et `personnel`).

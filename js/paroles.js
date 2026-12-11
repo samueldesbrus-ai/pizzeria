@@ -62,6 +62,17 @@ const PAROLES_EQUIPE = {
   lino: { calme: ['Mon four, je lui parle. Il m’écoute mieux que ma femme.'] },
   toni: { calme: ['Patron, c’est vrai que le Vésuve fume encore ?', 'Ma mère dit que je sens la pizza, même le dimanche.'] },
   albert: { calme: ['En 1936, on faisait la queue pour moins que ça.', 'Je tiens les comptes comme on tient sa langue.'] },
+  // les nouveaux candidats (doc de l'histoire, colonne « Au calme »)
+  yvette: { calme: ['Chez nous, la pizza, on l’appellerait une galette.', 'Oups. Celle-là, je la paie.'] },
+  mireille: { calme: ['À la gare de Lyon, ils mangeaient debout. Ici, ils traînent.'] },
+  conchita: { calme: ['Ma mère croit que je travaille chez un comte.', 'Le dimanche, j’écris à Badajoz.'] },
+  ginette: { calme: ['Le monsieur du troisième ? Cocu, mais gentil.', 'De mon temps, on servait la soupe.'] },
+  nanard: { calme: ['Patron, je peux goûter ? Juste le bord.', 'Je dormais pas, je reposais mes yeux.'] },
+  vito: { calme: ['Au Pallonetto, la pâte levait deux jours. Ici, ils sont pressés.', 'Mes genoux sont restés à Naples.'] },
+  henri: { calme: ['La caisse, c’est comme la roulette : la maison gagne toujours.', 'Je reviens, je vais voir le temps qu’il fait.'] },
+  gennaro: { calme: ['À Capri, les Américaines applaudissaient.', 'Pardon, elle est tombée. On n’a rien vu.'] },
+  mado: { calme: ['C’est une tarte, au fond. Une tarte qui a voyagé.', 'Mes trois gamins, ils ne mangent plus que ça.'] },
+  aldo: { calme: ['Lino rêve, moi je cuis. Chacun son métier.'] },
 };
 // Ce que disent les autres de Giulia, tard et rarement : il faut que ce soit discret
 const LES_AUTRES_VOIENT = {
@@ -70,6 +81,16 @@ const LES_AUTRES_VOIENT = {
   lino: ['Elle te garde le dernier café, Giulia. À moi, jamais.'],
   toni: ['Patron, Giulia vous a gardé du café.'],
   albert: ['Elle compte la caisse deux fois quand vous êtes là.'],
+  yvette: ['Giulia vous regarde comme on regarde la mer.'],
+  mireille: ['Elle est amoureuse, la petite. Ça se voit à la monnaie : elle se trompe.'],
+  conchita: ['Giulia chante en espagnol, maintenant. C’est moi qui lui ai appris.'],
+  ginette: ['Si tu la laisses filer, celle-là, t’es plus bête que ton four.'],
+  nanard: ['Giulia m’a donné son croissant. Pour vous le donner.'],
+  vito: ['Ton père a épousé une fille qui lui disait non. Tiens-le-toi pour dit.'],
+  henri: ['Mademoiselle Giulia mise gros, patron. Sur vous.'],
+  gennaro: ['Fais-lui une pizza en forme de cœur. Ça marche, je te jure.'],
+  mado: ['Épouse-la, et vite. Les bonnes, ça ne traîne pas.'],
+  aldo: ['Lino dit que Giulia… non. Je ne répète pas ce que dit Lino.'],
   serveuse: ['Giulia ? Elle parle de vous, des fois.'],
   commis: ['Giulia rougit quand vous passez. Je dis ça…'],
 };
@@ -165,7 +186,7 @@ function majBullesEquipe(dt) {
   for (const b of bullesEquipe) if (b.suite && b.t > 2.6 && !b.suiteDite) { b.suiteDite = true; bullesEquipe.push({ qui: heros, texte: b.suite, t: 0, duree: 2.6 }); }
   if ((prochaineBulle -= dt) > 0 || bullesEquipe.length || conversation || typeof soir !== 'undefined' && soir) return;
   const temps = performance.now() / 1000;
-  const proche = equipe.find(a => a.x !== undefined && Math.hypot(a.x - heros.x, (a.y - heros.y) * 1.4) < 130 && temps - (derniereBulleDe.get(a.nom) || -999) > 60);
+  const proche = equipe.find(a => a.x !== undefined && !a.rentre && Math.hypot(a.x - heros.x, (a.y - heros.y) * 1.4) < 130 && temps - (derniereBulleDe.get(a.nom) || -999) > 60);
   if (!proche) return;
   const l = ligneEquipe(proche); if (!l) return;
   derniereBulleDe.set(proche.nom, temps);
@@ -173,7 +194,7 @@ function majBullesEquipe(dt) {
   prochaineBulle = 14 + Math.random() * 12;
 }
 function dessineBullesEquipe() {
-  for (const b of bullesEquipe) if (b.t >= 0 && !(b.suite && b.suiteDite && b.t > 2.6) || b.qui === heros) bulleDialogue(b.texte, b.qui.x, b.qui.y - 172);
+  for (const b of bullesEquipe) if (b.t >= 0 && (!(b.suite && b.suiteDite && b.t > 2.6) || b.qui === heros)) bulleDialogue(b.texte, b.qui.x, b.qui.y - 172);
 }
 
 // ---------------- moments du jour : le mot du soir ----------------
@@ -249,6 +270,7 @@ const VOISINS_CONTEXTE = {
   matin: [['Bonjour ! Bien dormi ?', 'Pas assez, comme toujours.']],
 };
 function bonjourVoisin(voisin) {
+  const vente = apresVente(voisin); if (vente) return vente;
   const m = momentDuJour(), ctx = [];
   if (voisin.boutique && typeof nouvellesGiuseppe === 'function') { const n = nouvellesGiuseppe(); if (n.length && Math.random() < .7) return ['Quoi de neuf, Giuseppe ?', n[Math.floor(Math.random() * n.length)]]; }
   const meteo = meteoDuJour(); if (VOISINS_CONTEXTE[meteo] && Math.random() < .35) ctx.push(...VOISINS_CONTEXTE[meteo]);
@@ -256,4 +278,42 @@ function bonjourVoisin(voisin) {
   if ((m?.id === 'soir' || m?.id === 'apresmidi' && heureService > 1000) && Math.random() < .25) ctx.push(...VOISINS_CONTEXTE.soir);
   const ep = motsEpoque(); if (ep.length && Math.random() < .2) ctx.push([replique(['Vous avez des nouvelles ?', 'Quoi de neuf, voisin ?']), replique(ep)]);
   return ctx.length ? ctx[Math.floor(Math.random() * ctx.length)] : null;
+}
+
+// ---------------- changer de maison (Carnet › Personnel) : une phrase le lendemain matin, à l'arrivée ----------------
+// doc de l'histoire, « La vente du boui-boui » : une phrase de métier par défaut, une phrase à eux quand elle existe
+const ARRIVEE_MAISON = {
+  serveuse: { trattoria: 'C’est grand, ici. Il va falloir courir.', pizzeria: 'Trois tables ? Je vais m’ennuyer, patron.' },
+  commis: { trattoria: 'Deux plans de travail ! On se croirait à l’usine.', pizzeria: 'Ah, la vieille planche. Elle m’avait manqué.' },
+  caissier: { trattoria: 'Une vraie caisse enregistreuse. Je suis ému.', pizzeria: 'La boîte à biscuits, de nouveau. Bon.' },
+  pizzaiolo: { trattoria: 'Il tire comment, ce four-là ?', pizzeria: 'Mon vieux four ! Il m’a reconnu.' },
+  giulia: { trattoria: 'Si je suis ici, tu seras ici plus souvent ?', pizzeria: 'Le boui-boui, c’est là que tout a commencé. Je le garde pour toi.' },
+  toni: { trattoria: 'Patron, à la trattoria, ils ont des chaises qui ne bougent pas !', pizzeria: 'Je reviens à la maison.' },
+  rosa: { trattoria: 'Une grande cuisine, enfin. Mais tu manges, au moins ?', pizzeria: 'Ici, je peux te surveiller de plus près.' },
+  enzo: { trattoria: 'Plus de monde, plus de chansons !', pizzeria: 'Le petit four, il chante faux, mais je l’aime.' },
+  albert: { trattoria: 'En 1936, j’aurais rêvé d’une caisse pareille.', pizzeria: 'Moins de clients, moins d’erreurs. Je ne me plains pas.' },
+  josette: { trattoria: 'Plus de clients, plus de centimes.', pizzeria: 'Les petits comptes font les grandes amitiés.' },
+  lino: { trattoria: 'Un four neuf ! Il faut que je lui parle avant.' },
+  vito: { trattoria: 'C’est beau. Ton père n’aurait pas cru ça.', pizzeria: 'Un four en briques et une planche. Comme à Naples.' },
+  ginette: { trattoria: 'Je vais devoir rencontrer tout un nouveau quartier. Chouette.', pizzeria: 'Rue des Lilas ! Je connais la concierge, la boulangère et le chat.' },
+};
+const phraseArrivee = (nom, vers) => ARRIVEE_MAISON[nom]?.[vers] || ARRIVEE_MAISON[metierPaye({ nom })]?.[vers] || null;
+
+// ---------------- après la vente du boui-boui : la rue des Lilas s'en souvient ----------------
+const APRES_VENTE = {
+  rodrigues: {
+    fleuriste: ['Bonjour, Madame Rose !', 'Ils sont gentils, tes Portugais. Elle m’achète des œillets tous les lundis.'],
+    giuseppe: ['Bonjour, Giuseppe !', 'Ils me prennent de la morue. De la morue, Marco ! Dans ma boutique !'],
+    porte: 'Ça sent la sardine grillée. Elle est bien gardée, ma table.',
+  },
+  carlo: {
+    fleuriste: ['Bonjour, Madame Rose !', 'Il ne m’achète pas de fleurs, ton Carlo. Il achète le silence.'],
+    giuseppe: ['Bonjour, Giuseppe !', 'Ne me parle pas de ce bar. Je baisse les yeux en passant, comme tout le monde.'],
+    porte: 'Mon four est froid. Ils l’ont laissé mourir.',
+  },
+};
+function apresVente(voisin) {   // la réplique d'un voisin sur le repreneur, une fois sur trois
+  const l = S.bouibouiVendu && APRES_VENTE[S.repreneur];
+  if (!l || Math.random() > .35) return null;
+  return voisin.boutique ? l.giuseppe : voisin.nom === 'La fleuriste' ? l.fleuriste : null;
 }
