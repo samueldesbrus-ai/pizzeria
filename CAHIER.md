@@ -221,6 +221,7 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 
 ## La nuit, deuxième version (js/journee.js, js/decor.js) — retours de Samuel, 11 déc.
 - Deux calques : le décor reçoit le voile avec les salles et les vitres éclairées (`voileNuit(true)`) ; les figures du trottoir (passants, Marco, terrasse, ardoises, réverbères) sont dessinées à part et reçoivent un voile **sans** les vitres (`figuresDeNuit`). Quelqu'un devant une vitre éclairée reste dans la nuit ; seuls les réverbères l'éclairent.
+- Porte du boui-boui ouverte la nuit : toute l'embrasure s'éclaire, sauf le battant replié (`lumieresSalles`) ; avant, seul le carreau de la porte fermée restait éclairé, en carré, au-dessus d'une ouverture sombre. Les attaches de la guirlande passent derrière les réverbères (la guirlande est une figure à part, triée juste avant eux).
 - La salle et ses vitres laissent passer la même lumière (0,8), la porte vitrée du boui-boui comprise (avant : salle plus sombre que les vitres, porte grise « transparente »).
 - Rue de face : la salle n'est éclairée que quand la façade s'est repliée ; la pierre claire de la rue A reçoit un voile de plus.
 - Devantures fermées : rideaux de fer baissés (dessinés, coupés autour des pots de fleurs) sur les trois boutiques des Lilas et les quatre commerces voisins de La Fornace ; plus personne aux balcons, rideaux tirés aux deux fenêtres où l'on voyait quelqu'un ; deux fenêtres veillent encore, chaudes derrière leurs rideaux.

@@ -174,7 +174,11 @@ function lumieresSalles() {   // où sont les salles et leurs vitres, dans le re
     const cle = id === 'trattoria' ? 'olive' : (id === RESTAURANT ? a_('cloison') : true) ? 'b' : 'a';
     const f = carreauxFacade(cle);
     // la porte vitrée du boui-boui (ou l'embrasure ouverte de la trattoria) s'éclaire comme les vitres
-    const porte = cle === 'olive' ? [397, 569, 1651, SEUIL_RUE] : [416, 506, 1595, 1724];
+    // porte du boui-boui ouverte : toute l'embrasure s'éclaire, sauf le battant replié contre le chambranle (retour de Samuel, 11 déc.)
+    const ouverte = cle !== 'olive' && id === RESTAURANT && porteOuverte > 0;
+    const p = porteOuverte * porteOuverte * (3 - 2 * porteOuverte), battant = BATTANT.l * Math.cos(p * 1.42);
+    const porte = cle === 'olive' ? [397, 569, 1651, SEUIL_RUE]
+      : ouverte ? [Math.min(416, BATTANT.x + battant), BATTANT.x + BATTANT.l - 21, 1595, BATTANT.y + BATTANT.h] : [416, 506, 1595, 1724];
     return { x0: (jointure ? DEVANTURES[id] : 0) - ici, largeur: largeurSalle(id), ...f, carreaux: [...f.carreaux, porte] };
   });
 }

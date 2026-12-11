@@ -60,11 +60,11 @@ function dessineGuirlande(a, b, deco, im) {
 // Ce qui se dessine avec les passants (trié par y) : les réverbères, et entre eux la décoration de saison
 function figuresDecor(figures) {
   const lampes = lampadaires(), deco = decorDeSaison(), im = deco && IMG[deco];
-  for (const [i, l] of lampes.entries()) figures.push({ y: l.y, f() {
-    obj('reverbere', l.x, l.y);
-    const suiv = lampes[i + 1];
-    if (im && suiv) dessineGuirlande(l, suiv, deco, im);
-  } });
+  for (const [i, l] of lampes.entries()) {
+    figures.push({ y: l.y, f: () => obj('reverbere', l.x, l.y) });
+    const suiv = lampes[i + 1];   // la guirlande juste avant les réverbères : ses attaches passent derrière eux
+    if (im && suiv) figures.push({ y: l.y - .5, f: () => dessineGuirlande(l, suiv, deco, im) });
+  }
 }
 // La nuit, dans la passe « lumière » : les lanternes et les ampoules de Noël
 function lueursDecor(g, X, Y, k, force) {

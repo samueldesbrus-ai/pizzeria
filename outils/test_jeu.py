@@ -348,6 +348,12 @@ def t_nuit(nav):
       const X = (sa.x0 + (a + b) / 2 - cam.x) * k, Y = ((sa.haut + sa.bas) / 2 - cam.y) * k;
       return [voileNuit(true), voileNuit(false)].map(c => c.getContext('2d').getImageData(X, Y, 1, 1).data[3]); })()""")
     assert alpha[0] < 60 and alpha[1] > 140, f'vitre éclairée pour le décor seulement ({alpha})'
+    # porte du boui-boui ouverte : le bas de l'embrasure s'éclaire comme le haut (plus de carré lumineux sur une ouverture sombre)
+    j.js("Object.assign(heros, {x: 461, y: 1830, dir: 4}); for (let i = 0; i < 6; i++) bougeMarco(0, -6)")
+    j.p.wait_for_timeout(400)
+    trous = j.js("""(() => { const k = zoom * dpr, c = voileNuit(true).getContext('2d'), X = (470 - cam.x) * k;
+      return [1640, 1790].map(y => c.getImageData(X, (y - cam.y) * k, 1, 1).data[3]); })()""")
+    assert max(trous) < 80, f'embrasure ouverte éclairée en entier ({trous})'
     j.js("S.jour = 208"); assert j.js("decorDeSaison()") == 'guirlande', 'des guirlandes à Noël'
     j.capture('nuit-rue')
     j.fin()
