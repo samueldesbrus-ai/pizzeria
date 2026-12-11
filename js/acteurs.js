@@ -183,7 +183,7 @@ function personnagesPresents() {
 }
 const vuAujourdhui = n => (S.vusDuJour || []).includes(n);
 function installeClient(c) {
-  if (!vuAujourdhui(c.nom)) (S.vusDuJour ||= []).push(c.nom);
+  if (!vuAujourdhui(c.nom)) { (S.vusDuJour ||= []).push(c.nom); compteVisite(c.nom); }
   c.place.client = c;
   marqueClient(c);
   clients.push(c);
@@ -324,7 +324,9 @@ function majAccueil(dt) {
     proche.goute = true;
     parleTable(proche, true, QUESTIONS_PIZZA, REPONSES_PIZZA);
   } else if (proche.etat === 'attend' && prochaineSalutation <= 0) {
-    if (Math.random() < .18) parleTable(proche, false, MOTS_SALLE);
+    const contexte = motClient(proche);
+    if (contexte) parleTable(proche, false, contexte);
+    else if (Math.random() < .18) parleTable(proche, false, MOTS_SALLE);
     else if (!proche.salue && ((S.clientsAccueillis || 0) <= 2 || Math.random() < .55)) parleTable(proche, true, MOTS_MARCO);
     else parleTable(proche, false, SALUTATIONS);
     proche.salue = true;

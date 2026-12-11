@@ -45,7 +45,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
   function action(marco) {
     const voisin = cible(marco);
     if (!voisin || dialogue?.voisin === voisin && dialogue.t < 1.8) return;
-    dialogue = { voisin, lignes: voisin.bonjour[voisin.tour++ % voisin.bonjour.length], duree: 5.3, t: 0 };
+    dialogue = { voisin, lignes: (typeof bonjourVoisin === 'function' && bonjourVoisin(voisin)) || voisin.bonjour[voisin.tour++ % voisin.bonjour.length], duree: 5.3, t: 0 };
   }
   function maj(dt, marco) {
     temps += dt;

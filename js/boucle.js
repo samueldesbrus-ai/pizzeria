@@ -76,6 +76,7 @@ function maj(dt) {
     effets.push({ type: 'fumee', x: four.x, y: four.y - 150, t: 0 }); carte('brule');
   }
   separePersonnages(dt);
+  majBullesEquipe(dt); majBavardages(dt);
   if (S.vus.encaisse) avanceJournee(dt);
   majReserve(dt);
   S.heureService = heureService;

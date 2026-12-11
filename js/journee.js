@@ -186,6 +186,7 @@ function ouvreBilan() {
     lignes.push(`Pas de quoi payer tout le monde : il manque ${francs(du - verse)}. L’équipe fait grise mine et travaillera moins vite.`);
     if (payes.some(a => a.nom === 'giulia')) { S.giuliaImpayee = (S.giuliaImpayee || 0) + 1; lignes.push('Giulia ne dit rien. Mais elle s’en souviendra.'); }
   } else if (S.impayes) { S.impayes--; if (!S.impayes) lignes.push('Tout le monde est payé : l’équipe retrouve le sourire.'); }
+  const mot = motDuSoir(solde); if (mot) lignes.push(mot);   // un mot de l'équipe rassemblée autour du chef
   S.hier = { ...j.conso };
   CARTES.bilan = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau`, titre: 'Le cahier de comptes', texte: lignes.join('\n') };
   carte('bilan', [{ txt: verse < du ? 'Fermer, sans tout payer' : 'Payer l’équipe et fermer', act: payeEtFerme }], true);
@@ -201,7 +202,7 @@ function nouveauJour() {
     S.quartierDebloque = true; demandeQuartier(); carte('quartier');
   }
   sauve();
-  annonce(`Jour ${S.jour} · ` + ANNONCES.matin);
+  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + ANNONCES.matin);
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';

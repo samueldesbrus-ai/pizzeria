@@ -176,3 +176,11 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 ## Poses assises dessinées (Copilot)
 - `outils/import_assis_planche.py nom planche.png` : planche 3 × 2 (face, profil vers la droite, trois quarts dos vers la droite ; assis puis il mange). Fond blanc retiré par remplissage depuis les bords et dans les petits enclos blancs (entre le bras et le cou) ; une seule échelle pour les six images, calée sur la largeur du haut de la tête du personnage debout ; assise sous la cuisse (profil, dos) ou au ventre (face, place du fond) ; l'image « mange » reprend l'assise de l'image assise.
 - Premier personnage : le marin (planche dans `planches/assis/`). L'invite Copilot est dans le message du 10 décembre au soir (assis sur une chaise invisible, même style, fond blanc, trois vues, puis la même planche en train de manger).
+
+## Paroles (js/paroles.js)
+- Calendrier : le jour 1 est le lundi 1er juin 1964 ; météo tirée une fois par jour (soleil, chaleur, gris, pluie), annoncée le matin avec la date.
+- Bulles en passant : Marco passe près de quelqu'un de l'équipe → une réplique au-dessus de sa tête, sans arrêter le jeu (au plus une toutes les 14 à 26 s, pas deux fois la même personne avant une minute). Répliques selon le moment (arrivée du matin, service, temps calme), le métier et la personne, la météo, l'époque.
+- Moments du jour : le matin, l'équipe parle du temps ; le soir, un mot de l'équipe dans le cahier de comptes (`motDuSoir`).
+- Giulia (`ligneGiulia`) : d'abord comme les autres ; puis, au plus un pas par jour et seulement après plusieurs jours ensemble, quatre fils qui avancent doucement et reviennent sur ce qui a été dit (Naples et la mer, sa famille à Belleville, son père venu de Turin, ses cours de sténo). Impayée, elle est plus froide. Les autres ne le remarquent que tard (après cinq pas et le huitième jour) et rarement (1 fois sur 10).
+- Clients : habitués reconnus à la troisième visite (`S.visites`), impatience quand l'attente dure, salle pleine, météo, l'époque (Tour de France 1964, yé-yé, Parapluies de Cherbourg, Gendarme de Saint-Tropez à partir de septembre…). Clients entre eux : de temps en temps, deux convives d'une même table échangent deux répliques.
+- Voisins : selon la météo, le matin, le soir et l'époque, ils ont d'autres mots que leur bonjour habituel.

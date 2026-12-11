@@ -118,14 +118,20 @@ function bulleDialogue(phrase, px, py) {
   cx.save();
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.font = 'bold 15px Georgia, serif';
-  const largeur = cx.measureText(phrase).width + 25;
+  // une réplique trop longue pour l'écran passe sur deux lignes
+  const max = Math.min(vw - 16, 300) - 25; let lignes = [phrase];
+  if (cx.measureText(phrase).width > max) {
+    const mots = phrase.split(' '); let a = '';
+    for (const [i, m] of mots.entries()) { const essai = a ? a + ' ' + m : m; if (cx.measureText(essai).width > max && a) { lignes = [a, mots.slice(i).join(' ')]; break; } a = essai; }
+  }
+  const largeur = Math.max(...lignes.map(l => cx.measureText(l).width)) + 25, hauteur = 12 + 18 * lignes.length;
   const gauche = Math.max(8, Math.min(x - largeur / 2, vw - largeur - 8));
-  const haut = Math.max(62, y - 35), pointe = Math.max(gauche + 10, Math.min(x, gauche + largeur - 10));
+  const haut = Math.max(62, y - 5 - hauteur), pointe = Math.max(gauche + 10, Math.min(x, gauche + largeur - 10));
   cx.fillStyle = '#fbf1de'; cx.strokeStyle = '#6b3e22'; cx.lineWidth = 2; cx.lineJoin = 'round';
-  cx.beginPath(); cx.roundRect(gauche, haut, largeur, 30, 8); cx.fill(); cx.stroke();
-  cx.beginPath(); cx.moveTo(pointe - 6, haut + 29); cx.lineTo(pointe, haut + 37); cx.lineTo(pointe + 6, haut + 29); cx.fill(); cx.stroke();
+  cx.beginPath(); cx.roundRect(gauche, haut, largeur, hauteur, 8); cx.fill(); cx.stroke();
+  cx.beginPath(); cx.moveTo(pointe - 6, haut + hauteur - 1); cx.lineTo(pointe, haut + hauteur + 7); cx.lineTo(pointe + 6, haut + hauteur - 1); cx.fill(); cx.stroke();
   cx.fillStyle = '#4a2a18'; cx.textAlign = 'center';
-  cx.fillText(phrase, gauche + largeur / 2, haut + 20);
+  lignes.forEach((l, i) => cx.fillText(l, gauche + largeur / 2, haut + 20 + 18 * i));
   cx.restore();
 }
 const PAS = [1, 2, 3, 2];
@@ -872,6 +878,7 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
     if (marco) bulleDialogue(texte, heros.x, heros.y - 156);
     else bulleDialogue(texte, client.place.x, client.place.y - (client.etat === 'attend' ? 155 : 109));
   }
+  else if (!paroleRue) { dessineBullesEquipe(); dessineBavardage(); }
   if (doigt.id !== null && !pose) {
     cx.fillStyle = 'rgba(251,241,222,.25)'; cx.strokeStyle = 'rgba(74,42,24,.5)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(doigt.ox, doigt.oy, 55, 0, Math.PI * 2); cx.fill(); cx.stroke();
     cx.fillStyle = 'rgba(251,241,222,.85)'; cx.beginPath(); cx.arc(doigt.ox + IN.x * 55, doigt.oy + IN.y * 55, 24, 0, Math.PI * 2); cx.fill(); cx.stroke();

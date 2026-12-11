@@ -1,0 +1,253 @@
+'use strict';
+// Paroles : petits échanges en passant avec l'équipe, Giulia qui se détache peu à peu, clients et voisins selon le contexte.
+// Ton : tendre, film d'époque, avec des pointes d'humour. Répliques courtes (bulle de téléphone).
+
+// ---------------- calendrier et météo ----------------
+// Le jour 1 est le lundi 1er juin 1964. La météo est tirée une fois par jour (toujours la même pour un jour donné).
+const PREMIER_JOUR = new Date(1964, 5, 1);
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const JOURS_SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const dateDuJour = (j = S.jour || 1) => new Date(1964, 5, j);
+const dateTexte = (d = dateDuJour()) => `${JOURS_SEMAINE[d.getDay()]} ${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]} 1964`;
+const entre = (debut, fin, d = dateDuJour()) => d >= debut && d <= fin;
+function meteoDuJour(j = S.jour || 1) {
+  const r = Math.abs(Math.sin(j * 12.9898 + 4.1414) * 43758.5453) % 1;
+  const ete = dateDuJour(j).getMonth() >= 5 && dateDuJour(j).getMonth() <= 7;
+  return r < (ete ? .42 : .3) ? 'soleil' : r < (ete ? .58 : .36) ? 'chaleur' : r < .82 ? 'gris' : 'pluie';
+}
+const METEO_TEXTE = { soleil: 'grand soleil sur Paris', chaleur: 'il fait déjà chaud', gris: 'ciel gris', pluie: 'il pleut sur Paris' };
+const meteoAnnonce = () => `${dateTexte()} · ${METEO_TEXTE[meteoDuJour()]}`;
+
+// ---------------- l'époque (n'apparaît qu'aux bonnes dates) ----------------
+const EPOQUE = [
+  { du: [1964, 0, 1], au: [1964, 11, 31], dit: ['Ma fille ne jure que par Sylvie Vartan.', 'Vous écoutez Salut les copains, vous ?', 'Les yé-yé, ça me casse les oreilles.', 'Mon beau-frère s’est payé une DS. Il ne parle que de ça.', 'Vous avez vu Les Parapluies de Cherbourg ? J’ai pleuré.'] },
+  { du: [1964, 5, 1], au: [1964, 5, 21], dit: ['Le Tour part bientôt. Anquetil, encore ?', 'Cette année, c’est Poulidor, je le sens.'] },
+  { du: [1964, 5, 22], au: [1964, 6, 14], dit: ['Anquetil ou Poulidor, vous ?', 'Vous avez écouté l’étape à la radio ?', 'Poulidor va le battre, cette fois !'] },
+  { du: [1964, 6, 15], au: [1964, 8, 30], dit: ['Anquetil, cinq Tours ! Pauvre Poulidor.', 'Poulidor, encore second… c’est notre Poupou.'] },
+  { du: [1964, 6, 1], au: [1964, 7, 31], dit: ['Tout Paris part en vacances, sauf nous.', 'Vous fermez en août, Marco ?'] },
+  { du: [1964, 8, 9], au: [1964, 11, 31], dit: ['Le Gendarme de Saint-Tropez ! J’ai ri…', 'Ce Louis de Funès, quelle grimace !'] },
+  { du: [1964, 9, 10], au: [1964, 9, 31], dit: ['Les Jeux de Tokyo, à la télé, c’est beau.'] },
+];
+const motsEpoque = () => EPOQUE.filter(e => entre(new Date(...e.du), new Date(...e.au))).flatMap(e => e.dit);
+
+// ---------------- l'équipe ----------------
+const NOM_EQUIPE = n => (typeof NOM_AFF !== 'undefined' && NOM_AFF[n]) || n;
+const PAROLES_EQUIPE = {
+  // par métier, puis par personne (la personne l'emporte quand elle a ses répliques)
+  pizzaiolo: {
+    matin: ['Le four chauffe, patron.', 'La pâte a bien levé cette nuit.', 'Bonjour ! J’ai rallumé le four.'],
+    service: ['Deux Margherita, ça vient !', 'Chaud devant !', 'Il tire bien, le four, aujourd’hui.'],
+    calme: ['Tu crois qu’on aura du monde ce soir ?', 'À Naples, on mettrait plus de basilic.', 'Je me suis brûlé, c’est rien.'],
+  },
+  serveuse: {
+    matin: ['Bonjour, Marco !', 'J’ai mis des fleurs sur les tables.', 'Bonjour ! Le carrelage brille.'],
+    service: ['La table du fond s’impatiente.', 'Je m’en occupe !', 'Une Margherita pour la 2 !'],
+    calme: ['Mes pieds ! Je m’assieds deux minutes.', 'Le monsieur au chapeau est encore venu.', 'On respire un peu.'],
+  },
+  commis: {
+    matin: ['Bonjour patron ! J’ai sorti la farine.', 'J’ai fait le marché pour rien, c’était fermé.'],
+    service: ['Une pâte, une !', 'J’en pétris une autre ?', 'Ça va trop vite pour moi !'],
+    calme: ['Patron, vous m’apprendrez la Napoletana ?', 'J’ai encore de la farine dans les cheveux.'],
+  },
+  caissier: {
+    matin: ['La caisse est juste, au centime.', 'Bonjour, patron. J’ai compté la monnaie.'],
+    service: ['Ça encaisse !', 'Il me faut de la monnaie, patron.'],
+    calme: ['Un franc par-ci, un franc par-là…', 'Les comptes sont tenus, rassurez-vous.'],
+  },
+  rosa: { calme: ['Mon Marco, tu manges, au moins ?', 'Ma mère faisait la pâte à la main, sans balance.'] },
+  enzo: { calme: ['Tu sais pourquoi la pizza est ronde ? Moi non plus.', 'À Naples, on chante en cuisine. Ici, on sue.'] },
+  lino: { calme: ['Mon four, je lui parle. Il m’écoute mieux que ma femme.'] },
+  toni: { calme: ['Patron, c’est vrai que le Vésuve fume encore ?', 'Ma mère dit que je sens la pizza, même le dimanche.'] },
+  albert: { calme: ['En 1936, on faisait la queue pour moins que ça.', 'Je tiens les comptes comme on tient sa langue.'] },
+};
+// Ce que disent les autres de Giulia, tard et rarement : il faut que ce soit discret
+const LES_AUTRES_VOIENT = {
+  rosa: ['Giulia a mis du rouge à lèvres. Tu as vu ?', 'Elle chante quand tu es en cuisine, la petite.'],
+  enzo: ['Ah, l’amore… je dis rien, je dis rien.'],
+  lino: ['Elle te garde le dernier café, Giulia. À moi, jamais.'],
+  toni: ['Patron, Giulia vous a gardé du café.'],
+  albert: ['Elle compte la caisse deux fois quand vous êtes là.'],
+  serveuse: ['Giulia ? Elle parle de vous, des fois.'],
+  commis: ['Giulia rougit quand vous passez. Je dis ça…'],
+};
+
+// Giulia : des fils qui avancent d'un pas par jour au plus, quand elle a eu le temps de s'habituer à Marco.
+// Chaque pas : sa réplique, et parfois la réponse de Marco.
+const FILS_GIULIA = {
+  naples: [
+    ['Naples, c’est comment ? La mer, je veux dire.', 'Bleue. Et bruyante.'],
+    ['J’ai cherché Naples dans l’atlas de mon frère.', 'Alors ? Tu l’as trouvée ?'],
+    ['La mer bleue et bruyante… j’y repense, des fois.'],
+    ['Un jour, vous me la montrerez, la mer ?', '…Un jour.'],
+  ],
+  famille: [
+    ['Ma mère coud pour un atelier de Belleville.'],
+    ['Mon petit frère veut devenir coureur. Comme Anquetil.', 'Il a un vélo ?'],
+    ['Il a eu un vélo ! D’occasion, mais rouge.'],
+    ['Maman demande qui est ce Marco dont je parle.', 'Tu parles de moi ?'],
+  ],
+  paris: [
+    ['Mon père est venu de Turin en 47. Pour les chantiers.'],
+    ['Papa dit que la pizza, c’est pour les Napolitains.', 'Ton père a tort.'],
+    ['Papa est passé devant hier. Il a regardé la vitrine.'],
+  ],
+  souci: [
+    ['Je prends des cours de sténo, le soir.'],
+    ['Un jour, je travaillerai dans un bureau. Peut-être.', 'Tu nous manquerais.'],
+    ['La sténo… on verra. Je suis bien ici.'],
+  ],
+};
+const ORDRE_FILS = ['naples', 'famille', 'paris', 'souci'];
+const GIULIA_ORDINAIRE = {
+  matin: ['Bonjour, Marco.', 'Bonjour ! J’ai ciré les tables.', 'Il fait beau, hein ?'],
+  service: ['La 3 voudrait du pain.', 'J’y vais !', 'Deux Margherita pour la fenêtre.'],
+  calme: ['On respire un peu.', 'J’ai mal aux pieds, mais ça va.', 'Le monsieur au chapeau est encore venu.'],
+};
+const GIULIA_FROIDE = ['Je compte sur la paie de ce soir, patron.', 'On verra ce soir, pour la paie.'];
+
+function etatGiulia() { return S.giulia ||= { jours: [], fils: {}, dernierPas: 0, pas: 0, echanges: 0 }; }
+// Giulia : renvoie [sa réplique, réponse de Marco ?] ; fait avancer ses fils
+function ligneGiulia(moment) {
+  const g = etatGiulia();
+  if (!g.jours.includes(S.jour)) g.jours.push(S.jour);
+  g.echanges++;
+  if (S.giuliaImpayee && S.impayes && Math.random() < .5) return [replique(GIULIA_FROIDE)];
+  // un pas de fil : au plus un par jour, pas avant le deuxième jour avec elle ni avant quelques échanges ;
+  // chaque pas demande un peu plus de jours ensemble que le précédent (ça se fait doucement)
+  const joursEnsemble = g.jours.length, pret = g.dernierPas !== S.jour && joursEnsemble >= 2 + g.pas && g.echanges >= 3 && moment !== 'service';
+  if (pret && Math.random() < .55) {
+    const fil = ORDRE_FILS.map((f, i) => ORDRE_FILS[(i + g.pas) % ORDRE_FILS.length]).find(f => (g.fils[f] || 0) < FILS_GIULIA[f].length);
+    if (fil) {
+      const n = g.fils[fil] || 0; g.fils[fil] = n + 1; g.pas++; g.dernierPas = S.jour; sauve();
+      return FILS_GIULIA[fil][n];
+    }
+  }
+  return [replique(GIULIA_ORDINAIRE[moment] || GIULIA_ORDINAIRE.calme)];
+}
+
+function momentParole() {
+  const m = momentDuJour();
+  if (!m) return 'calme';
+  if (m.id === 'matin' && heureService < (m.debut || 480) + 90) return 'matin';
+  return m.ouvert ? 'service' : 'calme';
+}
+function ligneEquipe(a) {
+  const moment = momentParole(), metier = metierPaye(a) || 'serveuse';
+  if (a.nom === 'giulia') return ligneGiulia(moment);
+  const g = S.giulia;
+  if (g && g.pas >= 5 && (S.jour || 1) >= 8 && moment !== 'service' && Math.random() < .1 && equipe.some(e => e.nom === 'giulia')) {
+    const l = LES_AUTRES_VOIENT[a.nom] || LES_AUTRES_VOIENT[metier]; if (l) return [replique(l)];
+  }
+  const perso = PAROLES_EQUIPE[a.nom]?.[moment], general = PAROLES_EQUIPE[metier]?.[moment] || [];
+  let choix = [...(perso || []), ...general];
+  if (moment === 'calme' && Math.random() < .3) choix = motsEpoque();
+  if (moment === 'matin' && Math.random() < .35) choix = MOTS_METEO_EQUIPE[meteoDuJour()];
+  return choix.length ? [replique(choix)] : null;
+}
+const MOTS_METEO_EQUIPE = {
+  soleil: ['Quel soleil ce matin !', 'On pourrait sortir une table dehors.'],
+  chaleur: ['Avec le four, on va cuire nous aussi.', 'Il fera chaud en cuisine, aujourd’hui.'],
+  gris: ['Paris est tout gris ce matin.', 'Pas un rayon. Les gens auront faim.'],
+  pluie: ['Je suis trempée ! Pardon pour le carrelage.', 'Il pleut des cordes, patron.'],
+};
+
+// ---------------- bulles en passant ----------------
+// Marco passe près de quelqu'un de l'équipe : une réplique au-dessus de sa tête, sans arrêter le jeu.
+// Rares : une bulle toutes les 14 à 26 s au plus, et pas deux fois de suite la même personne avant une minute.
+let bullesEquipe = [], prochaineBulle = 6;
+const derniereBulleDe = new Map();
+function majBullesEquipe(dt) {
+  bullesEquipe = bullesEquipe.filter(b => (b.t += dt) < b.duree);
+  for (const b of bullesEquipe) if (b.suite && b.t > 2.6 && !b.suiteDite) { b.suiteDite = true; bullesEquipe.push({ qui: heros, texte: b.suite, t: 0, duree: 2.6 }); }
+  if ((prochaineBulle -= dt) > 0 || bullesEquipe.length || conversation || typeof soir !== 'undefined' && soir) return;
+  const temps = performance.now() / 1000;
+  const proche = equipe.find(a => a.x !== undefined && Math.hypot(a.x - heros.x, (a.y - heros.y) * 1.4) < 130 && temps - (derniereBulleDe.get(a.nom) || -999) > 60);
+  if (!proche) return;
+  const l = ligneEquipe(proche); if (!l) return;
+  derniereBulleDe.set(proche.nom, temps);
+  bullesEquipe.push({ qui: proche, texte: l[0], suite: l[1], t: 0, duree: l[1] ? 5.4 : 3.2 });
+  prochaineBulle = 14 + Math.random() * 12;
+}
+function dessineBullesEquipe() {
+  for (const b of bullesEquipe) if (!(b.suite && b.suiteDite && b.t > 2.6) || b.qui === heros) bulleDialogue(b.texte, b.qui.x, b.qui.y - 172);
+}
+
+// ---------------- moments du jour : le mot du soir ----------------
+function motDuSoir(gain) {
+  const pres = equipe.filter(a => a.nom !== 'marco'); if (!pres.length) return null;
+  const a = pres[Math.floor(Math.random() * pres.length)], n = NOM_EQUIPE(a.nom);
+  const pool = S.impayes ? ['On fera mieux demain.', 'C’est une mauvaise passe, patron.']
+    : gain > 0 ? ['Belle journée, hein !', 'On a bien travaillé.', 'Les gens reviendront, j’en suis sûr.']
+      : ['Demain sera meilleur.', 'Il faut du temps pour se faire un nom.'];
+  if (a.nom === 'giulia' && (S.giulia?.pas || 0) >= 3 && Math.random() < .4) return `Giulia : « Bonne nuit, Marco. À demain. »`;
+  return `${n} : « ${replique(pool)} »`;
+}
+
+// ---------------- clients : habitués, météo, attente, salle pleine, l'époque ----------------
+function compteVisite(nom) { (S.visites ||= {})[nom] = (S.visites[nom] || 0) + 1; }
+const HABITUES = ['Comme d’habitude, Marco !', 'Me revoilà, patron !', 'Troisième fois cette semaine. Ma femme va jaser.', 'Ma table est libre ?'];
+const MOTS_METEO_CLIENTS = {
+  soleil: ['Belle journée, hein !', 'Quel soleil dehors !'],
+  chaleur: ['Quelle chaleur ! Vous avez de l’eau fraîche ?', 'On étouffe, dehors.'],
+  gris: ['Paris est tout gris aujourd’hui.', 'Un peu de chaleur, ça fait du bien.'],
+  pluie: ['Quel temps de chien !', 'Je sèche un peu chez vous.', 'J’ai oublié mon parapluie.'],
+};
+const IMPATIENCE = ['Elle arrive, ma pizza ?', 'J’ai le temps de lire tout le journal.', 'On m’a oublié, je crois.'];
+const SALLE_PLEINE = ['Quel monde aujourd’hui !', 'Vous allez devoir agrandir, Marco.', 'Tout le quartier est là !'];
+// ce qu'un client dit quand Marco passe, selon le contexte (sinon les salutations habituelles)
+function motClient(c) {
+  const occupees = TABLES.reduce((n, t) => n + t.places.filter(p => p.client).length, 0), total = TABLES.reduce((n, t) => n + t.places.length, 0);
+  if (c.etat === 'attend' && (c.attente || 0) > R.patienceTable * .55) return IMPATIENCE;
+  if ((S.visites?.[c.nom] || 0) >= 3 && !c.reconnu) { c.reconnu = true; return HABITUES; }
+  if (total && occupees / total > .8 && Math.random() < .5) return SALLE_PLEINE;
+  const r = Math.random();
+  if (r < .3) return MOTS_METEO_CLIENTS[meteoDuJour()];
+  if (r < .55 && motsEpoque().length) return motsEpoque();
+  return null;
+}
+
+// ---------------- clients entre eux ----------------
+const BAVARDAGES = [
+  ['Tu as vu le prix du ticket de métro ?', 'Ne m’en parle pas.'],
+  ['On va au cinéma après ?', 'Si ce n’est pas un western.'],
+  ['Ta mère vient dimanche ?', 'Hélas.'],
+  ['Elle est bonne, hein ?', 'Meilleure qu’à Naples, il paraît.'],
+  ['Tu me passes le sel ?', 'Sur une pizza ? Barbare.'],
+  ['Il est mignon, le patron.', 'Mange, va.'],
+  ['On partage le dessert ?', 'Il n’y a pas de dessert.'],
+  ['Tu crois qu’il pleuvra ?', 'Il pleut toujours le dimanche.'],
+];
+let bavardage = null, prochainBavardage = 25;
+function majBavardages(dt) {
+  if (bavardage && (bavardage.t += dt) > 6) bavardage = null;
+  if (bavardage || (prochainBavardage -= dt) > 0) return;
+  prochainBavardage = 28 + Math.random() * 20;
+  const tables = TABLES.map(t => t.places.filter(p => p.client?.etat === 'mange')).filter(ps => ps.length >= 2);
+  if (!tables.length) return;
+  const ps = tables[Math.floor(Math.random() * tables.length)];
+  const epoque = motsEpoque(), echange = Math.random() < .3 && epoque.length ? [replique(epoque), replique(['Ah, ça !', 'Tu m’étonnes.', 'Moi, je préfère Brassens.'])] : replique(BAVARDAGES);
+  bavardage = { a: ps[0], b: ps[1], lignes: echange, t: 0 };
+}
+function dessineBavardage() {
+  if (!bavardage) return;
+  const { a, b, lignes, t } = bavardage, p = t < 3 ? a : b;
+  if (!p.client) { bavardage = null; return; }
+  bulleDialogue(lignes[t < 3 ? 0 : 1], p.x, p.y - 109);
+}
+
+// ---------------- les voisins de la rue ----------------
+// Selon l'heure et la météo, les commerçants ont d'autres mots que leur bonjour habituel.
+const VOISINS_CONTEXTE = {
+  pluie: [['Sale temps, hein !', 'Les parapluies se vendent, au moins.'], ['Vous êtes trempé, Marco !', 'Entrez vous sécher deux minutes.']],
+  chaleur: [['Quelle chaleur !', 'Les glaces de la rue d’à côté font fortune.']],
+  soir: [['Belle soirée !', 'On ferme bientôt, nous aussi.'], ['Encore debout, Marco ?', 'Les commerçants, ça ne dort jamais.']],
+  matin: [['Bonjour ! Bien dormi ?', 'Pas assez, comme toujours.']],
+};
+function bonjourVoisin(voisin) {
+  const m = momentDuJour(), ctx = [];
+  const meteo = meteoDuJour(); if (VOISINS_CONTEXTE[meteo] && Math.random() < .35) ctx.push(...VOISINS_CONTEXTE[meteo]);
+  if (m?.id === 'matin' && Math.random() < .25) ctx.push(...VOISINS_CONTEXTE.matin);
+  if ((m?.id === 'soir' || m?.id === 'apresmidi' && heureService > 1000) && Math.random() < .25) ctx.push(...VOISINS_CONTEXTE.soir);
+  const ep = motsEpoque(); if (ep.length && Math.random() < .2) ctx.push([replique(['Vous avez des nouvelles ?', 'Quoi de neuf, voisin ?']), replique(ep)]);
+  return ctx.length ? ctx[Math.floor(Math.random() * ctx.length)] : null;
+}

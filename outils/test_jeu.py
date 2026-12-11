@@ -194,6 +194,29 @@ def t_parties(nav):
     j.fin()
 
 
+def t_paroles(nav):
+    """Bulles en passant, fils de Giulia qui avancent d'un pas par jour, mot du soir, clients selon le contexte."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    assert j.js("() => meteoAnnonce().includes('1964')")
+    # Marco passe près de Giulia : une bulle apparaît
+    j.js("() => { const g = equipe.find(a => a.nom === 'giulia'); heros.x = g.x + 40; heros.y = g.y; prochaineBulle = 0; }")
+    j.attend("bullesEquipe.length > 0", 5)
+    j.capture('bulle-equipe')
+    # sur dix jours, Giulia avance ses fils d'un pas par jour au plus
+    pas = j.js("""() => { const vus = [];
+      for (let jour = 2; jour <= 12; jour++) { S.jour = jour; for (let i = 0; i < 6; i++) { const l = ligneGiulia('calme'); vus.push(l[0]); } }
+      return [S.giulia.pas, S.giulia.jours.length, new Set(vus).size]; }""")
+    assert 3 <= pas[0] <= 11, pas
+    # les autres finissent par le remarquer (rarement)
+    autres = j.js("""() => { S.giulia.pas = 6; S.jour = 12; heureService = 15 * 60; let n = 0; const r = equipe.find(a => a.nom !== 'giulia');
+      for (let i = 0; i < 400; i++) { const l = ligneEquipe(r); if (l && Object.values(LES_AUTRES_VOIENT).flat().includes(l[0])) n++; } return n; }""")
+    assert 0 < autres < 120, autres
+    assert j.js("() => !!motDuSoir(10)")
+    assert j.js("() => { compteVisite('ouvrier'); compteVisite('ouvrier'); compteVisite('ouvrier'); return motClient({ nom: 'ouvrier', etat: 'mange' }) === HABITUES; }")
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
