@@ -247,6 +247,27 @@ def t_fond(nav):
     j.fin()
 
 
+def t_coin(nav):
+    """Le coin de rue : de la rue des Lilas (vue de dessus) à la rue de La Fornace (de face), quart de tour de caméra, et retour."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    j.attend("quartierPret() && rueAPrete()", 30)
+    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; }")
+    j.p.wait_for_timeout(400)
+    j.capture('coin-lilas')
+    j.js("() => { for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
+    j.p.wait_for_timeout(300)
+    j.capture('coin-virage')
+    j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 5)
+    j.p.wait_for_timeout(400)
+    j.capture('coin-rue-a')
+    j.js("() => { heros.x = RUE_X[1] - 20; for (let i = 0; i < 10 && RESTAURANT === 'trattoria'; i++) bougeMarco(12, 0); }")
+    j.attend("RESTAURANT === 'pizzeria' && quartierPret() && !virage", 5)
+    assert j.js("() => heros.x < COIN_LILAS && heros.y > SEUIL_RUE")
+    j.capture('coin-retour')
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

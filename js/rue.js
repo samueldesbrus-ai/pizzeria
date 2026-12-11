@@ -10,9 +10,9 @@ const basesPostes = Object.fromEntries(Object.keys(ATELIER).map(k => [k, {
 const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'] && !rueFaceActive();
 const positionRue = () => ({ x: DEVANTURES[RESTAURANT] + heros.x, y: heros.y });
 const idSousPosition = x => Object.keys(DEVANTURES).find(id => x >= DEVANTURES[id] && x <= DEVANTURES[id] + largeurSalle(id));
-const demandeQuartier = () => chargementRue ||= Promise.all(
+const demandeQuartier = () => { if (RUE_FACE) chargeRueA(); return chargementRue ||= Promise.all(
   ['quai-nino', 'quai-pardessus-assis', 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
-);
+); };
 
 function salleEnMemoire(id) {
   if (!sallesEnMemoire.has(id)) {
@@ -96,6 +96,8 @@ function bougeMarco(dx, dy) {
   if (rueFaceActive()) return bougeRueFace(dx, dy);
   if (!quartierPret() || heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
   let x = positionRue().x;
+  if (RUE_FACE && dx > 0 && x + dx > COIN_LILAS && heros.y >= SEUIL_RUE + 30) { tourneCoin('trattoria'); return; }
+  if (RUE_FACE && x + dx > COIN_LILAS) dx = Math.min(0, dx);
   if (traverseTrottoir(x + dx, heros.y)) { x += dx; heros.x += dx; }
   const y = heros.y + dy;
   if (traverseTrottoir(x, y)) { heros.y = y; return; }

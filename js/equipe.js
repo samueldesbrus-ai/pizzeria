@@ -17,7 +17,7 @@ function objectif() {
   if (objEl.textContent !== txt) objEl.textContent = txt;
   cibleFleche = cible;
   const minute = Math.floor(heureService), h = String(Math.floor(minute / 60)).padStart(2, '0');
-  const horloge = (S.vus.encaisse ? `J${S.jour || 1} · ` : '') + h + ':' + String(minute % 60).padStart(2, '0');
+  const horloge = (S.vus.encaisse ? dateCourte() + ' · ' : '') + h + ':' + String(minute % 60).padStart(2, '0');
   const afficheHeure = document.getElementById('horloge');
   if (afficheHeure.textContent !== horloge) afficheHeure.textContent = horloge;
   afficheHeure.classList.toggle('service', !S.sansRythme && enServiceRepas());

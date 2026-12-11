@@ -1,5 +1,6 @@
 'use strict';
-// La rue de face (prototype, adresse d'essai ?rue-face) : la rue A peinte de face, La Fornace = la trattoria de Marco.
+// La rue de face : la rue A peinte de face, La Fornace = la trattoria de Marco (l'ancienne vue de dessus reste avec ?rue-dessus).
+// Au bout de la rue A, l'épicerie fait l'angle : Marco tourne le coin et arrive dans la rue des Lilas (le boui-boui), la caméra pivote d'un quart de tour.
 // Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
 //
 // Un seul monde : la rue et la salle partagent les coordonnées de la trattoria (le seuil de la porte = SEUIL_RUE).
@@ -7,7 +8,7 @@
 // Quand Marco passe la porte, la caméra bascule : les étages se replient vers le sol et dévoilent la salle vue de dessus,
 // sans coupure, Marco toujours à l'image.
 
-const RUE_FACE = P.has('rue-face');
+const RUE_FACE = !P.has('rue-dessus');
 const TRANCHE = { l: 1672, h: 941, sol: 800, rdc: 470 };   // sol : pied de la façade ; rdc : haut du rez-de-chaussée (dans l'image)
 const RUE_A = ['Café des Acacias', 'Épicerie italienne', 'Garage vélos', 'La Fornace', 'Bistrot du marché', 'Épicerie'];
 const FORNACE = 3, CALAGE = 235;                   // la salle commence à 235 px dans la tranche : sa porte (x 470) tombe sur celle de La Fornace
@@ -22,7 +23,9 @@ const passantsFace = [
   ['moustachu', 3050, 912, 44], ['rousse', -3500, 870, 58], ['photographe', -50, 900, -66], ['maman', 4000, 845, -50],
 ].map(([nom, x, y, v]) => ({ nom, x, y: imgY(y), v, pas: 0, pause: 0 }));
 
-if (RUE_FACE) RUE_A.forEach((_, i) => charge('rue-a' + (i + 1)));
+const chargeRueA = () => RUE_A.forEach((_, i) => IMG['rue-a' + (i + 1)] || charge('rue-a' + (i + 1)));
+if (RUE_FACE && (RESTAURANT === 'trattoria' || quartierDebloque(sauveLue(CLE_MAISON)))) chargeRueA();
+const rueAPrete = () => RUE_A.every((_, i) => IMG['rue-a' + (i + 1)]);
 const rueFaceActive = () => RUE_FACE && RESTAURANT === 'trattoria' && RUE_A.every((_, i) => IMG['rue-a' + (i + 1)]) && !!IMG['trattoria-olive'];
 
 const ORIGINAUX = {};
@@ -98,6 +101,7 @@ function bougeRueFace(dx, dy) {
   if (y < SEUIL_RUE) { if (dansPorte && libre(heros.x, y)) heros.y = y; return; }
   const surSeuil = heros.y < SEUIL_RUE + 26;      // sur la marche, on entre ou on sort, on ne glisse pas de côté
   const x = heros.x + dx;
+  if (dx > 0 && x > RUE_X[1] && !surSeuil) { tourneCoin('pizzeria'); return; }   // l'épicerie fait l'angle avec la rue des Lilas
   if (!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) heros.x = borne(x, RUE_X[0], RUE_X[1]);
   heros.y = borne(y, SEUIL_RUE, BANDE_Y1);
 }
@@ -185,4 +189,41 @@ function dessineRueFace(temps) {
     cx.fillStyle = '#b8362a'; cx.beginPath(); cx.arc(vers(heros.x), my + mh - 3, 4, 0, Math.PI * 2); cx.fill();
     cx.restore();
   }
+}
+
+// ---------------- le coin de rue ----------------
+// La rue des Lilas (vue de dessus) s'arrête à l'angle de l'épicerie ; la rue A (de face) y commence par sa droite.
+// Passer l'angle : un quart de tour de caméra, comme une boîte qu'on tourne (l'ancienne vue file d'un côté, la nouvelle arrive de l'autre).
+const COIN_LILAS = DEVANTURES.trattoria - 40;        // dans la rue des Lilas, l'angle (au-delà : la rue A)
+let virage = null;
+function tourneCoin(vers) {
+  if (virage || (vers === 'trattoria' && !rueAPrete())) return;
+  const photo = document.createElement('canvas'); photo.width = cv.width; photo.height = cv.height;
+  photo.getContext('2d').drawImage(cv, 0, 0);
+  virage = { photo, t: 0, sens: vers === 'trattoria' ? 1 : -1 };
+  if (vers === 'trattoria') {
+    entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x);
+    Object.assign(heros, { x: RUE_X[1] - 70, y: SEUIL_RUE + 90, dir: 6 }); bascule = 0;
+  } else {
+    entreRestaurant('pizzeria', COIN_LILAS - 50);
+    Object.assign(heros, { x: COIN_LILAS - 50, y: SEUIL_RUE + 120, dir: 6 });
+  }
+  son('clochette', .12);
+}
+function dessineVirage(dt) {
+  if (!virage) return;
+  virage.t += dt;
+  const p = Math.min(1, virage.t / .75), e = p * p * (3 - 2 * p), w = cv.width, h = cv.height;
+  const neuf = document.createElement('canvas'); neuf.width = w; neuf.height = h; neuf.getContext('2d').drawImage(cv, 0, 0);
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#2b1a10'; cx.fillRect(0, 0, w, h);
+  // sens 1 (on tourne vers la droite) : l'ancienne vue file vers la gauche en se pinçant, la nouvelle s'ouvre depuis la droite
+  const coupe = virage.sens > 0 ? w * (1 - e) : w * e;
+  const [gauche, droite] = virage.sens > 0 ? [virage.photo, neuf] : [neuf, virage.photo];
+  if (coupe > 1) cx.drawImage(gauche, 0, 0, w, h, 0, h * .04 * (virage.sens > 0 ? e : 1 - e), coupe, h * (1 - .08 * (virage.sens > 0 ? e : 1 - e)));
+  if (w - coupe > 1) cx.drawImage(droite, 0, 0, w, h, coupe, h * .04 * (virage.sens > 0 ? 1 - e : e), w - coupe, h * (1 - .08 * (virage.sens > 0 ? 1 - e : e)));
+  const arete = cx.createLinearGradient(coupe - 60 * dpr, 0, coupe + 60 * dpr, 0);   // l'arête de l'angle, dans l'ombre
+  arete.addColorStop(0, 'rgba(20,12,6,0)'); arete.addColorStop(.5, `rgba(20,12,6,${.45 * Math.sin(e * Math.PI)})`); arete.addColorStop(1, 'rgba(20,12,6,0)');
+  cx.fillStyle = arete; cx.fillRect(coupe - 60 * dpr, 0, 120 * dpr, h);
+  cx.restore();
+  if (p >= 1) virage = null;
 }

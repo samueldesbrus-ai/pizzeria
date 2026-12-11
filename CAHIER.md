@@ -192,3 +192,10 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - **Loyer du samedi** : 12 F (boui-boui), 50 F (trattoria), chacun sur sa caisse. Madame Lefèvre, la propriétaire, passe au bilan. Faute d'argent, elle patiente une semaine ; le samedi suivant, c'est le double ; encore impayé → faillite.
 - **Faillite** (aussi : impayés trois soirs, caisse vide, plus de crédit) : la première est une rechute (meubles saisis sauf une table, l'équipe s'en va, dettes effacées, plus de crédit) ; la deuxième met fin à la partie (épilogue, on recommence).
 - **Chapitres discrets** de l'ascension de Marco (`S.chapitre`) : vivre de son travail (3 soirs gagnants de suite) → faire marcher la boutique (★ 2,2 et 80 clients servis) → faire vivre ses amis (3 employés payés 5 soirs de suite) → l'héritage (la trattoria tourne et 600 F en caisse) → devenir incontournable. Pas de liste : une pensée de Marco dans le cahier du soir, et Giulia y prend de plus en plus de place.
+
+## Le coin de rue (rue de face en jeu normal)
+- La rue de face est le jeu normal (`RUE_FACE`, l'ancienne vue de dessus avec `?rue-dessus`) ; ses six tranches se chargent avec le quartier (`chargeRueA`).
+- La rue des Lilas (vue de dessus, le boui-boui, Giuseppe) s'arrête à l'angle (`COIN_LILAS`, 40 avant le lot de la trattoria) : la caméra ne va plus au-delà et la trattoria n'y est plus dessinée. En poussant à droite sur le trottoir, Marco tourne le coin.
+- Au bout droit de la rue A, l'épicerie fait l'angle : en poussant à droite, Marco revient dans la rue des Lilas.
+- Le passage (`tourneCoin`, `dessineVirage`) : un quart de tour de caméra en 0,75 s, comme une boîte qu'on tourne — l'ancienne vue se pince d'un côté, la nouvelle s'ouvre de l'autre, l'arête de l'angle dans l'ombre. Pas de fondu, pas de coupure.
+- L'horloge affiche la date de 1964 (« lun 1 juin · 11:36 ») ; le premier matin s'annonce avec la date et le temps dès le premier encaissement.

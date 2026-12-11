@@ -625,7 +625,7 @@ function calqueSalle(temps, lh, principale, jointure) {
   if (fond) for (const m of murs) if (m.nom !== 'cuisine' || RESTAURANT !== 'trattoria') L.push({ y: m.sol, f: () => {
     if (fond !== IMG['trattoria-olive'] && m.nom === 'facade' && porteOuverte > 0 && cam.y + lh > BATTANT.y) dessineBattant(fond);
     // rue de face : seule la maçonnerie de La Fornace repasse devant ceux qui marchent derrière (vitres transparentes, embrasure de porte dégagée)
-    if (m.nom === 'facade' && rueFaceActive()) cx.drawImage(RDC.avant, 0, HAUT_RDC);
+    if (m.nom === 'facade' && rueFaceActive()) { if (RDC.avant) cx.drawImage(RDC.avant, 0, HAUT_RDC); }
     else if (m.nom !== 'cuisine' || !a_('cuisine2')) cx.drawImage(murAvant(m, fond, cleFond), m.x0, m.y0);
     if (m.nom === 'facade') {
       dessineEnseigne();
@@ -811,13 +811,14 @@ function calqueSalle(temps, lh, principale, jointure) {
 function dessine(temps) {
   if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
   dessineNuit();
+  dessineVirage(1 / 60);
   dessineSurcouche(temps);
 }
 function dessineMonde(temps) {
   const jointure = quartierPret(), offset = jointure ? DEVANTURES[RESTAURANT] : 0;
   zoom = zoomNormal * facteurVue;
   const k = zoom * dpr, lw = vw / zoom, lh = vh / zoom, centre = pose || heros;
-  const limite = jointure ? LARGEUR_QUARTIER : largeurSalle();
+  const limite = jointure ? (RUE_FACE ? COIN_LILAS + 40 : LARGEUR_QUARTIER) : largeurSalle();   // avec la rue de face, la rue des Lilas finit à l'angle
   const vueSalle = RESTAURANT === 'trattoria' && planSalle && vw / vh < .8 && !pose;
   const rue = vueSalle ? Math.max(0, Math.min(1, (heros.y - 1470) / 370)) : 1;
   const cxSalle = largeurSalle() / 2;
@@ -839,7 +840,7 @@ function dessineMonde(temps) {
       // Les murs et le trottoir se rejoignent sur le bord du lot.
       cx.beginPath(); cx.rect(0, 0, l, H); cx.clip();
       if (id === RESTAURANT) calqueSalle(temps, lh, true, true);
-      else dessineSalleVoisine(id, temps, lh);
+      else if (!(RUE_FACE && id === 'trattoria')) dessineSalleVoisine(id, temps, lh);   // la trattoria est dans l'autre rue, derrière l'angle
       cx.restore();
     }
     const p = positionRue();

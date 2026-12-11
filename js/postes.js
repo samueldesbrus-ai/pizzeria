@@ -156,7 +156,7 @@ function serviceTrattoria() {
     marque('pate');
   }
 }
-const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); } };
+const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); if (e === 'encaisse') annonce(`${meteoAnnonce()[0].toUpperCase()}${meteoAnnonce().slice(1)}. La journée commence.`); } };
 function sert(c, a) {
   c.servi = a?.nom; c.etat = 'mange'; c.t = 0;
   libereCommande(c); marque('servi');

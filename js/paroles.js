@@ -16,6 +16,9 @@ function meteoDuJour(j = S.jour || 1) {
   return r < (ete ? .42 : .3) ? 'soleil' : r < (ete ? .58 : .36) ? 'chaleur' : r < .82 ? 'gris' : 'pluie';
 }
 const METEO_TEXTE = { soleil: 'grand soleil sur Paris', chaleur: 'il fait déjà chaud', gris: 'ciel gris', pluie: 'il pleut sur Paris' };
+const ABREGE_JOUR = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const dateCourte = (d = dateDuJour()) => `${ABREGE_JOUR[d.getDay()]} ${d.getDate()} ${MOIS_COURT[d.getMonth()]}`;
 const meteoAnnonce = () => `${dateTexte()} · ${METEO_TEXTE[meteoDuJour()]}`;
 
 // ---------------- l'époque (n'apparaît qu'aux bonnes dates) ----------------
