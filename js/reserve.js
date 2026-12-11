@@ -47,7 +47,7 @@ function reserve() {
 const stockDe = k => { const r = reserve()[k]; return r.maison + r.italie; };
 const faisable = rec => Object.entries(COMPOSITION[rec] || {}).every(([k, n]) => stockDe(k) >= n);
 const carteServie = () => carteActive().filter(faisable);
-const coutMatiere = rec => arrondiF(Object.entries(COMPOSITION[rec] || {}).reduce((s, [k, n]) => s + INGREDIENTS[k].prix * n, 0));
+const coutMatiere = rec => arrondiF(Object.entries(COMPOSITION[rec] || {}).reduce((s, [k, n]) => s + INGREDIENTS[k].prix * coefMarche(k) * n, 0));
 const bonusQualite = c => c.qualite ? arrondiF(.5 * c.qualite) : 0;   // tout importé d'Italie : jusqu'à 50 centimes de pourboire en plus
 
 function consomme(rec) {   // à la commande ; rend la part d'ingrédients importés d'Italie (0 à 1)
@@ -77,7 +77,7 @@ function signaleReserveVide() {
 const enUrgence = () => S.vus.encaisse && restaurantOuvert();
 const remiseActive = lot => S.credit?.du > 0 ? 0 : lot.remise;   // pas de remise tant qu'on doit de l'argent à l'épicier
 function prixLot(k, lot, gamme = S.gamme, urgence = false) {
-  return arrondiF(INGREDIENTS[k].prix * GAMMES[gamme].coef * lot.n * (1 - (urgence ? 0 : remiseActive(lot))) * (urgence ? MAJORATION_URGENCE : 1));
+  return arrondiF(INGREDIENTS[k].prix * coefMarche(k) * GAMMES[gamme].coef * lot.n * (1 - (urgence ? 0 : remiseActive(lot))) * (urgence ? MAJORATION_URGENCE : 1));
 }
 const creditPossible = () => (S.credit?.fois || 0) < CREDITS_MAX;
 function paie(prix) {   // comptant, ou sur l'ardoise si l'épicier a accepté de faire crédit pendant cette visite
@@ -160,6 +160,7 @@ function rendBoutique(liste) {   // chez l'épicier : on voit la caisse baisser 
   const tete = articleGestion(liste, `Dans ta caisse : ${francs(Math.floor(S.argent * 20) / 20)}`,
     (salairesDuSoir() ? `Garde ${francs(salairesDuSoir())} pour les salaires de ce soir. ` : '') + 'Les gros lots se négocient.');
   tete.classList.add('sous-carnet');
+  if (boutique !== 'Pietro') for (const n of nouvellesGiuseppe()) articleGestion(liste, 'Giuseppe', `« ${n} »`).classList.add('sous-carnet');
   for (const [g, gm] of Object.entries(GAMMES)) {
     const b = boutonCarnet(gm.nom + (g === 'italie' ? ' · +60 %' : ''), () => { S.gamme = g; sauve(); rendCarnet(); });
     b.setAttribute('aria-pressed', String(S.gamme === g)); tete.append(b);

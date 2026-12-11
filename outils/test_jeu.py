@@ -217,6 +217,36 @@ def t_paroles(nav):
     j.fin()
 
 
+def t_fond(nav):
+    """Économie de fond : affluence, prix réglables, mode, marché, loyer du samedi, faillite en deux temps, chapitres."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    r = j.js("""() => { S.jour = 6; const sam = affluence(); S.jour = 1; const lun = affluence(); return [sam > lun, dateDuJour(6).getDay()]; }""")
+    assert r == [True, 6], r
+    # prix : ±20 % par 50 c, l'ardoise du joueur borne
+    r = j.js("""() => { for (let i = 0; i < 9; i++) changePrix('margherita', 1); const haut = prixDe('margherita');
+      for (let i = 0; i < 20; i++) changePrix('margherita', -1); return [haut, prixDe('margherita'), effetPrix() > 1]; }""")
+    assert r == [3.5, 2.5, True], r
+    j.js("() => { delete S.prix; }")
+    # mode et marché : une pizza à la mode un mercredi, un ingrédient qui change de prix
+    r = j.js("""() => { S.recettes = { margherita: 1, marinara: 1, napoletana: 1 }; S.jour = 10; const m = modeDuJour(10);
+      return [!!m && m.etat, !!marcheDuJour(6), nouvellesGiuseppe().length >= 1]; }""")
+    assert r[0] in ('vogue', 'lasse') and r[1] and r[2], r
+    # loyer : samedi payé ; samedi suivant sans argent → délai ; encore → faillite (rechute) ; deuxième → fin
+    r = j.js("""() => { const out = []; S.loyerSamedis = 0; S.loyerRetard = 0; S.jour = 6;
+      let l = loyerDuSoir(100); out.push(l.paye, l.faillite);
+      S.jour = 13; l = loyerDuSoir(0); out.push(l.paye, l.faillite, S.loyerRetard);
+      S.jour = 20; l = loyerDuSoir(0); out.push(l.faillite); return out; }""")
+    assert r == [12, False, 0, False, 12, True], r
+    j.js("() => { faillite(); }")
+    j.attend("document.querySelector('#carte.ouverte') && S.faillites === 1 && equipe.length === 0", 5)
+    j.capture('rechute'); j.ferme_cartes()
+    # chapitres : trois soirs gagnants → une pensée
+    r = j.js("""() => { S.chapitre = 1; S.serieGains = 0; const a = chapitreDuSoir(5, true), b = chapitreDuSoir(5, true), c = chapitreDuSoir(5, true); return [!!a, !!b, !!c, S.chapitre]; }""")
+    assert r == [False, False, True, 2], r
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

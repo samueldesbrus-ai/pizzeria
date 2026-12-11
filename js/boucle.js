@@ -86,7 +86,7 @@ function maj(dt) {
   if (prochaineArrivee <= 0 && restaurantOuvert()) {
     nouveauClient();
     const ard = nb('ardoise') - S.chantiers.filter(m => m.type === 'ardoise').length + (a_('ardoise-mur') ? 1 : 0);
-    prochaineArrivee = R.arrivee / (reputation() * rythmeRepas() * MOD.arrivee * (1 + .1 * (carteActive().length - 1)) * (1 + .2 * ard * MOD.ardoise)) * (.75 + Math.random() * .5);
+    prochaineArrivee = R.arrivee / (reputation() * rythmeRepas() * MOD.arrivee * affluence() * (1 + .1 * (carteActive().length - 1)) * (1 + .2 * ard * MOD.ardoise)) * (.75 + Math.random() * .5);
   }
   for (const c of clients) {
     c.t += dt;

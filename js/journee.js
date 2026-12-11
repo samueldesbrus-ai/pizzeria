@@ -85,6 +85,7 @@ function rassembleEmploye(a, dt) {   // appelé par l'IA des employés : true si
 }
 function payeEtFerme() {   // le bouton du bilan : les salaires sont versés, chacun rentre
   S.bilanFait = journee().jour; sauve();
+  if (S.failliteAVenir) { S.failliteAVenir = false; faillite(); }
   bilanEnCours = false;
   soir = { etape: 'depart', t: 0 };
   for (const a of equipe) { a.chemin = null; a.parti = false; }
@@ -162,6 +163,8 @@ function ouvreBilan() {
   const du = payes.reduce((t, a) => t + SALAIRES[metierPaye(a)], 0);
   const verse = Math.min(du, Math.max(0, S.argent));
   S.argent -= verse;
+  // 1 bis. le loyer, le samedi
+  const loyer = loyerDuSoir(S.argent); S.argent -= loyer.paye;
   // 2. l'ardoise de l'épicier
   const credit = reserve() && S.credit;
   let rembourse = 0;
@@ -170,7 +173,7 @@ function ouvreBilan() {
     if (credit.du <= 0) { credit.du = 0; credit.fois = 0; }
   }
   const depenses = Math.max(0, j.argentDebut + j.recettes - S.argent), solde = S.argent - j.argentDebut;
-  const autres = Math.max(0, depenses - j.courses - verse - rembourse);
+  const autres = Math.max(0, depenses - j.courses - verse - rembourse - loyer.paye);
   const rep = reputation(), ecart = j.repDebut == null ? 0 : rep - j.repDebut;
   const f = v => v.toFixed(2).replace('.', ',');
   const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -179,6 +182,7 @@ function ouvreBilan() {
   if (j.courses) lignes.push(`Courses : − ${francs(j.courses)}`);
   if (du) lignes.push(`Salaires : − ${francs(verse)}${verse < du ? ' sur ' + francs(du) : ''} (${payes.map(a => NOM_AFF[a.nom] || a.nom).join(', ')})`);
   if (autres >= .05) lignes.push(`Achats pour la salle : − ${francs(autres)}`);
+  lignes.push(...loyer.lignes);
   if (rembourse) lignes.push(`Ardoise de l’épicier : − ${francs(rembourse)}` + (credit.du ? `, il reste ${francs(credit.du)}` : ', soldée'));
   lignes.push(`${solde >= 0 ? 'Gagné' : 'Perdu'} aujourd’hui : ${francs(Math.abs(arrondiF(solde)))} · ★ ${f(rep)}` + (Math.abs(ecart) >= .01 ? ` (${ecart > 0 ? '+' : '−'}${f(Math.abs(ecart))})` : ''));
   if (verse < du) {
@@ -187,6 +191,10 @@ function ouvreBilan() {
     if (payes.some(a => a.nom === 'giulia')) { S.giuliaImpayee = (S.giuliaImpayee || 0) + 1; lignes.push('Giulia ne dit rien. Mais elle s’en souviendra.'); }
   } else if (S.impayes) { S.impayes--; if (!S.impayes) lignes.push('Tout le monde est payé : l’équipe retrouve le sourire.'); }
   const mot = motDuSoir(solde); if (mot) lignes.push(mot);   // un mot de l'équipe rassemblée autour du chef
+  S.servisTotal = (S.servisTotal || 0) + j.servis;
+  const pensee = chapitreDuSoir(solde, verse >= du); if (pensee) lignes.push(pensee);   // l'ascension de Marco : une pensée, pas une liste
+  // faillite : loyer impayé deux samedis, ou plus de quoi payer personne trois soirs de suite, caisse vide et plus de crédit
+  S.failliteAVenir = loyer.faillite || ((S.impayes || 0) >= 3 && S.argent < 1 && !creditPossible());
   S.hier = { ...j.conso };
   CARTES.bilan = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau`, titre: 'Le cahier de comptes', texte: lignes.join('\n') };
   carte('bilan', [{ txt: verse < du ? 'Fermer, sans tout payer' : 'Payer l’équipe et fermer', act: payeEtFerme }], true);

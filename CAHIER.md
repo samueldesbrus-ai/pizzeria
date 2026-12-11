@@ -76,7 +76,7 @@ Décisions de Samuel (10 déc.) ; document de travail : https://claude.ai/artifa
 - **Salaires du soir** dans le bilan : commis 12 F, serveuse 14 F, caisse 15 F, pizzaiolo 20 F. Impayés : l’équipe ralentit (−15 % par soir impayé), Giulia s’en souvient (`S.giuliaImpayee`).
 - **Crédit de l’épicier** : jamais sans le demander (« Demander crédit », carte de confirmation) ; deux fois au plus, 10 % d’intérêt, remboursé au bilan ; pas de remise sur volume tant que l’ardoise court.
 - Le bilan est « Le cahier de comptes » : servis, recettes, courses, salaires, achats pour la salle, ardoise, gain.
-- Pas encore : loyer (non tranché), courses à pied dans la rue (quand la rue de face sera prête), mode des ingrédients.
+- Pas encore : courses à pied dans la rue (quand la rue de face sera prête).
 
 ## Les lieux
 - **Boui-boui** (1 080 × 1 920) : la cloison s'ouvre, puis la rénovation apporte finitions et cuisine ouverte (deux plans, second four).
@@ -184,3 +184,11 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Giulia (`ligneGiulia`) : d'abord comme les autres ; puis, au plus un pas par jour et seulement après plusieurs jours ensemble, quatre fils qui avancent doucement et reviennent sur ce qui a été dit (Naples et la mer, sa famille à Belleville, son père venu de Turin, ses cours de sténo). Impayée, elle est plus froide. Les autres ne le remarquent que tard (après cinq pas et le huitième jour) et rarement (1 fois sur 10).
 - Clients : habitués reconnus à la troisième visite (`S.visites`), impatience quand l'attente dure, salle pleine, météo, l'époque (Tour de France 1964, yé-yé, Parapluies de Cherbourg, Gendarme de Saint-Tropez à partir de septembre…). Clients entre eux : de temps en temps, deux convives d'une même table échangent deux répliques.
 - Voisins : selon la météo, le matin, le soir et l'époque, ils ont d'autres mots que leur bonjour habituel.
+
+## Économie de fond (js/economie.js) — décisions de Samuel, 11 déc.
+- **Affluence** : selon le jour (lundi ×0,8 … samedi ×1,3, dimanche ×1,1) et la météo (pluie ×1,15, chaleur ×0,85), multipliée dans le rythme d'arrivée.
+- **Prix réglables** : prix conseillé (1964) ± 20 %, par 50 centimes (Carnet › Carte, « − 50 c / + 50 c »). Plus cher : moins de monde (moyenne de la carte, ×0,7 à ×1,3) et la pizza se choisit moins ; moins cher : l'inverse. Le client paie `prixDe(k)`.
+- **Mode** : chaque semaine, une pizza connue est à la mode du mercredi au vendredi (choisie 3 fois plus, +10 % de monde si on la sert), puis elle lasse deux jours (×0,7). **Marché** : tous les cinq jours, un ingrédient est en pénurie (×1,35) ou en arrivage (×0,75) pendant trois jours. Giuseppe l'annonce (boutique, rue) ; les clients en parlent.
+- **Loyer du samedi** : 12 F (boui-boui), 50 F (trattoria), chacun sur sa caisse. Madame Lefèvre, la propriétaire, passe au bilan. Faute d'argent, elle patiente une semaine ; le samedi suivant, c'est le double ; encore impayé → faillite.
+- **Faillite** (aussi : impayés trois soirs, caisse vide, plus de crédit) : la première est une rechute (meubles saisis sauf une table, l'équipe s'en va, dettes effacées, plus de crédit) ; la deuxième met fin à la partie (épilogue, on recommence).
+- **Chapitres discrets** de l'ascension de Marco (`S.chapitre`) : vivre de son travail (3 soirs gagnants de suite) → faire marcher la boutique (★ 2,2 et 80 clients servis) → faire vivre ses amis (3 employés payés 5 soirs de suite) → l'héritage (la trattoria tourne et 600 F en caisse) → devenir incontournable. Pas de liste : une pensée de Marco dans le cahier du soir, et Giulia y prend de plus en plus de place.

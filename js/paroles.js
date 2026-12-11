@@ -200,6 +200,7 @@ function motClient(c) {
   if (c.etat === 'attend' && (c.attente || 0) > R.patienceTable * .55) return IMPATIENCE;
   if ((S.visites?.[c.nom] || 0) >= 3 && !c.reconnu) { c.reconnu = true; return HABITUES; }
   if (total && occupees / total > .8 && Math.random() < .5) return SALLE_PLEINE;
+  const mode = typeof motsModeClient === 'function' && motsModeClient(); if (mode && Math.random() < .45) return mode;
   const r = Math.random();
   if (r < .3) return MOTS_METEO_CLIENTS[meteoDuJour()];
   if (r < .55 && motsEpoque().length) return motsEpoque();
@@ -245,6 +246,7 @@ const VOISINS_CONTEXTE = {
 };
 function bonjourVoisin(voisin) {
   const m = momentDuJour(), ctx = [];
+  if (voisin.boutique && typeof nouvellesGiuseppe === 'function') { const n = nouvellesGiuseppe(); if (n.length && Math.random() < .7) return ['Quoi de neuf, Giuseppe ?', n[Math.floor(Math.random() * n.length)]]; }
   const meteo = meteoDuJour(); if (VOISINS_CONTEXTE[meteo] && Math.random() < .35) ctx.push(...VOISINS_CONTEXTE[meteo]);
   if (m?.id === 'matin' && Math.random() < .25) ctx.push(...VOISINS_CONTEXTE.matin);
   if ((m?.id === 'soir' || m?.id === 'apresmidi' && heureService > 1000) && Math.random() < .25) ctx.push(...VOISINS_CONTEXTE.soir);

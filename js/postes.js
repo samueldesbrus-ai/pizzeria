@@ -166,7 +166,7 @@ function sert(c, a) {
 function paye(c) {
   if (c.sansSou) { noteClient(c, false); return payeSansSou(c); }
   const rec = RECETTES[c.commande], gout = (GOUTS[c.nom] || []).includes(c.commande) ? .5 : 0;
-  const n = arrondiF(rec.prix + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c));
+  const n = arrondiF(prixDe(c.commande) + gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c));
   bilanClient(c, false);
   S.argent += n; noteServi(n); son('caisse', .45);
   if (RESTAURANT === 'trattoria') {

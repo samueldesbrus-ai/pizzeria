@@ -88,7 +88,7 @@ function rendCarnet() {
       const d = document.createElement('div'); d.className = 'article';
       const ic = document.createElement('canvas'); ic.width = 90; ic.height = 90; pizzaIcone(ic.getContext('2d'), 45, 45, 38, k); d.appendChild(ic);
       const t = document.createElement('div'); t.className = 'txt';
-      t.innerHTML = `<b>${rec.nom}</b> — ${francs(rec.prix)} · matière ${francs(coutMatiere(k))}${S.recettes[k] && !faisable(k) ? ' · <i>rayée : réserve vide</i>' : ''}<br><small>${rec.desc}<br>Pâte ${String(rec.pate).replace('.', ',')} s · four ${rec.four} s</small>`; d.appendChild(t);
+      t.innerHTML = `<b>${rec.nom}</b> — ${francs(prixDe(k))}${prixDe(k) !== rec.prix ? ` <small>(conseillé ${francs(rec.prix)})</small>` : ''} · matière ${francs(coutMatiere(k))}${S.recettes[k] && !faisable(k) ? ' · <i>rayée : réserve vide</i>' : ''}<br><small>${rec.desc}<br>Pâte ${String(rec.pate).replace('.', ',')} s · four ${rec.four} s</small>`; d.appendChild(t);
       const b = document.createElement('button');
       if (!S.recettes[k]) {
         const bloque = rec.travaux && !a_('cloison') ? 'Après les travaux' : rec.rep && reputation() < rec.rep ? `★ ${String(rec.rep).replace('.', ',')} requise` : S.argent < rec.cout ? francs(rec.cout) : '';
@@ -97,6 +97,11 @@ function rendCarnet() {
       } else {
         const actif = !!S.carte[k]; b.textContent = actif ? 'À la carte' : 'Retirée'; b.className = actif ? 'on' : 'off';
         b.onclick = () => { if (actif && carteActive().length <= 1) return; S.carte[k] = actif ? 0 : 1; sauve(); rendCarnet(); };
+        // le prix : 50 centimes de moins ou de plus, à 20 % au plus du prix conseillé
+        const r = document.createElement('div'); r.className = 'reglage-prix';
+        const pas = S.prix?.[k] || 0;
+        r.append(boutonCarnet('− 50 c', () => { changePrix(k, -1); rendCarnet(); }, pas <= -ecartMax(k)), boutonCarnet('+ 50 c', () => { changePrix(k, 1); rendCarnet(); }, pas >= ecartMax(k)));
+        t.appendChild(r);
       }
       d.appendChild(b); liste.appendChild(d);
     }

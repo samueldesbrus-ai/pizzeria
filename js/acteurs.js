@@ -140,7 +140,7 @@ function entreeClient(c) {
 function commandeClient(nom, carte) {
   carte = carte.filter(faisable);   // la réserve décide de ce qui reste sur l'ardoise
   if (!carte.length) return null;
-  const poids = carte.map(k => ((GOUTS[nom] || []).includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1));
+  const poids = carte.map(k => ((GOUTS[nom] || []).includes(k) ? 3 : RECETTES[k].secret ? 2 : 1) * (RECETTES[k].rep && reputation() < RECETTES[k].rep ? .3 : 1) * attraitPrix(k) * attraitMode(k));
   let r = Math.random() * poids.reduce((a, b) => a + b, 0);
   return carte.find((_, i) => (r -= poids[i]) <= 0) || carte[0];
 }
