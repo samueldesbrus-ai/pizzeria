@@ -113,11 +113,11 @@ function vitres(g) {    // les vitres et l'ouverture de la porte
 
 function bougeRueFace(dx, dy) {
   if (heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
+  if ((dx < 0 && heros.x + dx < RUE_X[0]) || (dy < -Math.abs(dx) && heros.x < COINS.trattoria.pied.x + 150)) { auCoin('pizzeria'); return; }   // la rue de côté, derrière le Café des Acacias : la rue des Lilas
   const y = heros.y + dy;
   const dansPorte = heros.x >= PORTE_Z.x0 && heros.x <= PORTE_Z.x1;
   if (y < SEUIL_RUE) { if (dansPorte && libre(heros.x, y)) heros.y = y; return; }
   const x = heros.x + dx;
-  if (dx < 0 && x < RUE_X[0]) { tourneCoin('pizzeria'); return; }   // le Café des Acacias fait l'angle avec la rue des Lilas
   if (dx > 0 && x > FIN_RUE_A) marcoAuBoutDroit();                    // la barrière de travaux, à l'angle de la rue B
   let yy = y;   // on longe librement la façade, marche de la porte comprise
   if (!contreLampadaire(x, heros.y)) heros.x = borne(x, RUE_X[0], FIN_RUE_A);
@@ -174,6 +174,7 @@ function dessineRueFace(temps) {
   const lw = vw / zoom, lh = h;
   const centreX = xFace + (xSalle - xFace) * e, centreY = yFace + (ySalle - yFace) * e;
   cam.x = centreX - lw / 2; cam.y = centreY - lh / 2;
+  cadragePassage();
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#2b1a10'; cx.fillRect(0, 0, cv.width, cv.height);
   const k = zoom * dpr;
   cx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
@@ -229,17 +230,6 @@ function dessineRueFace(temps) {
     cx.fillStyle = '#f2b632'; cx.strokeStyle = '#4a2a18'; cx.lineWidth = 4;
     cx.beginPath(); cx.moveTo(bx, by - 34); cx.lineTo(bx - 24, by); cx.lineTo(bx - 10, by); cx.lineTo(bx - 10, by + 28); cx.lineTo(bx + 10, by + 28); cx.lineTo(bx + 10, by); cx.lineTo(bx + 24, by); cx.closePath(); cx.fill(); cx.stroke();
   }
-  // 6. la mini-carte de la rue, quand on est dehors
-  if (e < .5) {
-    cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalAlpha = 1 - e * 2;
-    const long = RUE_X[1] - RUE_X[0] + 120, mw = Math.min(vw - 24, 520), mh = mw / long * TRANCHE.h, mx = (vw - mw) / 2, my = 58;
-    cx.fillStyle = 'rgba(43,26,16,.85)'; cx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
-    RUE_A.forEach((_, i) => cx.drawImage(IMG['rue-a' + (i + 1)], mx + i * mw / RUE_A.length, my, mw / RUE_A.length + .5, mh));
-    const vers = x => mx + (x - origineTranche(0)) / long * mw;
-    cx.strokeStyle = '#fae1a3'; cx.lineWidth = 2; cx.strokeRect(vers(cam.x), my, lw / long * mw, mh);
-    cx.fillStyle = '#b8362a'; cx.beginPath(); cx.arc(vers(heros.x), my + mh - 3, 4, 0, Math.PI * 2); cx.fill();
-    cx.restore();
-  }
 }
 
 // Au bout droit, la rue B (rue du Temple) viendra par l'angle de l'épicerie ; en attendant, une barrière de travaux (choix de Samuel, 11 déc.).
@@ -290,65 +280,88 @@ function dessineBarriere(temps) {   // deux tréteaux, deux planches à bandes r
 }
 
 // ---------------- le coin de rue ----------------
-// La rue des Lilas (vue de dessus) s'arrête à l'angle ; la rue A (de face) y continue par son bout gauche, le Café des Acacias.
-// Passer l'angle : un travelling sans coupure. Les deux rues sont mises bout à bout comme un panorama, l'arête de l'angle entre elles ;
-// la caméra glisse de l'une à l'autre pendant que Marco continue de marcher, de sa place dans l'ancienne rue à sa place dans la nouvelle.
-const COIN_LILAS = DEVANTURES.trattoria - 40;        // dans la rue des Lilas, l'angle (au-delà : la rue A)
-const DUREE_VIRAGE = .9;
+// Au bout de chaque rue, une rue de côté s'enfonce dans le décor : au bout gauche de la rue des Acacias, derrière le Café, c'est la rue des Lilas ;
+// au bout droit de la rue des Lilas, c'est la rue des Acacias (en attendant son image, la rue de côté peinte sur la tranche du Café, retournée).
+// Tourner le coin (demande de Samuel, 11 déc.) : Marco va au bout, monte dans la rue de côté, de dos, de plus en plus petit, la caméra s'approche ;
+// puis on le retrouve au fond de la rue de côté de l'autre rue, de face, qui revient vers nous pendant que la caméra recule. Même taille de personnages des deux côtés.
+const COIN_LILAS = DEVANTURES.trattoria - 40;        // dans la rue des Lilas, la dernière façade (au-delà : l'angle)
+const RUELLE = { x0: 0, x1: 200, fuite: { x: 203, y: 668 }, pied: { x: 150, y: 833 } };   // la rue de côté sur la tranche du Café (coordonnées de l'image)
+const COINS = {   // pour chaque rue : où Marco se place au coin (pied), le point de fuite de la rue de côté (fuite), et son ordonnée « d'horizon »
+  trattoria: { pied: { x: origineTranche(0) + RUELLE.pied.x, y: imgY(RUELLE.pied.y) }, fuite: { x: origineTranche(0) + RUELLE.fuite.x, y: imgY(RUELLE.fuite.y) } },
+  pizzeria: { pied: { x: COIN_LILAS + 40 + (RUELLE.x1 - RUELLE.pied.x), y: SEUIL_RUE + 110 }, fuite: { x: COIN_LILAS + 40 + (RUELLE.x1 - RUELLE.fuite.x) + 6, y: SEUIL_RUE - (800 - RUELLE.fuite.y) } },
+};
+const FIN_LILAS = COINS.pizzeria.pied.x + 10;        // Marco ne va pas plus loin à droite dans la rue des Lilas
+const T_RUELLE = 1.25, T_FONDU = .35, LOIN = .16, ZOOM_RUELLE = 1.9;
 let virage = null, marcoCache = false;
-const ecranVirage = { neuf: document.createElement('canvas'), fond: document.createElement('canvas') };
-function photoSansMarco(temps) {   // la rue qu'on quitte, telle qu'à l'écran, sans Marco (il continue de marcher par-dessus)
-  marcoCache = true;
-  if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
-  dessineNuit();
-  marcoCache = false;
-  const photo = document.createElement('canvas'); photo.width = cv.width; photo.height = cv.height;
-  photo.getContext('2d').drawImage(cv, 0, 0);
-  return photo;
-}
-function tourneCoin(vers) {
-  if (virage || (vers === 'trattoria' && !rueAPrete())) return;
-  const temps = performance.now(), photo = photoSansMarco(temps);
-  const de = { x: (heros.x - cam.x) * zoom, y: (heros.y - cam.y) * zoom, z: zoom };   // Marco à l'écran, dans l'ancienne rue
-  virage = { photo, de, t: 0, sens: vers === 'trattoria' ? 1 : -1 };
-  bullesEquipe = bullesEquipe.filter(b => b.qui !== heros);   // ce que Marco disait reste dans l'autre rue
-  if (vers === 'trattoria') {
-    entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x);
-    Object.assign(heros, { x: RUE_X[0] + 70, y: SEUIL_RUE + 90, dir: 2 }); bascule = 0;
-  } else {
-    entreRestaurant('pizzeria', COIN_LILAS - 50);
-    Object.assign(heros, { x: COIN_LILAS - 50, y: SEUIL_RUE + 120, dir: 6 });
-  }
-  son('clochette', .12);
-}
-function dessineVirage(temps) {
-  if (!virage) return;
-  virage.t0 ??= temps; virage.t = (temps - virage.t0) / 1000;   // au temps réel : une image lente ne ralentit pas le travelling
-  const p = Math.min(1, virage.t / DUREE_VIRAGE), e = p * p * (3 - 2 * p), w = cv.width, h = cv.height, s = virage.sens;
-  const { neuf, fond } = ecranVirage;
-  for (const c of [neuf, fond]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  neuf.getContext('2d').drawImage(cv, 0, 0);
-  // le panorama : la rue qu'on quitte file d'un côté, la nouvelle arrive de l'autre, collée à elle
-  const dx = Math.round(-s * w * e);
-  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
-  cx.drawImage(virage.photo, dx, 0);
-  cx.drawImage(neuf, dx + s * w, 0);
-  const coupe = s > 0 ? dx + w : dx;                     // l'arête de l'angle, dans l'ombre
-  const ombre = cx.createLinearGradient(coupe - 90 * dpr, 0, coupe + 90 * dpr, 0);
-  ombre.addColorStop(0, 'rgba(20,12,6,0)'); ombre.addColorStop(.5, 'rgba(20,12,6,.5)'); ombre.addColorStop(1, 'rgba(20,12,6,0)');
-  cx.fillStyle = ombre; cx.fillRect(coupe - 90 * dpr, 0, 180 * dpr, h);
-  // Marco, de sa place dans l'ancienne rue (qui file) à sa place dans la nouvelle (qui arrive), sans jamais quitter l'image
-  const de = virage.de, vers = { x: (heros.x - cam.x) * zoom, y: (heros.y - cam.y) * zoom, z: zoom }, d = s * vw;
-  const X = (de.x - d * e) * (1 - e) + (vers.x + d * (1 - e)) * e, Y = de.y + (vers.y - de.y) * e;
-  const z = Math.exp(Math.log(de.z) * (1 - e) + Math.log(vers.z) * e), k = z * dpr;
-  const nuit = nuitK >= .01, f = fond.getContext('2d');
-  if (nuit) { f.globalCompositeOperation = 'copy'; f.drawImage(cv, 0, 0); cx.clearRect(0, 0, w, h); }   // comme figuresDeNuit : Marco sur un calque assombri à part
-  cx.setTransform(k, 0, 0, k, (X - heros.x * z) * dpr, (Y - heros.y * z) * dpr); dessineActeur(heros, temps);
-  if (nuit) {
-    cx.setTransform(1, 0, 0, 1, 0, 0);
-    cx.globalCompositeOperation = 'source-atop'; cx.drawImage(voileNuit(false), 0, 0);
-    cx.globalCompositeOperation = 'destination-over'; cx.drawImage(fond, 0, 0);
-  }
+function dessineAngleLilas() {   // au bout droit de la rue des Lilas : la rue de côté, prise sur la tranche du Café et retournée (sans le Café)
+  const im = IMG['rue-a1'], x0 = COIN_LILAS + 40, l = RUELLE.x1 - RUELLE.x0;
+  if (!im) return;
+  cx.save(); cx.translate(x0 + l, 0); cx.scale(-1, 1);
+  cx.drawImage(im, RUELLE.x0, 0, l, TRANCHE.sol, 0, SEUIL_RUE - TRANCHE.sol, l, TRANCHE.sol);
   cx.restore();
-  if (p >= 1) virage = null;
+  const ombre = cx.createLinearGradient(x0, 0, x0 + 40, 0);   // l'arête de la dernière façade
+  ombre.addColorStop(0, 'rgba(30,18,10,.35)'); ombre.addColorStop(1, 'rgba(30,18,10,0)');
+  cx.fillStyle = ombre; cx.fillRect(x0, SEUIL_RUE - TRANCHE.sol, 40, TRANCHE.sol);
+}
+function auCoin(vers) {   // Marco prend la rue de côté ; vers = le restaurant de l'autre rue
+  if (virage || (vers === 'trattoria' && !rueAPrete())) return false;
+  const ici = COINS[RESTAURANT === 'trattoria' ? 'trattoria' : 'pizzeria'];
+  virage = { vers, phase: 'va', t: 0, coin: ici, vue: null, depart: { x: heros.x, y: heros.y } };
+  bullesEquipe = bullesEquipe.filter(b => b.qui !== heros);   // ce que Marco disait reste dans l'autre rue
+  return true;
+}
+const tourneCoin = vers => auCoin(vers);   // ancien nom (tests)
+function vueRuelle(coin, u) {   // u : 0 au coin, 1 au fond de la rue de côté ; la place de Marco (décalage dessiné) et sa taille
+  const p = coin.pied, f = coin.fuite, horizon = f.y - 10;
+  const fin = horizon + LOIN * (p.y - horizon);                  // on s'arrête quand il est tout petit
+  const y = p.y + (fin - p.y) * u, x = p.x + (f.x - p.x) * (p.y - y) / (p.y - f.y);
+  return { dx: x - p.x, dy: y - p.y, s: (y - horizon) / (p.y - horizon) };
+}
+function majPassage(dt) {
+  const v = virage; v.t += dt;
+  heros.bouge = true; heros.poste = null;
+  if (v.phase === 'va') {   // il marche jusqu'au coin, sur le trottoir
+    const p = v.coin.pied, d = Math.hypot(p.x - heros.x, p.y - heros.y), pas = R.vHeros * dt;
+    if (d > pas) { heros.x += (p.x - heros.x) / d * pas; heros.y += (p.y - heros.y) / d * pas; heros.dir = dirDe(p.x - heros.x, p.y - heros.y); avancePas(heros, pas, 'marco'); return; }
+    Object.assign(heros, { x: p.x, y: p.y }); Object.assign(v, { phase: 'monte', t: 0 });
+  }
+  if (v.phase === 'monte' || v.phase === 'descend') {
+    const u = Math.min(1, v.t / T_RUELLE), w = v.phase === 'monte' ? u : 1 - u;
+    v.vue = vueRuelle(v.coin, w);
+    heros.dir = v.phase === 'monte' ? 4 : 0;                       // de dos en s'enfonçant, de face en revenant
+    avancePas(heros, R.vHeros * dt * v.vue.s, 'marco');
+    v.zoom = 1 + (ZOOM_RUELLE - 1) * (v.phase === 'monte' ? u * u : (1 - u) * (1 - u));
+    if (u < 1) return;
+    if (v.phase === 'descend') { virage = null; return; }
+    // au fond de la rue de côté : on passe dans l'autre rue, Marco au fond de sa rue de côté à elle
+    v.photo = photoEcran();
+    if (v.vers === 'trattoria') { entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x); bascule = 0; }
+    else entreRestaurant('pizzeria', COIN_LILAS);
+    const la = COINS[v.vers === 'trattoria' ? 'trattoria' : 'pizzeria'];
+    Object.assign(heros, { x: la.pied.x, y: la.pied.y, dir: 0 });
+    Object.assign(v, { phase: 'descend', t: 0, coin: la, vue: vueRuelle(la, 1), fondu: 1 });
+  }
+}
+function photoEcran() { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; }
+function cadragePassage() {   // la caméra s'approche du fond de la rue de côté (appelé une fois zoom et cam calculés)
+  const v = virage;
+  if (!v?.zoom || v.zoom <= 1.001) return;
+  const f = v.coin.fuite, sx = (f.x - cam.x) * zoom, sy = (f.y - cam.y) * zoom;   // où est le fond de la ruelle à l'écran
+  const a = (v.zoom - 1) / (ZOOM_RUELLE - 1), tx = sx + (vw / 2 - sx) * a * .6, ty = sy + (vh * .45 - sy) * a * .6;
+  zoom *= v.zoom; cam.x = f.x - tx / zoom; cam.y = f.y - ty / zoom;
+}
+function dessineVirage(temps) {   // le court fondu d'une ruelle à l'autre, au moment où Marco n'est plus qu'un point
+  const v = virage;
+  if (!v?.photo) return;
+  v.fondu = Math.max(0, 1 - v.t / T_FONDU);
+  if (v.fondu <= 0) { v.photo = null; return; }
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = v.fondu; cx.drawImage(v.photo, 0, 0); cx.restore();
+}
+function marcoDansRuelle(dessine) {   // Marco dessiné à sa place dans la rue de côté : décalé et réduit autour de ses pieds
+  const v = virage?.vue;
+  if (!v) return dessine();
+  cx.save(); cx.translate(heros.x + v.dx, heros.y + v.dy); cx.scale(v.s, v.s); cx.translate(-heros.x, -heros.y);
+  if (v.s < .3) cx.globalAlpha *= Math.max(0, (v.s - LOIN) / (.3 - LOIN)) * .7 + .3;
+  dessine();
+  cx.restore();
 }

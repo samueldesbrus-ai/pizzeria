@@ -249,7 +249,12 @@ function dessinePaton(x, y, largeur) {
   }
 }
 function dessineActeur(a, temps) {
-  if (a === heros && marcoCache || a.rentre) return;   // a.rentre : parti chez lui avant la fermeture (js/candidats.js)
+  if (a.rentre) return;   // a.rentre : parti chez lui avant la fermeture (js/candidats.js)
+  if (a === heros && virage?.vue && !dessineActeur.ruelle) {   // au coin de rue : Marco dans la rue de côté (js/ruefront.js)
+    dessineActeur.ruelle = true;
+    try { marcoDansRuelle(() => dessineActeur(a, temps)); } finally { dessineActeur.ruelle = false; }
+    return;
+  }
   const horsFace = RESTAURANT === 'trattoria' && PREPARATION[a.poste] && a.y <= PREPARATION[a.poste].y + 4;
   const auPlan = !horsFace && a.travail === 'petrit' && (a.nom === 'marco' || metier(a) === 'commis') && IMG[a.nom + '-travail'];
   ombre(a.x, a.y - (auPlan ? PETRIR_DY : 0), 30);
@@ -845,33 +850,44 @@ function calqueSalle(temps, lh, principale, jointure) {
 }
 
 function dessine(temps) {
-  marcoCache = !!virage;                // au coin de rue, Marco est dessiné par-dessus le travelling (dessineVirage)
   if (dansPiece) dessinePiece(temps);   // chez Giuseppe, ou dans la réserve
   else if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
   dessineNuit();
-  marcoCache = false;
   dessineVirage(temps);
   dessineSurcouche(temps);
   dessineFondu();
 }
+let cadrageDehors = null, tCadrage = 0;
+function majCadrageDehors(temps, dehors) {   // 0 = cadrage de la salle, 1 = cadrage de la rue ; glisse en 0,6 s
+  const dt = Math.min(.1, Math.max(0, (temps - tCadrage) / 1000)); tCadrage = temps;
+  if (cadrageDehors === null || virage?.phase === 'descend') cadrageDehors = dehors ? 1 : 0;   // au chargement et au coin de rue : tout de suite
+  else cadrageDehors = dehors ? Math.min(1, cadrageDehors + dt / .6) : Math.max(0, cadrageDehors - dt / .6);
+  return cadrageDehors * cadrageDehors * (3 - 2 * cadrageDehors);
+}
 function dessineMonde(temps) {
   const jointure = quartierPret(), offset = jointure ? DEVANTURES[RESTAURANT] : 0;
-  zoom = zoomNormal * facteurVue;
-  const k = zoom * dpr, lw = vw / zoom, lh = vh / zoom, centre = pose || heros;
-  const limite = jointure ? (RUE_FACE ? COIN_LILAS + 40 : LARGEUR_QUARTIER) : largeurSalle();   // avec la rue de face, la rue des Lilas finit à l'angle
+  // Dans la rue des Lilas, dehors : le même cadrage que la rue des Acacias (mêmes tailles de personnages d'une rue à l'autre)
+  const dehors = majCadrageDehors(temps, jointure && RUE_FACE && !pose && heros.y >= SEUIL_RUE);
+  const zRue = vh / (TRANCHE.h + 60) * facteurVue;
+  zoom = Math.exp(Math.log(zoomNormal * facteurVue) * (1 - dehors) + Math.log(zRue) * dehors);
+  let k = zoom * dpr; const lw = vw / zoom, lh = vh / zoom, centre = pose || heros;
+  const limite = jointure ? (RUE_FACE ? COIN_LILAS + 40 + RUELLE.x1 : LARGEUR_QUARTIER) : largeurSalle();   // avec la rue de face, la rue des Lilas finit à l'angle (et sa rue de côté)
   const vueSalle = RESTAURANT === 'trattoria' && planSalle && vw / vh < .8 && !pose;
   const rue = vueSalle ? Math.max(0, Math.min(1, (heros.y - 1470) / 370)) : 1;
   const cxSalle = largeurSalle() / 2;
   const milieu = cxSalle + (centre.x - cxSalle) * rue;
-  const mondeX = lw > limite ? (limite - lw) / 2 : Math.max(0, Math.min(milieu + offset - lw / 2, limite - lw));
+  let mondeX = lw > limite ? (limite - lw) / 2 : Math.max(0, Math.min(milieu + offset - lw / 2, limite - lw));
   cam.x = mondeX - offset;
   const haut = vueSalle ? (centre.y - lh * .55) * rue : centre.y - lh * .55;
   cam.y = lh > H ? (vueSalle ? 0 : (H - lh) / 2) : Math.max(0, Math.min(haut, H - lh));
+  if (dehors > 0) cam.y += (Math.max(SEUIL_RUE - lh * .6, heros.y + 60 - lh) - cam.y) * dehors;   // le pied des façades vers le bas de l'écran, comme rue des Acacias
+  if (jointure) { cadragePassage(); k = zoom * dpr; mondeX = cam.x + offset; }   // au coin de rue, la caméra s'approche de la rue de côté
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#2b1a10'; cx.fillRect(0, 0, cv.width, cv.height);
   cx.setTransform(k, 0, 0, k, -mondeX * k, -cam.y * k);
   if (jointure) {
     if (cam.y + lh > SEUIL_RUE) dessineRueContinue();
     if (mondeX + lw > W && mondeX < DEVANTURES.trattoria) quartier.immeubles();
+    if (RUE_FACE && mondeX + lw > COIN_LILAS + 40) dessineAngleLilas();   // au bout droit, la rue de côté (js/ruefront.js)
     for (const [id, origine] of Object.entries(DEVANTURES)) {
       const l = largeurSalle(id);
       if (origine + l < mondeX || origine > mondeX + lw) continue;

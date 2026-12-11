@@ -105,8 +105,8 @@ function bougeMarco(dx, dy) {
   if (rueFaceActive()) return bougeRueFace(dx, dy);
   if (!quartierPret() || heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
   let x = positionRue().x;
-  if (RUE_FACE && dx > 0 && x + dx > COIN_LILAS && heros.y >= SEUIL_RUE + 30) { tourneCoin('trattoria'); return; }
-  if (RUE_FACE && x + dx > COIN_LILAS) dx = Math.min(0, dx);
+  if (RUE_FACE && ((dx > 0 && x + dx > FIN_LILAS) || (dy < -Math.abs(dx) && x > COIN_LILAS - 60))) { auCoin('trattoria'); return; }   // la rue de côté, au bout : la rue des Acacias
+  if (RUE_FACE && x + dx > FIN_LILAS) dx = Math.min(0, dx);
   if (traverseTrottoir(x + dx, heros.y)) { x += dx; heros.x += dx; }
   else if (dx && Math.abs(dy) < Math.abs(dx) && contreLampadaire(x + dx - DEVANTURES[RESTAURANT], heros.y))
     dy = (heros.y > Y_LAMPES - 3 ? 1 : -1) * Math.max(4, Math.abs(dx));   // contre un réverbère : on glisse autour sans s'arrêter
@@ -185,7 +185,7 @@ function synchroniseQuartier() {
   rueActive = large && heros.y >= SEUIL_RUE;
   const rueA = typeof dansRueA === 'function' && dansRueA();   // dehors, dans la rue des Acacias (de face)
   document.body.classList.toggle('dans-quartier', rueActive || rueA || !!dansPiece);
-  document.body.classList.toggle('rue-a', rueA);   // la mini-carte de la rue tient lieu de nom
+  document.body.classList.toggle('rue-a', rueA);
   const lieu = dansPiece ? pieceActuelle().lieu : rueA ? 'Rue des Acacias <small>Paris · 1964</small>' : 'Rue des Lilas <small>Paris · 1964</small>';
   const dehors = rueActive || rueA || !!dansPiece;
   if (dehors && (nomLieu.innerHTML !== lieu || !nomLieuVu)) montreNomLieu();   // le nom s'affiche en arrivant, puis s'efface

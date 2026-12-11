@@ -194,22 +194,30 @@ function pluieSon(on) {
   s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); PLUIE = { s, g };
 }
 function dessinePluie(ms) {   // en coordonnées d'écran
-  const e = EVT && EVT.id === 'pluie' ? Math.min(1, EVT.t / 3, (EVT.dur - EVT.t) / 3) : 0; if (e <= 0) return;
+  let e = EVT && EVT.id === 'pluie' ? Math.min(1, EVT.t / 3, (EVT.dur - EVT.t) / 3) : 0; if (e <= 0) return;
+  // Rue de face : tout l'écran est dehors (ciel compris) tant que la façade n'est pas repliée ; le ciel bleu se couvre.
+  const rueFace = typeof rueFaceActive === 'function' && rueFaceActive();
+  const face = rueFace || (typeof quartierPret === 'function' && quartierPret() && heros.y >= SEUIL_RUE);   // dans la rue des Lilas aussi, quand Marco est dehors
+  if (rueFace) e *= 1 - bascule;
+  if (e <= .01) return;
   const seuil = (SEUIL_RUE - cam.y) * zoom;
-  const debut = seuil - 135 * zoom, fin = seuil + 15 * zoom;
+  const debut = face ? 0 : seuil - 135 * zoom, fin = face ? vh * .35 : seuil + 15 * zoom;
   if (debut >= vh) return;
-  const voile = (r, g, b, opacite) => {
-    const degradé = cx.createLinearGradient(0, debut, 0, fin);
-    degradé.addColorStop(0, `rgba(${r},${g},${b},0)`);
-    degradé.addColorStop(1, `rgba(${r},${g},${b},${opacite * e})`);
-    return degradé;
-  };
+  const haut = Math.max(0, debut);
   cx.save();
-  cx.fillStyle = voile(40, 60, 90, .26);
-  cx.fillRect(0, Math.max(0, debut), vw, vh - Math.max(0, debut));
-  cx.strokeStyle = voile(215, 228, 248, .7);
-  cx.lineWidth = 2; cx.beginPath();
-  const t = ms / 1000;
-  for (let i = 0; i < 130; i++) { const x = ((i * 97.3 + t * 140) % (vw + 60)) - 30, y = ((i * 211.7 + t * 900) % (vh + 40)) - 20; cx.moveTo(x, y); cx.lineTo(x - 5, y + 18); }
+  // temps couvert : les couleurs se ternissent, la lumière baisse (le soleil peint sur les images disparaît)
+  const terne = cx.createLinearGradient(0, debut, 0, fin);
+  terne.addColorStop(0, `rgba(128,128,128,${face ? .55 * e : 0})`); terne.addColorStop(1, `rgba(128,128,128,${(face ? .55 : .35) * e})`);
+  cx.globalCompositeOperation = 'saturation'; cx.fillStyle = terne; cx.fillRect(0, haut, vw, vh - haut);
+  cx.globalCompositeOperation = 'multiply';
+  const gris = cx.createLinearGradient(0, debut, 0, fin);
+  gris.addColorStop(0, face ? `rgba(112,124,146,${.75 * e})` : 'rgba(112,124,146,0)');
+  gris.addColorStop(1, `rgba(150,160,178,${(face ? .55 : .5) * e})`);
+  cx.fillStyle = gris; cx.fillRect(0, haut, vw, vh - haut);
+  cx.globalCompositeOperation = 'source-over';
+  // les gouttes : fines, pâles, en biais, sur toute la partie à ciel ouvert
+  const t = ms / 1000, h = vh - haut;
+  cx.strokeStyle = `rgba(206,216,232,${.32 * e})`; cx.lineWidth = 1.1; cx.beginPath();
+  for (let i = 0; i < 120; i++) { const x = ((i * 97.3 + t * 130) % (vw + 60)) - 30, y = haut + ((i * 211.7 + t * 820) % (h + 40)) - 20; cx.moveTo(x, y); cx.lineTo(x - 4, y + 13); }
   cx.stroke(); cx.restore();
 }

@@ -23,7 +23,8 @@ function maj(dt) {
   // Marco : déplacement ; quand on lâche le joystick près d'un poste, il s'y cale
   heros.bouge = false;
   heros.bute = false;
-  if (IN.x || IN.y) {
+  if (virage) majPassage(dt);   // au coin de rue, Marco prend la rue de côté tout seul (js/ruefront.js)
+  else if (IN.x || IN.y) {
     const v = R.vHeros * dt, y0 = heros.y, x0 = heros.x; bougeMarco(IN.x * v, IN.y * v);
     for (const pa of PASSAGES) {   // couloir : on glisse vers le milieu de l'ouverture
       if (RESTAURANT === 'trattoria' && pa.x !== PORTE.x) continue;

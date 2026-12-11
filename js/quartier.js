@@ -70,13 +70,18 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
       dialogue = { lignes: ['Il livre les pizzas, lui aussi ?'], duree: 2.7, t: 0 };
       prochainChien = 21;
     }
+    const finChien = (RUE_FACE ? COIN_LILAS : LARGEUR_QUARTIER) - 140;   // avec la rue de face, la rue des Lilas s'arrête à l'angle
     chien.reste -= dt;
     if (chien.reste < 0) {
       chien.sniff = !chien.sniff;
       chien.reste = (chien.sniff ? 1.1 : 3.4) + Math.random() * 2;
-      if (chien.x < 210 || chien.x > LARGEUR_QUARTIER - 220 || Math.random() < .18) chien.dir *= -1;
+      if (chien.x < 210 || chien.x > finChien - 80 || Math.random() < .18) chien.dir *= -1;
     }
-    if (!chien.sniff) { chien.x = borne(chien.x + chien.dir * dt * 110, 140, LARGEUR_QUARTIER - 140); chien.pas += dt; }
+    if (!chien.sniff) {   // au bout de la rue, il fait demi-tour au lieu de trottiner sur place
+      const x = chien.x + chien.dir * dt * 110;
+      if (x < 140 || x > finChien) chien.dir *= -1; else chien.x = x;
+      chien.pas += dt;
+    }
     if (!panique && oiseaux.some(o => Math.abs(o.x - chien.x) < 70)) panique = 1;
     if (panique) { panique += dt; if (panique > 2.6) panique = 0; }
   }

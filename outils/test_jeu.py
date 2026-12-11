@@ -99,7 +99,10 @@ def t_rue(nav):
     j = Partie(nav, '?direct&essai-quartier&olive&promenade', 1366, 800)
     j.ferme_cartes()
     j.attend('quartierPret()', 20)
-    j.js("const p = positionRue(); heros.x += DEVANTURES.trattoria + PORTE.x - p.x; heros.y = 1864")
+    # la trattoria est rue des Acacias : on tourne le coin, puis on entre par sa porte
+    j.js("() => { heros.x = COIN_LILAS - 60; heros.y = SEUIL_RUE + 120; auCoin('trattoria'); }")
+    j.attend("RESTAURANT === 'trattoria' && !virage && rueFaceActive()", 15)
+    j.js("() => { heros.x = PORTE.x; heros.y = SEUIL_RUE + 40; }")
     j.p.keyboard.down('ArrowUp')
     j.attend("RESTAURANT === 'trattoria' && heros.y < 1510", 15)
     j.p.keyboard.up('ArrowUp'); j.capture('rue'); j.fin()
@@ -258,7 +261,7 @@ def t_fond(nav):
 
 
 def t_coin(nav):
-    """Le coin de rue : de la rue des Lilas (vue de dessus) à la rue de La Fornace (de face), quart de tour de caméra, par le bout gauche de la rue A, et retour ; le bout droit (rue B) reste fermé."""
+    """Le coin de rue : au bout de la rue des Lilas, Marco monte dans la rue de côté et ressort de celle du Café des Acacias (rue A), et retour en montant au coin ; le bout droit (rue B) reste fermé."""
     j = Partie(nav, '?direct&essai-quartier')
     j.ferme_cartes()
     j.attend("quartierPret() && rueAPrete()", 30)
@@ -269,13 +272,15 @@ def t_coin(nav):
     avant = j.js("S.argent")
     j.js("() => { window.__dt = []; let t0 = performance.now(); const f = t => { __dt.push(t - t0); t0 = t; if (__dt.length < 90) requestAnimationFrame(f); }; requestAnimationFrame(f); }")
     j.js("() => { for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
-    assert j.js("() => !!virage && !!virage.de"), 'le travelling part de la place de Marco dans la rue des Lilas'
+    assert j.js("() => !!virage && virage.vers === 'trattoria'"), 'au bout de la rue des Lilas, Marco prend la rue de côté'
+    j.attend("virage && virage.phase === 'monte' && virage.vue.s < .7", 5)
+    assert j.js("() => heros.dir === 4 && RESTAURANT === 'pizzeria'"), 'il s\'enfonce de dos dans la rue de côté'
     j.p.wait_for_timeout(300)
     j.capture('coin-virage')
-    j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 5)
+    j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 10)
     lent = j.js("Math.max(...__dt.slice(1))")
     assert lent < 150, ('le coin de rue fige l\'écran', lent)
-    assert j.js("() => heros.x < RUE_X[0] + 200 && heros.dir === 2"), 'on arrive par le bout gauche de la rue A (le Café des Acacias)'
+    assert j.js("() => Math.abs(heros.x - COINS.trattoria.pied.x) < 2 && heros.dir === 0"), 'on arrive de face par la rue de côté du Café des Acacias'
     j.p.wait_for_timeout(400)
     j.capture('coin-rue-a')
     # au bout droit, l'angle de la rue B n'est pas encore ouvert : Marco s'arrête et le dit
@@ -288,11 +293,30 @@ def t_coin(nav):
     # une seule caisse : les deux caisses d'avant se rejoignent (400 F + 80 F), puis l'argent suit Marco
     assert abs(j.js("S.argent") - (avant + 80)) < .01, ('caisse unique', avant, j.js("S.argent"))
     j.js("S.argent -= 30")
-    j.js("() => { heros.x = RUE_X[0] + 20; for (let i = 0; i < 10 && RESTAURANT === 'trattoria'; i++) bougeMarco(-12, 0); }")
-    j.attend("RESTAURANT === 'pizzeria' && quartierPret() && !virage", 5)
-    assert j.js("() => heros.x < COIN_LILAS && heros.y > SEUIL_RUE")
+    j.js("() => { heros.x = COINS.trattoria.pied.x + 40; heros.y = SEUIL_RUE + 90; bougeMarco(0, -12); }")   # monter dans la rue de côté, au coin
+    assert j.js("() => !!virage && virage.vers === 'pizzeria'"), 'au coin du Café, monter prend la rue de côté'
+    j.attend("RESTAURANT === 'pizzeria' && quartierPret() && !virage", 10)
+    assert j.js("() => heros.x <= FIN_LILAS && heros.y > SEUIL_RUE")
     assert abs(j.js("S.argent") - (avant + 50)) < .01, 'la caisse suit Marco au retour'
     j.capture('coin-retour')
+    j.fin()
+
+
+def t_pluie_rue(nav):
+    """La pluie dans la rue de face : tout l'écran se couvre (le ciel bleu peint aussi), pas seulement le bas."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes(); j.attend("quartierPret() && rueAPrete()", 30)
+    j.js("() => { heros.x = COIN_LILAS - 60; heros.y = SEUIL_RUE + 120; auCoin('trattoria'); }")
+    j.attend("RESTAURANT === 'trattoria' && !virage", 10)
+    j.js("() => { heros.x = RUE_X[0] + 200; heros.y = SEUIL_RUE + 90; }"); j.p.wait_for_timeout(500)
+    sat = """() => { const d = cx.getImageData(0, 0, cv.width, Math.round(cv.height * .3)).data; let s = 0;
+      for (let i = 0; i < d.length; i += 4) s += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); return s / (d.length / 4); }"""
+    sec = j.js(sat)
+    j.js("() => { EVT = { id: 'pluie', t: 5, dur: 1000 }; }"); j.p.wait_for_timeout(500)
+    mouille = j.js(sat)
+    assert mouille < sec * .7, ('le haut de la rue reste ensoleillé sous la pluie', sec, mouille)
+    j.capture('pluie-rue-a')
+    j.js("() => { EVT = null; }")
     j.fin()
 
 
@@ -341,7 +365,7 @@ def t_nuit(nav):
     assert not any(it['id'] == 'reverbere' for it in j.js("CATALOGUE.map(i => ({id: i.id}))")), 'plus de réverbère à acheter'
     assert j.js("lampadaires().length") >= 4, 'des réverbères tout le long de la rue'
     assert j.js("decorDeSaison()") == 'fanions', 'des fanions en juin'
-    j.js("clients.length = 0; prochaineArrivee = 1e9; equipe.length = 0; soir = {etape: 'nuit', t: 0}; nuitK = 1; Object.assign(heros, {x: 900, y: 1850, dir: 0})")
+    j.js("clients.length = 0; prochaineArrivee = 1e9; equipe.length = 0; soir = {etape: 'nuit', t: 0}; nuitK = 1; const sa = lumieresSalles()[0], [a, b] = sa.carreaux[3]; Object.assign(heros, {x: sa.x0 + (a + b) / 2, y: 1850, dir: 0})")   # devant la vitre (le cadrage de la rue est plus serré)
     j.p.wait_for_timeout(800)
     # le voile des figures n'a pas de trou aux vitres : Marco devant une vitre éclairée reste dans la nuit, pas le décor
     alpha = j.js("""(() => { const k = zoom * dpr, sa = lumieresSalles()[0], [a, b] = sa.carreaux[3];
@@ -719,7 +743,7 @@ def t_boutons(nav):
     j.js("sortDePiece()")
     # rue des Acacias (de face) : la façade est entière, pas de loupe inutile
     j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
-    j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 5)
+    j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 10)
     j.p.wait_for_timeout(300)
     assert j.js("document.getElementById('quartier-zoom').hidden"), 'loupe sans effet dans la rue des Acacias'
     # une image perdue (réseau du téléphone) revient d'elle-même quand le dessin la réclame
