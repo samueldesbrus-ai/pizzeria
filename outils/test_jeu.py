@@ -396,7 +396,7 @@ def t_rue_a(nav):
 
 
 def t_bilan_deux(nav):
-    """Le bilan du soir paie les deux restaurants : l'équipe de l'autre si Marco y est passé pendant un service, et son loyer le samedi."""
+    """Le bilan du soir paie les deux restaurants : l'équipe de l'autre chaque soir, et son loyer le samedi."""
     j = Partie(nav, '?direct&essai-quartier&vitesse=3')
     j.ferme_cartes()
     j.attend("quartierPret()", 20)
@@ -417,13 +417,13 @@ def t_bilan_deux(nav):
     assert j.js("autreRestaurant().s.loyerSamedis") == 1, 'loyer de la trattoria noté'
     j.capture('bilan-deux'); j.p.click('#carte .boutons button')
     j.attend("soir?.etape === 'nuit'", 15)
-    # le lendemain, Marco reste au boui-boui : la trattoria est restée fermée, son équipe n'est pas payée
+    # le lendemain, Marco reste au boui-boui : l'équipe de la trattoria est payée quand même, pas de loyer en semaine
     j.p.click('#ouvrir'); j.attend("S.jour === 7", 5)
-    assert j.js("salairesAutre()") == 0, 'rien à payer à la trattoria fermée'
+    assert j.js("salairesAutre()") == 30, 'la trattoria est payée même sans Marco'
     j.js("S.argent = 500; journee().argentDebut = 500; heureService = 1319.5"); j.attend("!momentDuJour()", 10)
     j.js("clients.length = 0; prochaineArrivee = 1e9"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
     texte = j.js("document.querySelector('#carte p').textContent")
-    assert 'restée fermée' in texte and 'Salaires à la trattoria' not in texte and 'Loyer' not in texte, texte
+    assert 'Salaires à la trattoria : − 30' in texte and 'Loyer' not in texte, texte
     j.fin()
 
 
