@@ -265,9 +265,11 @@ def t_coin(nav):
     j.capture('coin-rue-a')
     # au bout droit, l'angle de la rue B n'est pas encore ouvert : Marco s'arrête et le dit
     j.js("() => { heros.x = RUE_X[1] - 20; heros.y = SEUIL_RUE + 90; for (let i = 0; i < 10; i++) bougeMarco(12, 0); }")
-    assert j.js("() => RESTAURANT === 'trattoria' && !virage && heros.x <= RUE_X[1] && bullesEquipe.some(b => b.qui === heros)"), 'bout droit fermé'
+    assert j.js("() => RESTAURANT === 'trattoria' && !virage && heros.x <= FIN_RUE_A && bullesEquipe.some(b => b.qui === heros)"), 'bout droit fermé'
     j.p.wait_for_timeout(300)
     j.capture('coin-bout-droit')
+    j.p.wait_for_timeout(2600)
+    j.capture('coin-barriere')
     # une seule caisse : les deux caisses d'avant se rejoignent (400 F + 80 F), puis l'argent suit Marco
     assert abs(j.js("S.argent") - (avant + 80)) < .01, ('caisse unique', avant, j.js("S.argent"))
     j.js("S.argent -= 30")

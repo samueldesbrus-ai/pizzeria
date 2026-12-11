@@ -103,8 +103,8 @@ function bougeRueFace(dx, dy) {
   const surSeuil = heros.y < SEUIL_RUE + 26;      // sur la marche, on entre ou on sort, on ne glisse pas de côté
   const x = heros.x + dx;
   if (dx < 0 && x < RUE_X[0] && !surSeuil) { tourneCoin('pizzeria'); return; }   // le Café des Acacias fait l'angle avec la rue des Lilas
-  if (dx > 0 && x > RUE_X[1] && !surSeuil) marcoAuBoutDroit();                     // l'épicerie fait l'angle avec la rue B, pas encore ouverte
-  if ((!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) && !contreLampadaire(x, heros.y)) heros.x = borne(x, RUE_X[0], RUE_X[1]);
+  if (dx > 0 && x > FIN_RUE_A && !surSeuil) marcoAuBoutDroit();                    // la barrière de travaux, à l'angle de la rue B
+  if ((!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) && !contreLampadaire(x, heros.y)) heros.x = borne(x, RUE_X[0], FIN_RUE_A);
   if (!contreLampadaire(heros.x, y)) heros.y = borne(y, SEUIL_RUE, BANDE_Y1);
 }
 // Les badauds : des passants qui ralentissent devant La Fornace, lisent l'ardoise ou regardent la vitrine, puis passent leur chemin.
@@ -196,6 +196,7 @@ function dessineRueFace(temps) {
   for (const b of badauds) figures.push({ y: b.y, f: () => dessineClientDebout(b) });
   if (acheteurEpicerie?.y >= SEUIL_RUE) figures.push({ y: acheteurEpicerie.y, f: () => dessineAcheteur(acheteurEpicerie) });
   if (heros.y >= SEUIL_RUE) figures.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
+  figures.push({ y: BARRIERE.y, f: () => dessineBarriere(temps) });
   figuresDecor(figures);
   figures.sort((a, b) => a.y - b.y);
   figuresDeNuit(() => figures.forEach(o => o.f()));
@@ -219,10 +220,51 @@ function dessineRueFace(temps) {
   }
 }
 
-function marcoAuBoutDroit() {   // la rue B viendra par là ; en attendant, Marco le dit (une bulle à la fois)
+// Au bout droit, la rue B (rue du Temple) viendra par l'angle de l'épicerie ; en attendant, une barrière de travaux (choix de Samuel, 11 déc.).
+const BARRIERE = { x: RUE_X[1] - 80, y: SEUIL_RUE + 34, l: 150 };   // x : milieu ; y : pied (au fond du trottoir : les passants de la rue A passent devant)
+const FIN_RUE_A = BARRIERE.x - BARRIERE.l / 2 - 26;                  // Marco s'arrête devant
+function marcoAuBoutDroit() {   // une bulle à la fois
   if (bullesEquipe.some(b => b.qui === heros)) return;
-  const l = ['Par là, c’est un autre quartier. Une autre fois.', 'Pas aujourd’hui : mes fourneaux m’attendent.', 'Plus loin ? Quand la maison tournera toute seule.'];
+  const l = ['Rue du Temple, en travaux… Une autre fois.', 'Des travaux ! Mes fourneaux m’attendent de toute façon.', 'Ils refont la rue du Temple. Demi-tour, Marco.'];
   bullesEquipe.push({ qui: heros, texte: l[Math.floor(Math.random() * l.length)], t: 0, duree: 2.6 });
+}
+
+function dessineBarriere(temps) {   // deux tréteaux, deux planches à bandes rouges et blanches, le panneau et la lanterne
+  const { x, y, l } = BARRIERE, g = cx, x0 = x - l / 2, trait = '#3a2416';
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  g.fillStyle = 'rgba(30,18,10,.28)'; g.beginPath(); g.ellipse(x, y + 2, l / 2 + 10, 9, 0, 0, Math.PI * 2); g.fill();
+  for (const px of [x0 + 18, x0 + l - 18]) {          // les tréteaux (pieds en A)
+    g.strokeStyle = trait; g.lineWidth = 9; g.beginPath(); g.moveTo(px - 16, y); g.lineTo(px, y - 74); g.lineTo(px + 16, y); g.stroke();
+    g.strokeStyle = '#8a5a34'; g.lineWidth = 5; g.stroke();
+  }
+  const planche = (py, h) => {
+    g.save(); g.beginPath(); g.roundRect(x0, py, l, h, 3); g.clip();
+    g.fillStyle = '#f4ead6'; g.fillRect(x0, py, l, h);
+    g.fillStyle = '#c8362a';
+    for (let k = -1; k * 30 < l + 30; k += 2) { g.beginPath(); g.moveTo(x0 + k * 30, py + h); g.lineTo(x0 + k * 30 + 30, py + h); g.lineTo(x0 + k * 30 + 30 + h, py); g.lineTo(x0 + k * 30 + h, py); g.closePath(); g.fill(); }
+    g.restore();
+    g.strokeStyle = trait; g.lineWidth = 3; g.beginPath(); g.roundRect(x0, py, l, h, 3); g.stroke();
+  };
+  planche(y - 82, 20); planche(y - 46, 16);
+  // le panneau, sur un piquet au milieu
+  g.strokeStyle = trait; g.lineWidth = 7; g.beginPath(); g.moveTo(x, y - 82); g.lineTo(x, y - 118); g.stroke();
+  const pw = 140, ph = 62, py = y - 178;
+  g.fillStyle = '#f7f1e3'; g.strokeStyle = '#c8362a'; g.lineWidth = 6; g.beginPath(); g.roundRect(x - pw / 2, py, pw, ph, 6); g.fill(); g.stroke();
+  g.strokeStyle = trait; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - pw / 2 - 3, py - 3, pw + 6, ph + 6, 8); g.stroke();
+  g.fillStyle = '#26324f'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 17px Georgia, serif'; g.fillText('RUE DU TEMPLE', x, py + 20, pw - 14);
+  g.fillStyle = '#c8362a'; g.font = 'bold 21px Georgia, serif'; g.fillText('TRAVAUX', x, py + 44, pw - 14);
+  // la lanterne rouge, sur le tréteau de droite ; elle clignote doucement la nuit
+  const lx = x0 + l - 18, ly = y - 96, allume = nuitDehors() ? .6 + .4 * Math.sin(temps / 260) : .35;
+  g.fillStyle = trait; g.fillRect(lx - 9, ly - 4, 18, 22);
+  g.fillStyle = `rgba(225,60,40,${.55 + .45 * allume})`; g.fillRect(lx - 6, ly, 12, 14);
+  g.fillStyle = trait; g.beginPath(); g.moveTo(lx - 11, ly - 4); g.lineTo(lx, ly - 12); g.lineTo(lx + 11, ly - 4); g.closePath(); g.fill();
+  if (nuitDehors()) {
+    const d = g.createRadialGradient(lx, ly + 7, 0, lx, ly + 7, 46);
+    d.addColorStop(0, `rgba(255,80,50,${.35 * allume})`); d.addColorStop(1, 'rgba(255,80,50,0)');
+    g.fillStyle = d; g.fillRect(lx - 46, ly - 39, 92, 92);
+  }
+  g.restore();
 }
 
 // ---------------- le coin de rue ----------------
