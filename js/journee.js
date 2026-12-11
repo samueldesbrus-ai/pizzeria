@@ -35,7 +35,7 @@ function journee() {   // les comptes du jour, dans la sauvegarde
 // Salaires du soir (décision de Samuel) : une journée de SMIG parisien vaut environ 15 F
 const SALAIRES = { commis: 12, serveuse: 14, caissier: 15, pizzaiolo: 20 };
 const metierPaye = a => metier(a) || (['enzo', 'rosa', 'lino'].includes(a.nom) ? 'pizzaiolo' : null);
-const salairesDuSoir = () => [...equipe, ...(enCourse ? [enCourse] : [])].filter(a => !a.fin).reduce((t, a) => t + (SALAIRES[metierPaye(a)] || 0), 0);
+const salairesDuSoir = () => [...equipe, ...(enCourse ? [enCourse] : [])].filter(a => !a.fin).reduce((t, a) => t + (SALAIRES[metierPaye(a)] || 0), 0) + (reserveTrattoria() ? gestionnaire()?.salaire || 0 : 0);
 const moralEquipe = () => S.impayes ? Math.max(.7, 1 - .15 * S.impayes) : 1;   // salaires impayés : l'équipe traîne les pieds
 function noteServi(n) { const j = journee(); j.servis++; j.recettes += n; }
 function noteFache() { journee().faches++; }
@@ -160,7 +160,8 @@ function ouvreBilan() {
   const j = journee(), lignes = [];
   // 1. les salaires
   const payes = [...equipe, ...(enCourse ? [enCourse] : [])].filter(a => !a.fin && SALAIRES[metierPaye(a)]);
-  const du = payes.reduce((t, a) => t + SALAIRES[metierPaye(a)], 0);
+  const gest = reserveTrattoria() ? gestionnaire() : null;   // le gestionnaire de la réserve est payé avec l'équipe
+  const du = payes.reduce((t, a) => t + SALAIRES[metierPaye(a)], 0) + (gest?.salaire || 0);
   const verse = Math.min(du, Math.max(0, S.argent));
   S.argent -= verse;
   // 1 bis. le loyer, le samedi
@@ -180,7 +181,7 @@ function ouvreBilan() {
   lignes.push(pl(j.servis, 'client') + ' servi' + (j.servis > 1 ? 's' : '') + (j.faches ? `, ${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}` : '') + '.');
   lignes.push(`Recettes : ${francs(j.recettes)}`);
   if (j.courses) lignes.push(`Courses : − ${francs(j.courses)}`);
-  if (du) lignes.push(`Salaires : − ${francs(verse)}${verse < du ? ' sur ' + francs(du) : ''} (${payes.map(a => NOM_AFF[a.nom] || a.nom).join(', ')})`);
+  if (du) lignes.push(`Salaires : − ${francs(verse)}${verse < du ? ' sur ' + francs(du) : ''} (${[...payes.map(a => NOM_AFF[a.nom] || a.nom), ...(gest ? [gest.nom] : [])].join(', ')})`);
   if (autres >= .05) lignes.push(`Achats pour la salle : − ${francs(autres)}`);
   lignes.push(...loyer.lignes);
   if (rembourse) lignes.push(`Ardoise de l’épicier : − ${francs(rembourse)}` + (credit.du ? `, il reste ${francs(credit.du)}` : ', soldée'));
@@ -210,7 +211,8 @@ function nouveauJour() {
     S.quartierDebloque = true; demandeQuartier(); carte('quartier');
   }
   sauve();
-  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + ANNONCES.matin);
+  const courses = coursesDuGestionnaire();
+  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin));
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';

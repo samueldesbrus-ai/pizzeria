@@ -125,6 +125,7 @@ function ligneGiulia(moment) {
       return FILS_GIULIA[fil][n];
     }
   }
+  if (S.gestionnaire?.qui === 'paolo' && moment !== 'service' && Math.random() < .2) return [replique(['Paolo ne vous embête pas trop ?', 'Merci d’avoir pris Paolo. Maman est si fière.', 'Paolo a encore compté les tomates deux fois.'])];
   return [replique(GIULIA_ORDINAIRE[moment] || GIULIA_ORDINAIRE.calme)];
 }
 

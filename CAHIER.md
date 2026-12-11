@@ -199,3 +199,11 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Au bout droit de la rue A, l'épicerie fait l'angle : en poussant à droite, Marco revient dans la rue des Lilas.
 - Le passage (`tourneCoin`, `dessineVirage`) : un quart de tour de caméra en 0,75 s, comme une boîte qu'on tourne — l'ancienne vue se pince d'un côté, la nouvelle s'ouvre de l'autre, l'arête de l'angle dans l'ombre. Pas de fondu, pas de coupure.
 - L'horloge affiche la date de 1964 (« lun 1 juin · 11:36 ») ; le premier matin s'annonce avec la date et le temps dès le premier encaissement.
+
+## Le gestionnaire de la réserve (js/gestionnaire.js) — décision de Samuel, 11 déc.
+- La réserve est derrière le rideau de la trattoria ; on y engage un gestionnaire (Carnet › Affaires › Réserve, à la trattoria). Trois candidats :
+  - **Firmin**, vieux comptable des Halles : négocie (−10 % de plus), achète gros les jours d'arrivage, peu les jours de pénurie ; +60 places ; 18 F le soir ; absent le lundi.
+  - **Paolo**, le petit frère de Giulia : 9 F ; se trompe dans les quantités (jusqu'à ±45 %), apprend en 20 jours ; +20 places ; Giulia en parle.
+  - **Odette**, jeune femme de l'école de commerce : prévoit au plus juste (affluence du jour, pizza à la mode) ; −5 % ; +40 places ; 16 F ; refuse toute marchandise sans facture (à brancher sur l'histoire de Nino).
+- Chaque matin, il refait les stocks au meilleur lot sans toucher à l'argent des salaires ni au loyer en retard ; son compte rendu remplace l'annonce du matin. Il conseille dans le carnet (pénurie, arrivage, mode, stocks bas). Son salaire est payé au bilan avec l'équipe.
+- À faire en images (Copilot) : la réserve derrière le rideau, les trois candidats ; l'intérieur de chez Giuseppe.

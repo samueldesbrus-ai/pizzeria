@@ -268,6 +268,23 @@ def t_coin(nav):
     j.fin()
 
 
+def t_gestionnaire(nav):
+    """La réserve de la trattoria : on engage un gestionnaire, il fait les courses le matin sans toucher aux salaires."""
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria')
+    j.ferme_cartes()
+    j.p.locator('#btn-carnet').click()
+    j.p.get_by_role('button', name='Affaires').first.click()
+    j.p.get_by_role('button', name='Réserve', exact=True).first.click()
+    j.p.get_by_role('button', name='L’engager').nth(2).click()
+    j.capture('gestionnaire')
+    r = j.js("""() => { S.argent = 200; S.hier = { farine: 60, sauce: 60, mozzarella: 70, legumes: 20 };
+      for (const k of Object.keys(INGREDIENTS)) reserve()[k].maison = 5;
+      const sal = salairesDuSoir(), avant = stockDe('mozzarella'), txt = coursesDuGestionnaire();
+      return [S.gestionnaire.qui, stockDe('mozzarella') > avant, S.argent >= sal - .01, placeReserve(), txt.includes('Odette')]; }""")
+    assert r == ['odette', True, True, 190, True], r
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

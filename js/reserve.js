@@ -94,7 +94,7 @@ function accepteCredit() {   // Giuseppe accepte de faire crédit pour cette vis
 }
 function range(k, n, gamme) { reserve()[k][gamme] += n; }
 function acheteIngredient(k, lot, gamme = S.gamme) {   // en personne, chez l'épicier : prix normal, lots négociés
-  if (stockDe(k) + lot.n > PLACE_RESERVE) return false;
+  if (stockDe(k) + lot.n > placeReserve()) return false;
   if (!paie(prixLot(k, lot, gamme, false))) return false;
   range(k, lot.n, gamme); son('caisse', .25); sauve();
   return true;
@@ -124,7 +124,7 @@ function besoinsCommeHier() {   // de quoi refaire la consommation d'hier (au mo
   const hier = S.hier || {};
   return Object.fromEntries(Object.keys(INGREDIENTS).map(k => {
     const vise = Math.max(hier[k] || 0, ['farine', 'sauce', 'mozzarella'].includes(k) ? 30 : 10);
-    const manque = Math.max(0, Math.min(vise, PLACE_RESERVE) - stockDe(k));
+    const manque = Math.max(0, Math.min(vise, placeReserve()) - stockDe(k));
     return [k, Math.ceil(manque / 10) * 10];
   }).filter(([, n]) => n > 0));
 }
@@ -180,12 +180,13 @@ function rendBoutique(liste) {   // chez l'épicier : on voit la caisse baisser 
     for (const lot of LOTS) {
       const prix = prixLot(k, lot), remise = remiseActive(lot), manque = S.argent < prix;
       d.append(boutonCarnet(`+${lot.n} · ${francs(prix)}${remise ? ` (−${lot.remise * 100} %)` : ''}${manque && creditAccepte ? ' sur l’ardoise' : ''}`,
-        () => { if (acheteIngredient(k, lot)) rendCarnet(); }, n + lot.n > PLACE_RESERVE || (manque && !creditAccepte)));
+        () => { if (acheteIngredient(k, lot)) rendCarnet(); }, n + lot.n > placeReserve() || (manque && !creditAccepte)));
     }
   }
 }
 function rendReserve(liste) {   // le carnet : on consulte la réserve ; en plein service, on envoie quelqu'un en urgence
   reserve();
+  rendGestionnaire(liste);
   const urgence = enUrgence();
   articleGestion(liste, urgence ? 'En plein service' : 'Les courses se font chez l’épicier',
     urgence ? `Il manque quelque chose ? Envoie quelqu’un : 10 portions à +30 %, sans remise. ${S.urgence ? 'Une course est déjà partie.' : 'Son poste reste vide le temps d’y aller.'}`
@@ -196,7 +197,7 @@ function rendReserve(liste) {   // le carnet : on consulte la réserve ; en plei
     if (!urgence) continue;
     const prix = prixLot(k, LOTS[0], S.gamme, true);
     d.append(boutonCarnet(S.argent >= prix ? `Urgence · +10 · ${francs(prix)}` : `Urgence · il manque ${francs(prix - S.argent)}`,
-      () => { if (courseUrgence(k)) rendCarnet(); }, !!S.urgence || S.argent < prix || stockDe(k) + 10 > PLACE_RESERVE));
+      () => { if (courseUrgence(k)) rendCarnet(); }, !!S.urgence || S.argent < prix || stockDe(k) + 10 > placeReserve()));
   }
 }
 
