@@ -9,11 +9,17 @@ function objectif() {
   let txt = '', cible = null;
   const attend = clients.find(c => c.etat === 'attend');
   const pp = POSTES.plan[0], pf = POSTES.four[0];
-  if (!S.vus.petri) { txt = 'Pétris la pâte : arrête-toi devant le plan de travail'; cible = { x: pp.x, y: pp.y - 40 }; }
-  else if (!S.vus.enfourne) { txt = heros.tient ? 'Mets la pizza au four : arrête-toi devant' : RESTAURANT === 'trattoria' ? 'Approche-toi de la desserte pour prendre un pâton' : 'Prends la pâte sur le plan'; cible = heros.tient ? { x: pf.x, y: pf.y - 40 } : RESTAURANT === 'trattoria' ? REMISE_COMMIS : { x: pp.x, y: pp.y - 40 }; }
-  else if (!S.vus.sortie) { txt = 'Sors la pizza du four dès qu’elle est prête'; cible = { x: pf.x, y: pf.y - 40 }; }
-  else if (!S.vus.servi) { txt = 'Porte la pizza à la table du client'; cible = attend ? { x: attend.place.table.x, y: attend.place.table.y - 90 } : null; }
-  else if (!S.vus.encaisse) { txt = FILE[0] ? 'Encaisse : passe derrière la caisse' : 'Le client finit sa pizza…'; cible = FILE[0] ? { x: POSTES.caisse[0].x, y: POSTES.caisse[0].y } : null; }
+  const etapes = {
+    petri: () => { txt = S.ouverture ? 'Un nouveau client ! Pétris sa pâte : arrête-toi devant le plan de travail' : 'Pétris la pâte : arrête-toi devant le plan de travail'; cible = { x: pp.x, y: pp.y - 40 }; },
+    enfourne: () => { txt = heros.tient ? 'Mets la pizza au four : arrête-toi devant' : RESTAURANT === 'trattoria' ? 'Approche-toi de la desserte pour prendre un pâton' : 'Prends la pâte sur le plan'; cible = heros.tient ? { x: pf.x, y: pf.y - 40 } : RESTAURANT === 'trattoria' ? REMISE_COMMIS : { x: pp.x, y: pp.y - 40 }; },
+    sortie: () => { txt = S.ouverture && !S.vus.enfourne ? 'Ta première pizza est au four : va la sortir !' : 'Sors la pizza du four dès qu’elle est prête'; cible = { x: pf.x, y: pf.y - 40 }; },
+    servi: () => { txt = 'Porte la pizza à la table du client'; cible = attend ? { x: attend.place.table.x, y: attend.place.table.y - 90 } : null; },
+    encaisse: () => { txt = FILE[0] ? 'Encaisse : passe derrière la caisse' : 'Le client finit sa pizza…'; cible = FILE[0] ? { x: POSTES.caisse[0].x, y: POSTES.caisse[0].y } : null; },
+  };
+  // nouvelle partie (js/ouverture.js) : la pizza est déjà au four, on apprend à pétrir avec le 2e client
+  const ordre = S.ouverture ? ['sortie', 'servi', 'encaisse', 'petri', 'enfourne'] : ['petri', 'enfourne', 'sortie', 'servi', 'encaisse'];
+  const etape = ordre.find(e => !S.vus[e]);
+  if (etape) etapes[etape](); else txt = texteBut();
   if (objEl.textContent !== txt) objEl.textContent = txt;
   cibleFleche = cible;
   const minute = Math.floor(heureService), h = String(Math.floor(minute / 60)).padStart(2, '0');

@@ -3,7 +3,7 @@
 // Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
 
 /* ---------------- boucle de jeu ---------------- */
-let somme = -1; const sommeEl = document.getElementById('somme'), argentEl = document.getElementById('argent');
+const sommeEl = document.getElementById('somme'), argentEl = document.getElementById('argent');
 let porteOuverte = 0, maintienPorte = 0, tAmb = 0;
 function majPorte(dt) {
   const passage = [...clients, heros, ...equipe, chat, musicien]
@@ -71,7 +71,7 @@ function maj(dt) {
   const froides = FOUR.passe.filter(p => p.t > 45);
   if (froides.length) { FOUR.passe = FOUR.passe.filter(p => p.t <= 45); effets.push({ type: 'texte', txt: 'Froide, jetée', x: COMPTOIR_PASSE.x, y: COMPTOIR_PASSE.y - 40, t: 0, rouge: 1 }); }
   for (const k of foursActifs()) {
-    const four = FOURS[k], pizzas = four.dedans.filter(q => q.t < RECETTES[q.r].four + R.brule);
+    const four = FOURS[k], pizzas = four.dedans.filter(q => q.premiere || q.t < RECETTES[q.r].four + R.brule);   // la toute première ne brûle pas (js/ouverture.js)
     if (pizzas.length === four.dedans.length) continue;
     four.dedans = pizzas; son('brule', .5);
     effets.push({ type: 'fumee', x: four.x, y: four.y - 150, t: 0 }); carte('brule');
@@ -79,6 +79,7 @@ function maj(dt) {
   separePersonnages(dt);
   majPieces(dt);
   majFornace();   // le nom choisi passe sur l'enseigne (js/fornace.js)
+  majOuverture();
   majBullesEquipe(dt); majBavardages(dt);
   if (S.vus.encaisse) avanceJournee(dt);
   majReserve(dt);
@@ -110,7 +111,7 @@ function maj(dt) {
         effets.push({ type: 'eclat', x: table.x + dx, y: table.y + dy - 7, t: 0 });
         if (P.has('magicien')) S.vus.magicienEssai = 1;
       }
-      if (c.t > R.repas + (c.tourMagie ? 2.4 : 0)) versCaisse(c);
+      if (c.t > (c.premier ? OUVERTURE.repas : R.repas) + (c.tourMagie ? 2.4 : 0)) versCaisse(c);
     }
     else if (c.etat === 'vers_caisse') { if (suit(c, R.vClient, dt)) { c.etat = 'file'; c.tf = c.tf || 0; c.dir = 4; } }
     else if (c.etat === 'file') { c.tf += dt; if (c.tf > R.patienceFile * (FILE[0] === c ? 1.6 : 1)) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
@@ -132,6 +133,5 @@ function maj(dt) {
   tAmb -= dt; if (tAmb <= 0) { tAmb = .5; const r = Math.min(1, clients.filter(c => c.etat !== 'sort' && c.etat !== 'fache').length / Math.max(2, TABLES.reduce((n, t) => n + t.places.length, 0)));
     boucleSon('salle-calme', .08 + .45 * Math.min(1, r * 2)); boucleSon('salle-pleine', .6 * Math.pow(Math.max(0, (r - .35) / .65), 1.2)); }
   for (const e of effets) e.t += dt; effets = effets.filter(e => e.t < (e.type === 'fumee' ? 2.5 : 1.2));
-  if (S.argent !== somme) { somme = S.argent; sommeEl.textContent = francs(Math.floor(S.argent * 20) / 20); }
   objectif();
 }

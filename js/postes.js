@@ -161,6 +161,7 @@ const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); if (e === 'encaiss
 function sert(c, a) {
   c.servi = a?.nom; c.etat = 'mange'; c.t = 0;
   libereCommande(c); marque('servi');
+  servicePremierClient(c);
   if (a === heros && (!conversation || conversation.client === c)) parleTable(c, true, MOTS_CUISSON);
   effets.push({ type: 'eclat', x: c.x, y: c.y - 60, t: 0, petit: 1 });
 }
@@ -169,7 +170,7 @@ function paye(c) {
   const rec = RECETTES[c.commande], gout = (GOUTS[c.nom] || []).includes(c.commande) ? .5 : 0;
   const n = arrondiF(prixDe(c.commande) + facteurPourboire() * (gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c)));   // Vito +10 %, Mireille −10 % (js/candidats.js)
   bilanClient(c, false);
-  S.argent += n; noteServi(n); son('caisse', .45);
+  S.argent += n; noteServi(n); son('caisse', .45); voleePieces(CAISSE.x, CAISSE.y - 100, n >= 4 ? 4 : 3);
   if (RESTAURANT === 'trattoria') {
     const histoire = histoireMarco();
     histoire.repas++;
@@ -187,7 +188,7 @@ function paye(c) {
   if (!S.vus.encaisse) {
     marque('encaisse');
     btnCarnet.classList.remove('cache');
-    setTimeout(() => carte('carnet'), 600);
+    if (!premierEncaissement()) setTimeout(() => carte('carnet'), 600);   // première minute : la carte du carnet attend l'objectif (js/ouverture.js)
   }
 }
 
@@ -210,9 +211,9 @@ function finChantier(ch) {
 /* ---------------- cartes pédagogiques (une fois chacune) ---------------- */
 const CARTES = {
   intro: { sur: 'Paris, 1964', titre: 'Pizzeria del Spaghetti de la Mamma Mia Calzone', perso: 'marco',
-    texte: 'Marco arrive de Naples avec la recette de sa mamma et trois sous. Son boui-boui : une planche, un vieux four, une table. Il fait tout lui-même : pâte, four, service, caisse.' },
+    texte: 'Marco arrive de Naples avec la recette de sa mamma et trois sous. Son boui-boui : une planche, un vieux four, une table. Il fait tout lui-même : pâte, four, service, caisse. Ce midi, son premier client est déjà à table et sa Margherita cuit !' },
   four: { sur: 'Attention', titre: 'Le four', texte: 'Une fois prête, sors vite la pizza : quelques secondes de trop et elle brûle. Si tu enfournes une nouvelle pâte, la pizza prête part sur la planche du passe-plat. Pas besoin de t’arrêter : il suffit de toucher le four, le plan ou la planche en passant.' },
-  carnet: { sur: 'Ta maison, tes choix', titre: 'Le carnet du patron', texte: 'Tout ce que tu peux acheter est dans le carnet, en bas à droite : tables, déco, personnel, matériel, pizzas, travaux. Ce que tu poses devient une case dorée : arrête-toi dessus pour payer.' },
+  carnet: { sur: 'Ta maison, tes choix', titre: 'Le carnet du patron', texte: () => (premiereMinute() || S.ouverture === 'fini' && nb('table') < 2 ? 'De quoi payer une 2e table : deux clients de plus à la fois ! ' : '') + 'Tout ce que tu peux acheter est dans le carnet, en bas à droite : tables, déco, personnel, matériel, pizzas, travaux. Ce que tu poses devient une case dorée : arrête-toi dessus pour payer.' },
   deco: { sur: 'Déco', titre: 'La réputation monte', texte: 'Une salle accueillante attire plus de clients, qui laissent de meilleurs pourboires.' },
   ardoise: { sur: 'Dehors', titre: 'L’ardoise attire les passants', texte: 'Les clients arrivent plus souvent. Tu peux sortir sur le trottoir par la porte.' },
   pizzaiolo: { sur: 'Embauche', titre: 'Choisis ton pizzaiolo', texte: 'Il tient le four : il enfourne tes pâtes et pose les pizzas cuites sur la passe. Enzo est rapide mais tête en l’air ; Rosa est plus lente mais ne laisse rien brûler.' },
@@ -244,7 +245,7 @@ function majPause() { enPause = carteEl.classList.contains('ouverte') || carnetO
 function montreCarte() {
   const f = fileCartes.shift(); if (!f) { majPause(); return; }
   const c = CARTES[f.id];
-  carteEl.querySelector('.sur').textContent = c.sur; carteEl.querySelector('h2').textContent = c.titre; carteEl.querySelector('p').textContent = c.texte;
+  carteEl.querySelector('.sur').textContent = c.sur; carteEl.querySelector('h2').textContent = c.titre; carteEl.querySelector('p').textContent = typeof c.texte === 'function' ? c.texte() : c.texte;
   carteEl.querySelector('.extra')?.remove();   // un contenu en plus (la liste de qui payer, js/maisons.js)
   if (c.contenu) { const x = document.createElement('div'); x.className = 'extra'; carteEl.querySelector('.boutons').before(x); c.contenu(x); }
   const pc = carteEl.querySelector('canvas'); pc.style.display = c.perso ? 'block' : 'none'; if (c.perso) dessinePerso(pc, c.perso);

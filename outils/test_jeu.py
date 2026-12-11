@@ -409,7 +409,7 @@ def t_jambes(nav):
         j = Partie(nav, params)
         j.ferme_cartes(); j.p.wait_for_timeout(800)
         j.js("""([modele, n]) => { window.__pl = TABLES.find(t => modeleTable(t.m) === MODELES_TABLE[modele]).places[n];
-          for (const c of clients) if (c.place === __pl) c.place = null; __pl.client = null; clients = clients.filter(c => c.place !== __pl);
+          clients = clients.filter(c => c.place !== __pl); __pl.client = null;
           heros.x = __pl.x + 190; heros.y = __pl.y + 80;
           window.__zone = () => { const x = Math.round((__pl.x + 33 - cam.x) * zoom * dpr), y = Math.round((__pl.y + 10 - cam.y) * zoom * dpr);
             return Array.from(cx.getImageData(x, y, Math.round(14 * zoom * dpr), Math.round(20 * zoom * dpr)).data); }; }""", [modele, n])
@@ -879,6 +879,30 @@ def t_cibles(nav):
         assert not croise(boite('#pose'), [0, 0, largeur, 0]) and boite('#pose')[0] >= 0 and boite('#pose')[2] <= largeur, ('barre de pose hors écran', boite('#pose'))
         j.capture(f'cibles-pose-{largeur}')
         j.fin()
+
+
+def t_ouverture(nav):
+    """La première minute : client déjà à table, pizza au four, premier franc en moins de 20 s, puis le but de la 2e table."""
+    j = Partie(nav, '?direct&neuf&pilote')
+    j.attend("S.ouverture === 'service'", 10)
+    assert j.js("clients[0].premier && clients[0].etat === 'attend' && FOUR.dedans[0]?.premiere"), 'le premier client ou sa pizza manque'
+    j.p.goto(f'http://127.0.0.1:{PORT}/?direct&pilote')   # page rechargée : la scène revient
+    j.p.wait_for_function("typeof IMG !== 'undefined' && !!IMG['fond-n1']", timeout=20000)
+    j.attend("S.ouverture === 'service' && clients.length === 1 && FOUR.dedans.length === 1", 10)
+    t0 = time.time()
+    j.attend('S.argent > 0', 20)
+    j.capture('ouverture-pourboire')
+    j.attend('S.vus.encaisse', 20)
+    assert time.time() - t0 < 20, f'premier encaissement en {time.time() - t0:.0f} s'
+    assert j.js("S.ouverture === 'but' && !S.vus.c_carnet"), 'la carte du carnet doit attendre l\'objectif'
+    j.attend("objEl.textContent.startsWith('Objectif')", 30)
+    j.capture('ouverture-objectif')
+    j.attend("S.ouverture === 'fini' && S.vus.c_carnet", 60)
+    j.fin()
+    k = Partie(nav, '?direct&neuf&essai-quartier&promenade')   # une partie d'essai n'a pas d'ouverture
+    k.p.wait_for_timeout(800)
+    assert not k.js('S.ouverture'), 'ouverture hors du boui-boui neuf'
+    k.fin()
 
 
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
