@@ -70,6 +70,7 @@ function entreRestaurant(id, x) {
   // une seule caisse pour Marco : l'argent passe d'un restaurant à l'autre (la première fois, les deux caisses d'avant se rejoignent)
   const argent = ancien.caisseUnique || S.caisseUnique ? ancien.argent : arrondiF(ancien.argent + S.argent);
   ancien.caisseUnique = S.caisseUnique = 1;
+  unitCommuns(ancien, S);   // une seule ardoise, un seul parcours (js/maisons.js)
   Object.assign(S, { jour, journee: compte, argent });
   Object.assign(heros, { x: x - DEVANTURES[id], poste: null, travail: null, tTravail: 0 });
   rebatir();

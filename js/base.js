@@ -18,6 +18,8 @@ function quartierDebloque(d) {
   return !!d.quartierDebloque;   // la rue des Lilas s'ouvre par l'histoire (Madame Rose frappe à la porte le deuxième matin, js/journee.js)
 }
 let RESTAURANT = P.get('restaurant') === 'trattoria' && (ESSAI_QUARTIER || quartierDebloque(sauveLue(CLE_MAISON))) ? 'trattoria' : 'pizzeria';
+// Ce que les deux restaurants ont en commun, en plus de la caisse (js/maisons.js) : l'ardoise de Giuseppe, l'ascension de Marco, les faillites
+const COMMUNS = ['credit', 'chapitre', 'serieGains', 'serieSalaires', 'faillites', 'servisTotal'];
 const cleRestaurant = id => id === 'trattoria' ? CLE_MAISON + '.trattoria' : CLE_MAISON;
 if (P.has('neuf')) try { localStorage.removeItem(cleRestaurant(RESTAURANT)); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch {}
 const largeurSalle = (id = RESTAURANT) => id === 'trattoria' ? LARGEUR_TRATTORIA : W;
@@ -363,7 +365,7 @@ function initialiseSauvegarde(id) {
     s.francs1964 = 1;
   }
   // les réverbères sont maintenant ceux de la ville, tout le long des rues : ceux qu'on avait achetés sont remboursés
-  if (s.caisseUnique) { const c = sauveLue(CLE_MAISON + '.caisse'); if (typeof c.argent === 'number') s.argent = c.argent; }   // une seule caisse
+  if (s.caisseUnique) { const c = sauveLue(CLE_MAISON + '.caisse'); if (typeof c.argent === 'number') s.argent = c.argent; for (const k of COMMUNS) if (c[k] !== undefined) s[k] = c[k]; }   // une seule caisse (et une seule ardoise, un seul parcours)
   const achetes = s.meubles.filter(m => m.type === 'reverbere');
   if (achetes.length) { s.meubles = s.meubles.filter(m => m.type !== 'reverbere'); s.argent += achetes.length * F64(45); }
   return s;
@@ -376,7 +378,7 @@ function sauve() {
   if (sansSauvegarde) return; if (quartierDebloque(S)) S.quartierDebloque = true; S.date = Date.now();
   try {
     localStorage.setItem(cleRestaurant(RESTAURANT), JSON.stringify(S));
-    if (S.caisseUnique) localStorage.setItem(CLE_MAISON + '.caisse', JSON.stringify({ argent: S.argent }));   // la caisse de Marco, commune aux deux restaurants
+    if (S.caisseUnique) localStorage.setItem(CLE_MAISON + '.caisse', JSON.stringify({ argent: S.argent, ...Object.fromEntries(COMMUNS.map(k => [k, S[k]])) }));   // la caisse de Marco, commune aux deux restaurants
   } catch (e) {}
 }
 setInterval(sauve, 3000);

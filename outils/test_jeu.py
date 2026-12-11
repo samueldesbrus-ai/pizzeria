@@ -172,6 +172,10 @@ def t_economie(nav):
     # le soir : salaires impayés faute d'argent, puis bilan et lendemain
     j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
     j.js("clients.length = 0"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
+    # la caisse est vide : Marco choisit qui il paie (personne ne peut l'être), puis le cahier
+    assert j.js("!!document.querySelector('#carte .choix-paye')"), 'carte du choix'
+    j.p.click('#carte .boutons button')
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Le cahier de comptes'", 5)
     texte = j.js("document.querySelector('#carte p').textContent")
     assert 'Salaires' in texte and 'grise mine' in texte, texte
     j.capture('bilan-economie'); j.p.click('#carte .boutons button')
@@ -234,9 +238,10 @@ def t_fond(nav):
     assert r[0] in ('vogue', 'lasse') and r[1] and r[2], r
     # loyer : samedi payé ; samedi suivant sans argent → délai ; encore → faillite (rechute) ; deuxième → fin
     r = j.js("""() => { const out = []; S.loyerSamedis = 0; S.loyerRetard = 0; S.jour = 6;
-      let l = loyerDuSoir(100); out.push(l.paye, l.faillite);
-      S.jour = 13; l = loyerDuSoir(0); out.push(l.paye, l.faillite, S.loyerRetard);
-      S.jour = 20; l = loyerDuSoir(0); out.push(l.faillite); return out; }""")
+      const loyer = dispo => { const l = loyerDu(S, 'pizzeria'), r = regleLoyer(S, 'pizzeria', l, dispo >= l.du, ''); return { paye: dispo >= l.du ? l.du : 0, faillite: !!r.faillite }; };
+      let l = loyer(100); out.push(l.paye, l.faillite);
+      S.jour = 13; l = loyer(0); out.push(l.paye, l.faillite, S.loyerRetard);
+      S.jour = 20; l = loyer(0); out.push(l.faillite); return out; }""")
     assert r == [12, False, 0, False, 12, True], r
     j.js("() => { faillite(); }")
     j.attend("document.querySelector('#carte.ouverte') && S.faillites === 1 && equipe.length === 0", 5)
@@ -396,34 +401,54 @@ def t_rue_a(nav):
 
 
 def t_bilan_deux(nav):
-    """Le bilan du soir paie les deux restaurants : l'équipe de l'autre chaque soir, et son loyer le samedi."""
+    """Deux restaurants, une caisse : l'autre maison tourne seule, toute la paye et les deux loyers au même bilan, cahier en deux parties,
+    Marco choisit qui il paie quand la caisse manque, une seule ardoise, rechute d'un seul restaurant."""
     j = Partie(nav, '?direct&essai-quartier&vitesse=3')
     j.ferme_cartes()
     j.attend("quartierPret()", 20)
-    # le samedi (jour 6), en plein service du midi : Marco passe à la trattoria, où travaillent Toni et Firmin
-    j.js("() => { S.jour = 6; journee().jour = 6; heureService = 760; entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x); "
-         "S.achats.toni = 1; S.gestionnaire = { qui: 'firmin', depuis: 6, jours: 0 }; S.loyerSamedis = 0; }")
-    j.attend("journee().ouverts?.trattoria", 5)
-    j.js("() => { entreRestaurant('pizzeria', 300); S.loyerSamedis = 0; S.argent = 500; journee().argentDebut = 500; }")
-    assert j.js("RESTAURANT === 'pizzeria' && autreRestaurant()?.id === 'trattoria'"), 'l’autre restaurant est connu'
-    assert j.js("salairesAutre()") == 12 + 18, j.js("salairesAutre()")
+    # le samedi (jour 6) : Marco passe à la trattoria, qui a un pizzaiolo, une serveuse, un commis et Firmin ; on y laisse une ardoise
+    j.js("() => { S.jour = 6; journee().jour = 6; heureService = 760; S.credit = { du: 5, fois: 1 }; entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x); "
+         "Object.assign(S.achats, { toni: 1, giulia: 1 }); S.pizzaiolo = 'enzo'; S.gestionnaire = { qui: 'firmin', depuis: 6, jours: 0 }; S.loyerSamedis = 0; "
+         "S.servicesAvec = [{ taux: 20, panier: 4 }, { taux: 20, panier: 4 }]; }")
+    assert j.js("S.credit.du") == 5, 'une seule ardoise : elle suit Marco'
+    j.js("() => { entreRestaurant('pizzeria', 300); S.loyerSamedis = 0; }")
+    assert j.js("RESTAURANT === 'pizzeria' && autreRestaurant()?.id === 'trattoria' && S.credit.du === 5"), 'l’autre restaurant est connu'
+    # le service du soir, Marco au boui-boui tout du long : la trattoria sert seule les trois quarts de son habitude
+    j.js("""() => { const t = autreRestaurant(); window.stockT = () => chezMaison(t, () => Object.values(reserve()).reduce((a, r) => a + r.maison + r.italie, 0));
+      window.avantT = stockT(); window.affT = chezMaison(t, affluence); S.argent = 1000; journee().argentDebut = 1000;
+      journee().svc = { pizzeria: { servis: 12, recettes: 48, presence: 210 } }; heureService = 1319.5; }""")
     ici = j.js("equipe.filter(a => SALAIRES[metierPaye(a)]).reduce((t, a) => t + SALAIRES[metierPaye(a)], 0)")
-    j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
+    j.attend("!momentDuJour()", 10)
+    r = j.js("() => { const m = maisonDuJour('trattoria'); return [m.sans, Math.round(20 * .75 * affT), stockT() < avantT, Math.abs(journee().recettes - m.recettes) < .01, S.servicesAvec.length, maisonDuJour('pizzeria').sans]; }")
+    assert r[0] > 0 and abs(r[0] - r[1]) <= 1 and r[2] and r[3] and r[4] == 1 and r[5] == 0, r
+    # le bilan : toute la paye, les deux loyers, un cahier en deux parties
     j.js("clients.length = 0; prochaineArrivee = 1e9"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
     texte = j.js("document.querySelector('#carte p').textContent")
-    assert 'Salaires à la trattoria : − 30' in texte and 'Toni' in texte and 'Firmin' in texte, texte
-    assert 'Loyer de la trattoria : − 50' in texte and 'Loyer du boui-boui : − 12' in texte, texte
-    assert abs(j.js("S.argent") - (500 - ici - 30 - 12 - 50)) < .01, (j.js("S.argent"), ici)
-    assert j.js("autreRestaurant().s.loyerSamedis") == 1, 'loyer de la trattoria noté'
+    for bout in ['— Le boui-boui, avec Marco —', '— La trattoria, sans Marco —', '— Total —', 'Salaires : − 64', 'Toni', 'Firmin', 'Enzo', 'Loyer : − 50', 'Loyer : − 12', 'Ardoise de l’épicier : − 5', 'à la trattoria']:
+        assert bout in texte, (bout, texte)
     j.capture('bilan-deux'); j.p.click('#carte .boutons button')
     j.attend("soir?.etape === 'nuit'", 15)
-    # le lendemain, Marco reste au boui-boui : l'équipe de la trattoria est payée quand même, pas de loyer en semaine
+    assert j.js("autreRestaurant().s.loyerSamedis") == 1 and j.js("S.credit.du") == 0
+    # le lendemain, la caisse ne suffit pas : Marco choisit, l'équipe de la trattoria est précochée après celle d'ici
     j.p.click('#ouvrir'); j.attend("S.jour === 7", 5)
-    assert j.js("salairesAutre()") == 30, 'la trattoria est payée même sans Marco'
-    j.js("S.argent = 500; journee().argentDebut = 500; heureService = 1319.5"); j.attend("!momentDuJour()", 10)
-    j.js("clients.length = 0; prochaineArrivee = 1e9"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
+    j.js("() => { S.argent = %d + 14; journee().argentDebut = S.argent; autreRestaurant().s.servicesAvec = []; journee().svc = { pizzeria: { servis: 0, recettes: 0, presence: 210 } }; heureService = 1319.5; }" % ici)
+    j.attend("!momentDuJour()", 10)
+    j.js("clients.length = 0; prochaineArrivee = 1e9"); j.attend("document.querySelector('#carte.ouverte .choix-paye')", 10)
+    assert 'il manque' in j.js("document.querySelector('#carte h2').textContent")
+    coches = j.js("[...document.querySelectorAll('#carte .choix-paye input')].map(b => b.checked)")
+    assert coches.count(True) >= 1 and not all(coches), coches
+    j.capture('bilan-choix')
+    j.p.click('#carte .boutons button')
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Le cahier de comptes'", 5)
     texte = j.js("document.querySelector('#carte p').textContent")
-    assert 'Salaires à la trattoria : − 30' in texte and 'Loyer' not in texte, texte
+    assert 'grise mine' in texte, texte
+    assert j.js("autreRestaurant().s.impayes") == 1, 'l’équipe de la trattoria compte un soir impayé'
+    j.p.click('#carte .boutons button'); j.attend("soir?.etape === 'nuit'", 15)
+    # rechute d'un seul restaurant : la trattoria perd son équipe, le boui-boui garde la sienne
+    n = j.js("equipe.length + Object.keys(S.achats).length")
+    j.js("faillite('trattoria')")
+    assert j.js("equipeDe(autreRestaurant().s).length === 0 && !autreRestaurant().s.gestionnaire && S.faillites === 1"), 'rechute de la trattoria'
+    assert j.js("equipe.length + Object.keys(S.achats).length") == n, 'le boui-boui garde tout'
     j.fin()
 
 

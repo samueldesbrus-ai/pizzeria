@@ -244,6 +244,8 @@ function montreCarte() {
   const f = fileCartes.shift(); if (!f) { majPause(); return; }
   const c = CARTES[f.id];
   carteEl.querySelector('.sur').textContent = c.sur; carteEl.querySelector('h2').textContent = c.titre; carteEl.querySelector('p').textContent = c.texte;
+  carteEl.querySelector('.extra')?.remove();   // un contenu en plus (la liste de qui payer, js/maisons.js)
+  if (c.contenu) { const x = document.createElement('div'); x.className = 'extra'; carteEl.querySelector('.boutons').before(x); c.contenu(x); }
   const pc = carteEl.querySelector('canvas'); pc.style.display = c.perso ? 'block' : 'none'; if (c.perso) dessinePerso(pc, c.perso);
   const boutons = carteEl.querySelector('.boutons'); boutons.innerHTML = '';
   for (const o of f.choix || [{ txt: 'C’est parti !' }]) {

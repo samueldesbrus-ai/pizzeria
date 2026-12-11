@@ -58,7 +58,7 @@ function consomme(rec) {   // à la commande ; rend la part d'ingrédients impor
     const r = reserve()[k], deItalie = Math.min(n, r.italie);
     r.italie -= deItalie; r.maison -= n - deItalie;
     total += n; italie += deItalie;
-    j.conso[k] = (j.conso[k] || 0) + n;
+    j.conso[k] = (j.conso[k] || 0) + n; noteConso(k, n);
   }
   const rayees = avant.filter(k => !faisable(k));
   if (rayees.length) {

@@ -70,54 +70,37 @@ function motsModeClient() {
 // Si on ne peut toujours pas payer : faillite.
 const LOYER = { pizzeria: 12, trattoria: 50 };
 const samedisPasses = j => Math.floor((j + 1) / 7);   // le jour 6 est le premier samedi (lundi 1er juin 1964)
-// Les deux restaurants paient leur loyer au même bilan, sur la caisse unique : s = la sauvegarde du restaurant, id = lequel,
-// nom = « de la Trattoria des Lilas » quand ce n'est pas celui où se trouve Marco.
-function loyerDuSoir(dispo, s = S, id = RESTAURANT, nom = '') {
-  const lignes = []; let paye = 0;
-  const jour = S.jour || 1;
-  if (s.loyerSamedis === undefined) s.loyerSamedis = samedisPasses(jour) - (dateDuJour().getDay() === 6 ? 1 : 0);
-  const n = samedisPasses(jour) - s.loyerSamedis;
-  if (n <= 0 && !s.loyerRetard) return { lignes, paye, faillite: false };
-  const semaine = LOYER[id] * Math.max(0, n), du = semaine + (s.loyerRetard || 0);
-  s.loyerSamedis = samedisPasses(jour);
-  if (n <= 0) return { lignes, paye, faillite: false };   // le retard attend le samedi suivant
-  const L = `Loyer${nom ? ' ' + nom : ''}`;
-  if (dispo >= du) {
-    paye = du; s.loyerRetard = 0;
-    lignes.push(`${L} : − ${francs(du)} · Madame Lefèvre, la propriétaire, passe le chercher${du > semaine ? ' (avec le retard de la semaine dernière)' : ''}.`);
-    return { lignes, paye, faillite: false };
-  }
-  if (!s.loyerRetard) {
-    s.loyerRetard = du;
-    lignes.push(`${L} : ${francs(du)} dus. Madame Lefèvre patiente une semaine : « Samedi prochain, ce sera le double, mon petit. »`);
-    return { lignes, paye, faillite: false };
-  }
-  lignes.push(`${L} : ${francs(du)} dus, et rien pour les payer. Madame Lefèvre ne patientera pas une semaine de plus.`);
-  return { lignes, paye, faillite: true };
-}
+// Ce que demande la propriétaire et comment on le règle : loyerDu, regleLoyer (js/maisons.js)
 
 // ---------------- faillite : rechute, puis fin ----------------
-// Première faillite : l'huissier saisit les meubles, l'équipe s'en va, les dettes sont effacées ; Marco repart de presque rien.
-// Deuxième : fin de la partie (épilogue), on recommence.
-function faillite() {
+// Première faillite : l'huissier saisit les meubles du restaurant en défaut, son équipe s'en va, les dettes sont effacées ;
+// Marco garde les deux baux et l'autre maison. Deuxième faillite, où qu'elle soit : fin de la partie (épilogue), on recommence.
+function faillite(id = RESTAURANT) {
   S.faillites = (S.faillites || 0) + 1;
   if (S.faillites >= 2) {
     CARTES.faillite = { sur: 'Paris, un matin gris', titre: 'Le rideau reste baissé', perso: 'marco',
       texte: 'Une deuxième fois, il n’y a plus rien à vendre. Marco rend les clés à Madame Lefèvre et prend le train pour Naples. Sur le quai, Giulia ne dit rien ; elle lui glisse une enveloppe dans la poche. Il ne l’ouvrira qu’après Lyon.' };
     carte('faillite', [{ txt: 'Recommencer', act: () => { try { localStorage.removeItem(cleRestaurant('pizzeria')); localStorage.removeItem(cleRestaurant('trattoria')); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch (e) {} location.reload(); } }], true);
-    return;
+    return 'fin';
   }
-  // rechute
-  const garde = S.meubles.filter(m => m.type === 'table').slice(0, 1);
-  S.meubles = [...S.meubles.filter(m => m.type !== 'table' && !itemMeuble(m)?.prix), ...garde];
-  for (const k of ['giulia', 'toni', 'albert', 'pizzaiolo', 'serveuse2', 'serveuse3', 'commis2', 'lino']) delete S.achats[k];
-  S.pizzaiolo = null; S.equipe = {}; equipe = [];
-  S.loyerRetard = 0; S.credit = { du: 0, fois: CREDITS_MAX }; S.impayes = 0; S.argent = Math.max(S.argent, 20);
-  const autre = autreRestaurant(); if (autre) { autre.s.loyerRetard = 0; autre.s.impayes = 0; sauveAutre(autre); }   // les dettes de l'autre restaurant aussi
-  S.chapitre = 1; S.serieGains = 0; S.serieSalaires = 0;
-  CARTES.rechute = { sur: 'Le lendemain', titre: 'L’huissier est passé', perso: 'marco',
-    texte: 'Les tables sont parties sur une charrette, sauf une. Rosa, Toni, Albert ont trouvé ailleurs. Giulia est partie la dernière ; elle a laissé son tablier plié sur le comptoir. Marco rallume le four. Il reste la farine, et l’envie. Personne ne lui fera plus crédit, mais il ne doit plus rien à personne.' };
-  rebatir(); sauve();
+  // rechute du restaurant en défaut
+  const autre = id === RESTAURANT ? null : autreRestaurant();
+  const deux = !!autreRestaurant();
+  chezMaison(autre, () => {
+    const garde = S.meubles.filter(m => m.type === 'table').slice(0, 1);
+    S.meubles = [...S.meubles.filter(m => m.type !== 'table' && !itemMeuble(m)?.prix), ...garde];
+    for (const k of ['giulia', 'toni', 'albert', 'pizzaiolo', 'serveuse2', 'serveuse3', 'commis2', 'lino']) delete S.achats[k];
+    S.pizzaiolo = null; S.equipe = {}; delete S.gestionnaire;
+    S.loyerRetard = 0; S.impayes = 0; S.servicesAvec = [];
+    S.credit = { du: 0, fois: CREDITS_MAX }; S.argent = Math.max(S.argent, 20);
+    S.chapitre = 1; S.serieGains = 0; S.serieSalaires = 0;
+  });
+  if (autre) { const salle = sallesEnMemoire.get(id); if (salle) salle.equipe = []; partageCommuns(S, autre.s); sauveAutre(autre); }
+  else { equipe = []; const a = autreRestaurant(); if (a) { partageCommuns(S, a.s); sauveAutre(a); } rebatir(); }
+  CARTES.rechute = { sur: deux ? `Le lendemain · ${id === 'trattoria' ? 'La trattoria' : 'Le boui-boui'}` : 'Le lendemain', titre: 'L’huissier est passé', perso: 'marco',
+    texte: 'Les tables sont parties sur une charrette, sauf une. Rosa, Toni, Albert ont trouvé ailleurs. Giulia est partie la dernière ; elle a laissé son tablier plié sur le comptoir. Marco rallume le four. Il reste la farine, et l’envie. Personne ne lui fera plus crédit, mais il ne doit plus rien à personne.'
+      + (deux ? ` L’autre maison, elle, garde son rideau levé.` : '') };
+  sauve();
   carte('rechute');
 }
 
@@ -128,7 +111,7 @@ const CHAPITRES = [
     mot: 'Trois soirs de suite, la caisse a fini plus lourde que le matin. Marco ne compte plus chaque pièce. Il se surprend à regarder la salle comme une maison.' },
   { nom: 'Faire marcher la boutique', fin: () => reputation() >= 2.2 && (S.servisTotal || 0) >= 80,
     mot: 'On vient de loin, maintenant, pour sa pâte. Marco pense à ceux qui travaillent avec lui. Giulia rit d’un client ; il voudrait que ce rire reste dans la maison.' },
-  { nom: 'Faire vivre ses amis', fin: () => equipe.length >= 3 && (S.serieSalaires || 0) >= 5,
+  { nom: 'Faire vivre ses amis', fin: () => equipe.length + (autreRestaurant() ? equipeDe(autreRestaurant().s).length : 0) >= 3 && (S.serieSalaires || 0) >= 5,   // les employés des deux maisons
     mot: 'Cinq soirs que tout le monde est payé à l’heure. Toni s’est acheté une montre. Marco pense à la Mamma, à ce qu’il laissera un jour. Et à qui il le laissera.' },
   { nom: 'L’héritage', fin: () => !!sauveLue(cleRestaurant('trattoria')).vus?.encaisse && S.argent >= 600,
     mot: 'Deux maisons, et de quoi voir venir. Dans le quartier, on dit « chez Marco » comme on dit « la boulangerie ». Il ne reste qu’une chose qu’il n’ose pas demander.' },
@@ -136,7 +119,7 @@ const CHAPITRES = [
 ];
 function chapitreDuSoir(gain, tousPayes) {
   S.serieGains = gain > 0 ? (S.serieGains || 0) + 1 : 0;
-  S.serieSalaires = tousPayes && equipe.length ? (S.serieSalaires || 0) + 1 : 0;
+  S.serieSalaires = tousPayes && (equipe.length || salairesAutre()) ? (S.serieSalaires || 0) + 1 : 0;
   const i = (S.chapitre || 1) - 1, ch = CHAPITRES[i];
   if (ch && i < CHAPITRES.length - 1 && ch.fin()) { S.chapitre = i + 2; return ch.mot; }
   return null;
