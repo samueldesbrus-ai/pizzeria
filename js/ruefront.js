@@ -102,8 +102,8 @@ function bougeRueFace(dx, dy) {
   const surSeuil = heros.y < SEUIL_RUE + 26;      // sur la marche, on entre ou on sort, on ne glisse pas de côté
   const x = heros.x + dx;
   if (dx > 0 && x > RUE_X[1] && !surSeuil) { tourneCoin('pizzeria'); return; }   // l'épicerie fait l'angle avec la rue des Lilas
-  if (!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) heros.x = borne(x, RUE_X[0], RUE_X[1]);
-  heros.y = borne(y, SEUIL_RUE, BANDE_Y1);
+  if ((!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) && !contreLampadaire(x, heros.y)) heros.x = borne(x, RUE_X[0], RUE_X[1]);
+  if (!contreLampadaire(heros.x, y)) heros.y = borne(y, SEUIL_RUE, BANDE_Y1);
 }
 function majRueFace(dt) {
   const cible = heros.y < SEUIL_RUE ? 1 : 0;
@@ -145,6 +145,7 @@ function dessineRueFace(temps) {
     cx.drawImage(im, fin, 0, TRANCHE.l - fin, TRANCHE.h, fin + x, haut, TRANCHE.l - fin + 1, TRANCHE.h);
     cx.drawImage(im, CALAGE, TRANCHE.sol, LARGEUR_TRATTORIA, TRANCHE.h - TRANCHE.sol, 0, SEUIL_RUE, LARGEUR_TRATTORIA, TRANCHE.h - TRANCHE.sol);
   });
+  devanturesRueADeNuit(cx);   // la nuit, les voisins ont baissé leur rideau de fer
   // 2. la salle, dès que la façade commence à se replier
   if (e > 0) {
     cx.save(); cx.beginPath(); cx.rect(0, 0, LARGEUR_TRATTORIA, SEUIL_RUE); cx.clip();
@@ -170,7 +171,9 @@ function dessineRueFace(temps) {
   } }));
   for (const c of clients) if (c.y >= SEUIL_RUE) figures.push({ y: c.y, f: () => dessineClientDebout(c) });
   if (heros.y >= SEUIL_RUE) figures.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
-  figures.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  figuresDecor(figures);
+  figures.sort((a, b) => a.y - b.y);
+  figuresDeNuit(() => figures.forEach(o => o.f()));
   if (heros.y < SEUIL_RUE && e < 1) dessineActeur(heros, temps);
   // 5. devant la porte, dans la rue : la flèche pour entrer
   if (e < .05 && Math.abs(heros.x - PORTE.x) < 110) {

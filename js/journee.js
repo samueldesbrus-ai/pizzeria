@@ -90,57 +90,87 @@ function payeEtFerme() {   // le bouton du bilan : les salaires sont versés, ch
   soir = { etape: 'depart', t: 0 };
   for (const a of equipe) { a.chemin = null; a.parti = false; }
 }
-function dessineNuit() {   // la nuit : la rue s'assombrit, la salle reste éclairée, les réverbères font une lueur
-  const cible = soir?.etape === 'nuit' || soir?.etape === 'depart' ? 1 : soir ? .35 : 0;
-  nuitK += (cible - nuitK) * .03;
-  if (nuitK < .01) return;
-  const c = dessineNuit.c ||= document.createElement('canvas');
+// La nuit en deux calques : le décor (la rue sombre, les salles et leurs vitres éclairées) et les figures du trottoir,
+// qu'on assombrit à part : quelqu'un qui passe devant une vitre éclairée reste dans la nuit (seuls les réverbères l'éclairent).
+let voilePose = false;
+function voileNuit(vitres) {   // le voile à poser sur l'écran (coordonnées de l'écran)
+  const c = vitres ? (voileNuit.a ||= document.createElement('canvas')) : (voileNuit.b ||= document.createElement('canvas'));
   if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
   const g = c.getContext('2d'), k = zoom * dpr, X = x => (x - cam.x) * k, Y = y => (y - cam.y) * k;
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height);
   g.fillStyle = `rgba(14,20,52,${.62 * nuitK})`; g.fillRect(0, 0, c.width, c.height);
-  g.globalCompositeOperation = 'destination-out';
-  const face = RESTAURANT === 'trattoria' && typeof HAUT_RDC !== 'undefined' && rueFaceActive();
-  const basSalle = face ? HAUT_RDC : 1526;
-  // les salles gardent leurs lampes (les deux restaurants quand la rue les relie)
-  const salles = lumieresSalles();
-  g.fillStyle = 'rgba(0,0,0,.6)';
-  for (const sa of salles) g.fillRect(X(sa.x0), Y(0), sa.largeur * k, basSalle * k);
-  // la lumière des salles passe par les vitres : carreaux éclairés, puis une flaque chaude sur le trottoir
-  // les boutiques de la rue des Lilas sont fermées : leurs devantures s'éteignent davantage
-  if (salles.length > 1) { g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(10,14,36,${.3 * nuitK})`; g.fillRect(X(1080 - DEVANTURES[RESTAURANT]), Y(0), (DEVANTURES.trattoria - 1080) * k, SEUIL_RUE * k); g.globalCompositeOperation = 'destination-out'; }
-  g.fillStyle = 'rgba(0,0,0,.85)';
-  if (face) { g.save(); g.setTransform(k, 0, 0, k, -cam.x * k, (HAUT_RDC - cam.y) * k); fenetres(g); g.fill(); g.restore(); }
-  else for (const sa of salles) for (const [a, b] of sa.carreaux) g.fillRect(X(sa.x0 + a), Y(sa.haut), (b - a) * k, (sa.bas - sa.haut) * k);
-  const lampes = S.meubles.filter(m => m.type === 'reverbere').map(m => ({ x: m.x, y: m.y - 165 }));
-  for (const l of lampes) {
-    const r = 230 * k, d = g.createRadialGradient(X(l.x), Y(l.y), 0, X(l.x), Y(l.y), r);
-    d.addColorStop(0, 'rgba(0,0,0,.95)'); d.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = d; g.beginPath(); g.arc(X(l.x), Y(l.y), r, 0, Math.PI * 2); g.fill();
+  if (vitres) {
+    const face = RESTAURANT === 'trattoria' && typeof HAUT_RDC !== 'undefined' && rueFaceActive();
+    const basSalle = face ? HAUT_RDC : 1526, salles = lumieresSalles();
+    // les boutiques de la rue des Lilas sont fermées : leurs devantures s'éteignent davantage
+    if (face) { g.fillStyle = `rgba(10,14,36,${.35 * nuitK})`; g.fillRect(0, 0, c.width, Y(SEUIL_RUE)); }   // la pierre claire de la rue A s'éteint davantage
+    if (quartierPret()) { g.fillStyle = `rgba(10,14,36,${.3 * nuitK})`; g.fillRect(X(1080 - DEVANTURES[RESTAURANT]), Y(0), (DEVANTURES.trattoria - 1080) * k, SEUIL_RUE * k); }
+    g.globalCompositeOperation = 'destination-out';
+    // les salles gardent leurs lampes, et leurs vitres (la porte vitrée comprise) laissent passer la même lumière
+    // (rue de face : la salle n'est visible que quand la façade s'est repliée, sinon on ne voit que les étages)
+    g.fillStyle = `rgba(0,0,0,${face ? .8 * bascule * bascule * (3 - 2 * bascule) : .8})`;
+    for (const sa of salles) g.fillRect(X(sa.x0), Y(0), sa.largeur * k, basSalle * k);
+    g.fillStyle = 'rgba(0,0,0,.8)';
+    if (face) { g.save(); g.setTransform(k, 0, 0, k, -cam.x * k, (HAUT_RDC - cam.y) * k); fenetres(g); g.fill(); g.restore(); }
+    else for (const sa of salles) for (const [a, b, h0 = sa.haut, h1 = sa.bas] of sa.carreaux) g.fillRect(X(sa.x0 + a), Y(h0), (b - a) * k, (h1 - h0) * k);
   }
-  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(c, 0, 0);
+  g.globalCompositeOperation = 'destination-out';
+  for (const l of lampadaires()) {   // les réverbères éclairent le trottoir, et ceux qui passent dessous
+    const x = X(l.x), y = Y(l.y - LANTERNE), r = 230 * k, d = g.createRadialGradient(x, y, 0, x, y, r);
+    d.addColorStop(0, 'rgba(0,0,0,.95)'); d.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = d; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  return c;
+}
+function figuresDeNuit(dessine) {   // dessine les figures du trottoir sur un calque à part, assombri sans les vitres
+  if (nuitK < .01) { dessine(); return; }
+  const fond = figuresDeNuit.c ||= document.createElement('canvas');
+  if (fond.width !== cv.width || fond.height !== cv.height) { fond.width = cv.width; fond.height = cv.height; }
+  const g = fond.getContext('2d');
+  g.globalCompositeOperation = 'copy'; g.drawImage(cv, 0, 0);
+  g.globalCompositeOperation = 'source-over'; g.drawImage(voileNuit(true), 0, 0);
+  const t = cx.getTransform();
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(t);
+  dessine();
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.globalCompositeOperation = 'source-atop'; cx.drawImage(voileNuit(false), 0, 0);
+  cx.globalCompositeOperation = 'destination-over'; cx.drawImage(fond, 0, 0);
+  cx.restore();
+  voilePose = true;
+}
+function dessineNuit() {   // la nuit : la rue s'assombrit, la salle reste éclairée, les réverbères font une lueur
+  const cible = soir?.etape === 'nuit' || soir?.etape === 'depart' ? 1 : soir ? .35 : 0;
+  nuitK += (cible - nuitK) * .03;
+  const deja = voilePose; voilePose = false;
+  if (nuitK < .01 || chezGiuseppe) return;
+  const k = zoom * dpr, X = x => (x - cam.x) * k, Y = y => (y - cam.y) * k;
+  const face = RESTAURANT === 'trattoria' && typeof HAUT_RDC !== 'undefined' && rueFaceActive();
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!deja) cx.drawImage(voileNuit(true), 0, 0);
   cx.globalCompositeOperation = 'lighter';
-  if (!face) for (const sa of salles) for (const [a, b] of sa.carreaux) {   // flaque de lumière devant chaque vitre
+  if (!face) for (const sa of lumieresSalles()) for (const [a, b] of sa.carreaux) {   // flaque de lumière devant chaque vitre
     const x0 = X(sa.x0 + a), x1 = X(sa.x0 + b), mx = (x0 + x1) / 2, my = Y(SEUIL_RUE + 30), rx = (x1 - x0) * .85, ry = 120 * k;
     cx.save(); cx.translate(mx, my); cx.scale(1, ry / rx);
     const d = cx.createRadialGradient(0, 0, 0, 0, 0, rx);
-    d.addColorStop(0, `rgba(255,190,105,${.26 * nuitK})`); d.addColorStop(1, 'rgba(255,190,105,0)');
+    d.addColorStop(0, `rgba(255,190,105,${.2 * nuitK})`); d.addColorStop(1, 'rgba(255,190,105,0)');
     cx.fillStyle = d; cx.beginPath(); cx.arc(0, 0, rx, 0, Math.PI * 2); cx.fill(); cx.restore();
-    cx.fillStyle = `rgba(255,200,120,${.16 * nuitK})`; cx.fillRect(x0, Y(sa.haut), x1 - x0, Y(sa.bas) - Y(sa.haut));
   }
-  for (const l of lampes) {
-    const r = 120 * k, d = cx.createRadialGradient(X(l.x), Y(l.y), 0, X(l.x), Y(l.y), r);
-    d.addColorStop(0, `rgba(255,196,110,${.35 * nuitK})`); d.addColorStop(1, 'rgba(255,196,110,0)');
-    cx.fillStyle = d; cx.beginPath(); cx.arc(X(l.x), Y(l.y), r, 0, Math.PI * 2); cx.fill();
+  const f = fermeture();
+  if (f > 0) for (const [x, y, w, h] of fenetresAllumees()) {   // deux fenêtres où l'on veille, derrière les rideaux
+    cx.fillStyle = `rgba(255,186,96,${.3 * f})`; cx.fillRect(X(x), Y(y), w * k, h * k);
   }
+  lueursDecor(cx, X, Y, k, nuitK);
   cx.restore();
 }
 function lumieresSalles() {   // où sont les salles et leurs vitres, dans le repère du restaurant où se trouve Marco
   const jointure = typeof quartierPret === 'function' && quartierPret(), ici = jointure ? DEVANTURES[RESTAURANT] : 0;
-  const ids = jointure ? Object.keys(DEVANTURES) : [RESTAURANT];
+  const ids = jointure ? Object.keys(DEVANTURES).filter(id => !(RUE_FACE && id === 'trattoria' && RESTAURANT !== 'trattoria')) : [RESTAURANT];
   return ids.map(id => {
     const cle = id === 'trattoria' ? 'olive' : (id === RESTAURANT ? a_('cloison') : true) ? 'b' : 'a';
-    return { x0: (jointure ? DEVANTURES[id] : 0) - ici, largeur: largeurSalle(id), ...carreauxFacade(cle) };
+    const f = carreauxFacade(cle);
+    // la porte vitrée du boui-boui (ou l'embrasure ouverte de la trattoria) s'éclaire comme les vitres
+    const porte = cle === 'olive' ? [397, 569, 1651, SEUIL_RUE] : [416, 506, 1595, 1724];
+    return { x0: (jointure ? DEVANTURES[id] : 0) - ici, largeur: largeurSalle(id), ...f, carreaux: [...f.carreaux, porte] };
   });
 }
 function changeMoment(suivant) {

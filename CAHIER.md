@@ -206,4 +206,17 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
   - **Paolo**, le petit frère de Giulia : 9 F ; se trompe dans les quantités (jusqu'à ±45 %), apprend en 20 jours ; +20 places ; Giulia en parle.
   - **Odette**, jeune femme de l'école de commerce : prévoit au plus juste (affluence du jour, pizza à la mode) ; −5 % ; +40 places ; 16 F ; refuse toute marchandise sans facture (à brancher sur l'histoire de Nino).
 - Chaque matin, il refait les stocks au meilleur lot sans toucher à l'argent des salaires ni au loyer en retard ; son compte rendu remplace l'annonce du matin. Il conseille dans le carnet (pénurie, arrivage, mode, stocks bas). Son salaire est payé au bilan avec l'équipe.
-- À faire en images (Copilot) : la réserve derrière le rideau, les trois candidats ; l'intérieur de chez Giuseppe.
+- À faire en images (Copilot) : la réserve derrière le rideau, les trois candidats.
+
+## La nuit, deuxième version (js/journee.js, js/decor.js) — retours de Samuel, 11 déc.
+- Deux calques : le décor reçoit le voile avec les salles et les vitres éclairées (`voileNuit(true)`) ; les figures du trottoir (passants, Marco, terrasse, ardoises, réverbères) sont dessinées à part et reçoivent un voile **sans** les vitres (`figuresDeNuit`). Quelqu'un devant une vitre éclairée reste dans la nuit ; seuls les réverbères l'éclairent.
+- La salle et ses vitres laissent passer la même lumière (0,8), la porte vitrée du boui-boui comprise (avant : salle plus sombre que les vitres, porte grise « transparente »).
+- Rue de face : la salle n'est éclairée que quand la façade s'est repliée ; la pierre claire de la rue A reçoit un voile de plus.
+- Devantures fermées : rideaux de fer baissés (dessinés, coupés autour des pots de fleurs) sur les trois boutiques des Lilas et les quatre commerces voisins de La Fornace ; plus personne aux balcons, rideaux tirés aux deux fenêtres où l'on voyait quelqu'un ; deux fenêtres veillent encore, chaudes derrière leurs rideaux.
+- Les réverbères sont ceux de la ville : tous les 560 px le long de la rue des Lilas (700 px dans la rue A), au bord du trottoir ; on les contourne. Le réverbère n'est plus au catalogue (ceux déjà posés sont remboursés).
+- Décorations de saison, tendues de réverbère en réverbère : fanions tricolores de juin à août, guirlandes d'ampoules du 1er décembre au 6 janvier (allumées la nuit).
+
+## Chez Giuseppe (js/giuseppe.js) — image Copilot, 11 déc.
+- Près de Giuseppe, dans la rue des Lilas : « Entrer chez Giuseppe ». L'intérieur (a/epicerie-giuseppe.webp, source dans planches/decors/) est une pièce à part, vue de dessus, décalée à y = 3000 pour que rien du restaurant ne réagisse à Marco.
+- Marco entre par la porte vitrée (en bas), Giuseppe l'accueille d'une phrase (nouvelles du marché d'abord), derrière son comptoir (le comptoir est repeint par-dessus ses jambes). Au comptoir : « Faire les courses · Giuseppe » ouvre la boutique du carnet. En redescendant par la porte, Marco ressort sur le trottoir, là où il était.
+- La devanture repasse devant Marco quand il franchit la porte ; un court fondu au noir à l'entrée et à la sortie. Le soir, Giuseppe baisse son rideau et met Marco dehors.

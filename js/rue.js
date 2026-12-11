@@ -11,7 +11,7 @@ const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'] && !rueFace
 const positionRue = () => ({ x: DEVANTURES[RESTAURANT] + heros.x, y: heros.y });
 const idSousPosition = x => Object.keys(DEVANTURES).find(id => x >= DEVANTURES[id] && x <= DEVANTURES[id] + largeurSalle(id));
 const demandeQuartier = () => { if (RUE_FACE) chargeRueA(); return chargementRue ||= Promise.all(
-  ['quai-nino', 'quai-pardessus-assis', 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
+  ['quai-nino', 'quai-pardessus-assis', 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'epicerie-giuseppe', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
 ); };
 
 function salleEnMemoire(id) {
@@ -82,6 +82,7 @@ function entreRestaurant(id, x) {
 
 function traverseTrottoir(x, y) {
   if (x < 18 || x > LARGEUR_QUARTIER - 18 || y < SEUIL_RUE || y > H - 20) return false;
+  if (contreLampadaire(x - DEVANTURES[RESTAURANT], y)) return false;   // on contourne les réverbères
   const id = idSousPosition(x);
   if (!id) return true;
   const local = x - DEVANTURES[id];
@@ -93,6 +94,7 @@ function traverseTrottoir(x, y) {
 }
 
 function bougeMarco(dx, dy) {
+  if (chezGiuseppe) return bougeChezGiuseppe(dx, dy);
   if (rueFaceActive()) return bougeRueFace(dx, dy);
   if (!quartierPret() || heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
   let x = positionRue().x;
@@ -155,6 +157,7 @@ function majClientsRueVoisine(dt) {
   }
 }
 
+const nomLieu = document.getElementById('quartier-nom');
 function synchroniseQuartier() {
   const mission = decritJeudi();
   if (noteJeudi.textContent !== mission) noteJeudi.textContent = mission;
@@ -163,8 +166,15 @@ function synchroniseQuartier() {
   const large = quartierPret();
   rueActive = large && heros.y >= SEUIL_RUE;
   document.body.classList.toggle('dans-quartier', rueActive);
+  const lieu = chezGiuseppe ? 'Chez Giuseppe <small>Épicerie italienne</small>' : 'Rue des Lilas <small>Paris · 1964</small>';
+  if (nomLieu.innerHTML !== lieu) nomLieu.innerHTML = lieu;
   const service = !enPause && aServirEpicerie();
-  const cible = rueActive && !enPause ? quartier.cible(positionRue()) : null;
+  const cible = rueActive && !enPause && !chezGiuseppe ? quartier.cible(positionRue()) : null;
+  if (chezGiuseppe) {   // dans la boutique : les courses au comptoir, et rien d'autre
+    actionQuartier.hidden = !auComptoir() || enPause; zoomQuartier.hidden = true;
+    if (actionQuartier.textContent !== 'Faire les courses · Giuseppe') actionQuartier.textContent = 'Faire les courses · Giuseppe';
+    return;
+  }
   const marchand = !enPause && !action && marchandProche();
   actionQuartier.hidden = !cible && !service && !action && !marchand;
   if (marchand && actionQuartier.textContent !== 'Faire les courses · Pietro') actionQuartier.textContent = 'Faire les courses · Pietro';
@@ -177,7 +187,7 @@ function synchroniseQuartier() {
   if (zoomQuartier.textContent !== texteZoom) zoomQuartier.textContent = texteZoom;
   zoomQuartier.setAttribute('aria-pressed', String(eloigne));
   if (cible && !action) {
-    const txt = (cible.boutique ? 'Faire les courses · ' : 'Saluer · ') + cible.nom;
+    const txt = (cible.boutique ? 'Entrer chez ' : 'Saluer · ') + cible.nom;
     if (actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
   }
 }
@@ -188,10 +198,11 @@ zoomQuartier.onclick = () => {
 actionQuartier.onclick = () => {
   if (enPause) return;
   initSon();
+  if (chezGiuseppe) { if (auComptoir()) ouvreBoutique('Giuseppe'); return; }
   const action = interactionJeudi();
   if (action) agitJeudi();
   else if (marchandProche()) ouvreBoutique('Pietro');
-  else if (rueActive && quartier.cible(positionRue())?.boutique) ouvreBoutique('Giuseppe');
+  else if (rueActive && quartier.cible(positionRue())?.boutique) { if (!entreChezGiuseppe()) ouvreBoutique('Giuseppe'); }
   else if (aServirEpicerie()) servirEpicerie();
   else if (rueActive) quartier.action(positionRue());
 };

@@ -265,7 +265,6 @@ const CATALOGUE = [
   { id: 'ardoise', cat: 'devanture', nom: 'Ardoise sur pied', desc: 'Place-la sur le trottoir pour attirer les passants.', prix: () => F64(15), place: 'rue', img: 'ardoise', max: 2 },
   { id: 'ardoise-mur', cat: 'devanture', nom: 'Ardoise à accrocher', desc: 'Même effet, accrochée à la devanture.', prix: () => F64(15), place: 'mur', facade: true, img: 'ardoise', max: 1 },
   { id: 'jardiniere', cat: 'devanture', nom: 'Jardinière fleurie', desc: 'Décore le trottoir. Réputation +0,15.', prix: () => F64(30), place: 'rue', img: 't-jardiniere', rep: .15, max: 4 },
-  { id: 'reverbere', cat: 'devanture', nom: 'Réverbère', desc: 'Une lumière chaude sur le trottoir.', prix: () => F64(45), place: 'rue', img: 'reverbere', max: 3 },
   { id: 'banc', cat: 'devanture', nom: 'Banc en bois', desc: 'Un banc pour habiller la devanture.', prix: () => F64(30), place: 'rue', img: 'bb-banc', max: 3 },
   { id: 'affiche', cat: 'deco', nom: 'Affiche Vespa', desc: 'Accrochée au mur. Réputation +0,25.', prix: () => F64(10), place: 'mur', img: 'affiche', rep: .25, max: 1 },
   { id: 'photo', cat: 'deco', nom: 'Photo de famille', desc: 'La mamma veille sur la maison. Réputation +0,15.', prix: () => F64(25), place: 'mur', img: 'photo', rep: .15, max: 1 },
@@ -360,6 +359,9 @@ function initialiseSauvegarde(id) {
     if (s.journee) { s.journee.argentDebut /= 3; s.journee.recettes /= 3; }
     s.francs1964 = 1;
   }
+  // les réverbères sont maintenant ceux de la ville, tout le long des rues : ceux qu'on avait achetés sont remboursés
+  const achetes = s.meubles.filter(m => m.type === 'reverbere');
+  if (achetes.length) { s.meubles = s.meubles.filter(m => m.type !== 'reverbere'); s.argent += achetes.length * F64(45); }
   return s;
 }
 let S = initialiseSauvegarde(RESTAURANT);

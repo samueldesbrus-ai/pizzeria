@@ -87,8 +87,9 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     const bas = .735, hauteur = 801;
     cx.drawImage(fond, fond.width * .169, 0, fond.width * .616, fond.height * bas,
       1080, SEUIL_RUE - hauteur, DEVANTURES.trattoria - 1080, hauteur);
+    if (typeof devantureLilasDeNuit === 'function') devantureLilasDeNuit(cx, fond);   // la nuit : rideaux de fer, rideaux tirés aux fenêtres
     const atlas = img['balcons-lilas'];
-    if (!atlas) return;
+    if (!atlas || nuitDehors()) return;   // la nuit, plus personne au balcon
     // Coordonnées normalisées sur la peinture de la rue. Le masque s’arrête au garde-corps.
     const sx = (DEVANTURES.trattoria - 1080) / 616, sy = hauteur / (fond.height / fond.width * 735);
     cx.save();

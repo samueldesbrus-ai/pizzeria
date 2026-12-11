@@ -285,6 +285,46 @@ def t_gestionnaire(nav):
     j.fin()
 
 
+def t_giuseppe(nav):
+    """On entre chez Giuseppe depuis la rue des Lilas, on fait les courses au comptoir, on ressort par la porte."""
+    j = Partie(nav, '?direct&essai-quartier&vitesse=2')
+    j.ferme_cartes()
+    j.attend("quartierPret() && !!IMG['epicerie-giuseppe']", 20)
+    j.js("Object.assign(heros, {x: 2540 - DEVANTURES[RESTAURANT], y: 1900})")
+    j.attend("document.getElementById('quartier-action').textContent === 'Entrer chez Giuseppe'", 5)
+    j.p.click('#quartier-action')
+    j.attend("!!chezGiuseppe", 3)
+    j.js("Object.assign(heros, {x: 600, y: GIUSEPPE.y0 + 600})")
+    j.attend("auComptoir() && !document.getElementById('quartier-action').hidden", 3)
+    j.p.click('#quartier-action')
+    j.attend("boutique === 'Giuseppe'", 3); j.capture('giuseppe')
+    j.js("quitteBoutique(); fermeCarnet?.()")
+    j.js("Object.assign(heros, {x: 527, y: GIUSEPPE.y0 + 1300}); for (let i = 0; i < 40 && chezGiuseppe; i++) bougeChezGiuseppe(0, 12)")
+    assert not j.js("!!chezGiuseppe"), 'on ressort par la porte'
+    assert j.js("heros.y >= SEUIL_RUE && heros.y < 2200"), 'de retour sur le trottoir'
+    j.fin()
+
+
+def t_nuit(nav):
+    """La nuit : rideaux de fer, réverbères de la ville, et Marco devant une vitre éclairée reste dans l'ombre."""
+    j = Partie(nav, '?direct&essai-quartier&vitesse=2')
+    j.ferme_cartes()
+    j.attend("quartierPret() && !!IMG['rue-lilas'] && !!IMG.fanions", 20)
+    assert not any(it['id'] == 'reverbere' for it in j.js("CATALOGUE.map(i => ({id: i.id}))")), 'plus de réverbère à acheter'
+    assert j.js("lampadaires().length") >= 4, 'des réverbères tout le long de la rue'
+    assert j.js("decorDeSaison()") == 'fanions', 'des fanions en juin'
+    j.js("clients.length = 0; prochaineArrivee = 1e9; equipe.length = 0; soir = {etape: 'nuit', t: 0}; nuitK = 1; Object.assign(heros, {x: 900, y: 1850, dir: 0})")
+    j.p.wait_for_timeout(800)
+    # le voile des figures n'a pas de trou aux vitres : Marco devant une vitre éclairée reste dans la nuit, pas le décor
+    alpha = j.js("""(() => { const k = zoom * dpr, sa = lumieresSalles()[0], [a, b] = sa.carreaux[3];
+      const X = (sa.x0 + (a + b) / 2 - cam.x) * k, Y = ((sa.haut + sa.bas) / 2 - cam.y) * k;
+      return [voileNuit(true), voileNuit(false)].map(c => c.getContext('2d').getImageData(X, Y, 1, 1).data[3]); })()""")
+    assert alpha[0] < 60 and alpha[1] > 140, f'vitre éclairée pour le décor seulement ({alpha})'
+    j.js("S.jour = 208"); assert j.js("decorDeSaison()") == 'guirlande', 'des guirlandes à Noël'
+    j.capture('nuit-rue')
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

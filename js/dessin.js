@@ -771,7 +771,17 @@ function calqueSalle(temps, lh, principale, jointure) {
       }
     }
     dessineActeur(a, temps); texte(a.label || NOM_AFF[a.nom] || '', a.x, a.y + 26, 18, '#fbf1de', '#4a2a18'); } });
-  L.sort((a, b) => a.y - b.y); for (const o of L) o.f();
+  L.sort((a, b) => a.y - b.y);
+  // le trottoir (terrasse, ardoises, passants) : dans la rue des Lilas, il est trié avec ceux du quartier ; sinon, il passe dans le calque de nuit
+  const iRue = L.findIndex(o => o.y >= SEUIL_RUE), trottoir = iRue < 0 ? [] : L.splice(iRue);
+  for (const o of L) o.f();
+  if (principale && jointure) calqueSalle.trottoir = trottoir;
+  else if (principale && !rueFaceActive()) {
+    if (RESTAURANT === 'pizzeria' || !RUE_FACE) figuresDecor(trottoir);
+    trottoir.sort((a, b) => a.y - b.y);
+    figuresDeNuit(() => { for (const o of trottoir) o.f(); });
+  }
+  else for (const o of trottoir) o.f();
   if (!principale) return;
   if (pose?.it?.place === 'mur') {
     pose.crochets.forEach((k, i) => {
@@ -809,10 +819,12 @@ function calqueSalle(temps, lh, principale, jointure) {
 }
 
 function dessine(temps) {
-  if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
+  if (chezGiuseppe) dessineChezGiuseppe(temps);   // dans l'épicerie de Giuseppe
+  else if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
   dessineNuit();
   dessineVirage(1 / 60);
   dessineSurcouche(temps);
+  dessineFondu();
 }
 function dessineMonde(temps) {
   const jointure = quartierPret(), offset = jointure ? DEVANTURES[RESTAURANT] : 0;
@@ -849,7 +861,11 @@ function dessineMonde(temps) {
     if (p.y >= SEUIL_RUE) figures.push({ y: p.y, f: () => {
       cx.save(); cx.translate(offset, 0); dessineActeur(heros, temps); cx.restore();
     } });
-    figures.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    const ici = [...(calqueSalle.trottoir || [])]; calqueSalle.trottoir = null;   // la terrasse de Marco et les réverbères, dans le repère de sa salle
+    figuresDecor(ici);
+    for (const o of ici) figures.push({ y: o.y, f: () => { cx.save(); cx.translate(offset, 0); o.f(); cx.restore(); } });
+    figures.sort((a, b) => a.y - b.y);
+    figuresDeNuit(() => figures.forEach(o => o.f()));
   } else calqueSalle(temps, lh, true, false);
 }
 function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'écran, par-dessus le monde
@@ -865,6 +881,7 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
     cx.fillStyle = soir;
     cx.fillRect(0, 0, vw, vh);
   }
+  if (chezGiuseppe) { const p = paroleChezGiuseppe(); if (p) bulleDialogue(p.phrase, p.x, p.y); return; }   // dans la boutique : seul Giuseppe parle
   dessinePluie(temps);
   const paroleRue = jointure && heros.y >= SEUIL_RUE ? quartier.parole(positionRue()) : null;
   if (paroleRue) bulleDialogue(paroleRue.phrase, paroleRue.x - offset, paroleRue.y);
