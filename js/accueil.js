@@ -12,6 +12,9 @@ function resumePartie(n) {
   return `${lieu} · ${francs(Math.floor((d.argent || 0) / (d.vus && !d.francs1964 ? 3 : 1)))} · ${equipe ? equipe + (equipe > 1 ? ' employés' : ' employé') : 'Marco seul'} · ${Object.keys(d.recettes || {}).length} pizza${Object.keys(d.recettes || {}).length > 1 ? 's' : ''}${quand ? ' · ' + quand : ''}`;
 }
 function rendParties(acc, joue) {
+  // Safari efface le stockage d'un site non ouvert depuis 7 jours : sur l'écran d'accueil, la partie est gardée (analyse du 11 déc.)
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), installe = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  acc.querySelector('.installe').hidden = !ios || installe;
   const liste = acc.querySelector('.parties'); liste.innerHTML = '';
   for (let n = 1; n <= 3; n++) {
     const r = resumePartie(n), d = document.createElement('div'); d.className = 'partie' + (r ? '' : ' vide');

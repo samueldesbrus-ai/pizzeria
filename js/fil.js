@@ -50,7 +50,7 @@ function visiteurFil() {   // où il est assis, s'il est là
   const f = S.fil;
   if (!f?.visiteur || f.pardessus || f.visiteur.jour !== S.jour || RESTAURANT !== 'pizzeria' || !TABLES.length || dansPiece) return null;
   if (momentDuJour()?.id !== 'matin') return null;
-  const t = TABLES.reduce((a, b) => a.y > b.y ? a : b);
+  const t = TABLES.reduce((a, b) => Math.abs(a.y - 1150) <= Math.abs(b.y - 1150) ? a : b);   // une table bien en vue, pas sous les boutons du bas
   return { x: t.x + 70, y: t.y - 8, table: t };
 }
 function majFil() {   // à chaque image : il s'en va à l'ouverture si personne ne lui a parlé
@@ -92,8 +92,8 @@ function lettreMamma() {
 
 // ---------------- le cahier du soir : ce que le fil y laisse ----------------
 function filDuSoir() {
-  if (!filActif() || !S.fil) return [];
-  const f = S.fil, l = [], h = S.histoireMarco;
+  if (!filActif()) return [];
+  const f = S.fil || {}, l = [], h = S.histoireMarco;
   if (estJeudi() && f.pardessus && !(h && h.scene !== 'huile')) {
     l.push('Ce jeudi soir, le monsieur en pardessus est passé deux fois devant la vitre. Il n’est pas entré.');
     if (f.enveloppe === 'cachee') l.push('Après le service, Marco a vérifié la boîte à farine. L’enveloppe y est toujours.');
@@ -104,7 +104,7 @@ function filDuSoir() {
       dette: 'Personne n’a parlé de l’homme au pardessus. Mais tout le monde a compté ses pas jusqu’à la porte.',
       rupture: 'En fermant, Giulia a remis le carton « réservé » dans le tiroir. « On n’en aura plus besoin. »',
       pacte: 'Giulia n’a rien dit de la soirée. En partant, elle a laissé le carton « réservé » bien en vue.',
-      fin: '' }[h.scene];
+      fin: h.issue === 'pacte' ? 'Giulia a compté les billets sans un mot, puis elle a ouvert la fenêtre pour aérer.' : h.issue === 'rupture' ? 'Giulia a rapproché deux chaises de la table du fond. « Voilà. Elle est à tout le monde, maintenant. »' : 'Giulia a rangé les bocaux de Nino au rayon, chacun avec sa facture.' }[h.scene];
     if (avis) l.push(avis);
   }
   return l;

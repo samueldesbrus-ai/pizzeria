@@ -961,6 +961,26 @@ def t_fil(nav):
     j.capture('fil-absence'); j.fin()
 
 
+def t_nino_jeudi(nav):
+    """Nino au calendrier : la première visite n'importe quel jour de service, puis une scène par jeudi ; le cahier relit les choix."""
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&fil')
+    j.ferme_cartes()
+    j.js("S.jour = 5; heureService = 12 * 60; Object.assign(heros, {x: 600, y: 1300}); histoireMarco().repas = 5")   # vendredi 5 juin
+    j.attend("document.querySelector('#carte.ouverte')", 5)
+    assert 'colis' in j.js("document.querySelector('#carte h2').textContent"), 'première visite de Nino'
+    assert 'Acte' not in j.js("document.querySelector('#carte .sur').textContent")
+    j.p.click("#carte button:has-text('dépôt')"); j.p.wait_for_timeout(300)
+    j.js("histoireMarco().repas = 30"); j.p.wait_for_timeout(800)
+    assert not j.js("document.querySelector('#carte.ouverte')"), 'pas de deuxième scène avant jeudi'
+    j.js("S.jour = 11"); j.attend("document.querySelector('#carte.ouverte')", 5)   # jeudi 11 juin
+    assert '25 F' in j.js("document.querySelector('#carte .boutons').textContent"), 'des sommes qui tentent'
+    j.capture('nino-jeudi')
+    j.p.click("#carte button:has-text('Exiger')"); j.p.wait_for_timeout(300)
+    assert j.js("histoireMarco().scene === 'lettre' && histoireMarco().jourScene === 11")
+    assert any('Giulia' in l for l in j.js("filDuSoir()")), 'le cahier relit la visite de Nino'
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
