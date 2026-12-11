@@ -19,7 +19,7 @@ function quartierDebloque(d) {
 }
 let RESTAURANT = P.get('restaurant') === 'trattoria' && (ESSAI_QUARTIER || quartierDebloque(sauveLue(CLE_MAISON))) ? 'trattoria' : 'pizzeria';
 const cleRestaurant = id => id === 'trattoria' ? CLE_MAISON + '.trattoria' : CLE_MAISON;
-if (P.has('neuf')) try { localStorage.removeItem(cleRestaurant(RESTAURANT)); } catch {}
+if (P.has('neuf')) try { localStorage.removeItem(cleRestaurant(RESTAURANT)); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch {}
 const largeurSalle = (id = RESTAURANT) => id === 'trattoria' ? LARGEUR_TRATTORIA : W;
 const nomRestaurant = () => RESTAURANT === 'trattoria' ? 'La Trattoria des Lilas' : 'Mamma Mia Calzone';
 
@@ -360,6 +360,7 @@ function initialiseSauvegarde(id) {
     s.francs1964 = 1;
   }
   // les réverbères sont maintenant ceux de la ville, tout le long des rues : ceux qu'on avait achetés sont remboursés
+  if (s.caisseUnique) { const c = sauveLue(CLE_MAISON + '.caisse'); if (typeof c.argent === 'number') s.argent = c.argent; }   // une seule caisse
   const achetes = s.meubles.filter(m => m.type === 'reverbere');
   if (achetes.length) { s.meubles = s.meubles.filter(m => m.type !== 'reverbere'); s.argent += achetes.length * F64(45); }
   return s;
@@ -368,7 +369,13 @@ let S = initialiseSauvegarde(RESTAURANT);
 if (P.has('atelier')) S.argent += 170;
 const a_ = id => !!S.achats[id];
 let sansSauvegarde = false;
-function sauve() { if (sansSauvegarde) return; if (quartierDebloque(S)) S.quartierDebloque = true; S.date = Date.now(); try { localStorage.setItem(cleRestaurant(RESTAURANT), JSON.stringify(S)); } catch (e) {} }
+function sauve() {
+  if (sansSauvegarde) return; if (quartierDebloque(S)) S.quartierDebloque = true; S.date = Date.now();
+  try {
+    localStorage.setItem(cleRestaurant(RESTAURANT), JSON.stringify(S));
+    if (S.caisseUnique) localStorage.setItem(CLE_MAISON + '.caisse', JSON.stringify({ argent: S.argent }));   // la caisse de Marco, commune aux deux restaurants
+  } catch (e) {}
+}
 setInterval(sauve, 3000);
 addEventListener('pagehide', sauve);
 function reputation() {

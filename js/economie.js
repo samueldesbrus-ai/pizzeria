@@ -100,7 +100,7 @@ function faillite() {
   if (S.faillites >= 2) {
     CARTES.faillite = { sur: 'Paris, un matin gris', titre: 'Le rideau reste baissé', perso: 'marco',
       texte: 'Une deuxième fois, il n’y a plus rien à vendre. Marco rend les clés à Madame Lefèvre et prend le train pour Naples. Sur le quai, Giulia ne dit rien ; elle lui glisse une enveloppe dans la poche. Il ne l’ouvrira qu’après Lyon.' };
-    carte('faillite', [{ txt: 'Recommencer', act: () => { try { localStorage.removeItem(cleRestaurant('pizzeria')); localStorage.removeItem(cleRestaurant('trattoria')); } catch (e) {} location.reload(); } }], true);
+    carte('faillite', [{ txt: 'Recommencer', act: () => { try { localStorage.removeItem(cleRestaurant('pizzeria')); localStorage.removeItem(cleRestaurant('trattoria')); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch (e) {} location.reload(); } }], true);
     return;
   }
   // rechute

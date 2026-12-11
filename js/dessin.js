@@ -819,7 +819,7 @@ function calqueSalle(temps, lh, principale, jointure) {
 }
 
 function dessine(temps) {
-  if (chezGiuseppe) dessineChezGiuseppe(temps);   // dans l'épicerie de Giuseppe
+  if (dansPiece) dessinePiece(temps);   // chez Giuseppe, ou dans la réserve
   else if (rueFaceActive()) dessineRueFace(temps); else dessineMonde(temps);
   dessineNuit();
   dessineVirage(1 / 60);
@@ -881,7 +881,7 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
     cx.fillStyle = soir;
     cx.fillRect(0, 0, vw, vh);
   }
-  if (chezGiuseppe) { const p = paroleChezGiuseppe(); if (p) bulleDialogue(p.phrase, p.x, p.y); return; }   // dans la boutique : seul Giuseppe parle
+  if (dansPiece) { const p = parolePiece(); if (p) bulleDialogue(p.phrase, p.x, p.y); return; }   // dans une pièce : seul celui qui y attend parle
   dessinePluie(temps);
   const paroleRue = jointure && heros.y >= SEUIL_RUE ? quartier.parole(positionRue()) : null;
   if (paroleRue) bulleDialogue(paroleRue.phrase, paroleRue.x - offset, paroleRue.y);

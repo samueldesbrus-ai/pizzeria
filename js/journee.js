@@ -142,7 +142,7 @@ function dessineNuit() {   // la nuit : la rue s'assombrit, la salle reste écla
   const cible = soir?.etape === 'nuit' || soir?.etape === 'depart' ? 1 : soir ? .35 : 0;
   nuitK += (cible - nuitK) * .03;
   const deja = voilePose; voilePose = false;
-  if (nuitK < .01 || chezGiuseppe) return;
+  if (nuitK < .01 || dansPiece) return;
   const k = zoom * dpr, X = x => (x - cam.x) * k, Y = y => (y - cam.y) * k;
   const face = RESTAURANT === 'trattoria' && typeof HAUT_RDC !== 'undefined' && rueFaceActive();
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);

@@ -27,7 +27,7 @@ function rendParties(acc, joue) {
       x.onclick = () => {
         if (!x.classList.contains('sur')) { x.classList.add('sur'); x.textContent = 'Effacer ?'; setTimeout(() => { x.classList.remove('sur'); x.textContent = '×'; }, 3000); return; }
         if (n === PARTIE) sansSauvegarde = true;   // sinon la sauvegarde automatique (pagehide) la remet aussitôt
-        try { localStorage.removeItem(cleDe(n)); localStorage.removeItem(cleDe(n) + '.trattoria'); } catch (e) {}
+        try { localStorage.removeItem(cleDe(n)); localStorage.removeItem(cleDe(n) + '.trattoria'); localStorage.removeItem(cleDe(n) + '.caisse'); } catch (e) {}
         if (n === PARTIE) location.replace(location.pathname); else rendParties(acc, joue);
       };
       d.appendChild(x);

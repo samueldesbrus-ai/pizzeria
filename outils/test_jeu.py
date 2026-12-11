@@ -255,15 +255,20 @@ def t_coin(nav):
     j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; }")
     j.p.wait_for_timeout(400)
     j.capture('coin-lilas')
+    avant = j.js("S.argent")
     j.js("() => { for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
     j.p.wait_for_timeout(300)
     j.capture('coin-virage')
     j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 5)
     j.p.wait_for_timeout(400)
     j.capture('coin-rue-a')
+    # une seule caisse : les deux caisses d'avant se rejoignent (400 F + 80 F), puis l'argent suit Marco
+    assert abs(j.js("S.argent") - (avant + 80)) < .01, ('caisse unique', avant, j.js("S.argent"))
+    j.js("S.argent -= 30")
     j.js("() => { heros.x = RUE_X[1] - 20; for (let i = 0; i < 10 && RESTAURANT === 'trattoria'; i++) bougeMarco(12, 0); }")
     j.attend("RESTAURANT === 'pizzeria' && quartierPret() && !virage", 5)
     assert j.js("() => heros.x < COIN_LILAS && heros.y > SEUIL_RUE")
+    assert abs(j.js("S.argent") - (avant + 50)) < .01, 'la caisse suit Marco au retour'
     j.capture('coin-retour')
     j.fin()
 
@@ -293,14 +298,14 @@ def t_giuseppe(nav):
     j.js("Object.assign(heros, {x: 2540 - DEVANTURES[RESTAURANT], y: 1900})")
     j.attend("document.getElementById('quartier-action').textContent === 'Entrer chez Giuseppe'", 5)
     j.p.click('#quartier-action')
-    j.attend("!!chezGiuseppe", 3)
-    j.js("Object.assign(heros, {x: 600, y: GIUSEPPE.y0 + 600})")
-    j.attend("auComptoir() && !document.getElementById('quartier-action').hidden", 3)
+    j.attend("dansPiece?.id === 'giuseppe'", 3)
+    j.js("Object.assign(heros, {x: 600, y: Y_PIECE + 600})")
+    j.attend("actionPiece() && !document.getElementById('quartier-action').hidden", 3)
     j.p.click('#quartier-action')
     j.attend("boutique === 'Giuseppe'", 3); j.capture('giuseppe')
     j.js("quitteBoutique(); fermeCarnet?.()")
-    j.js("Object.assign(heros, {x: 527, y: GIUSEPPE.y0 + 1300}); for (let i = 0; i < 40 && chezGiuseppe; i++) bougeChezGiuseppe(0, 12)")
-    assert not j.js("!!chezGiuseppe"), 'on ressort par la porte'
+    j.js("Object.assign(heros, {x: 527, y: Y_PIECE + 1300}); for (let i = 0; i < 40 && dansPiece; i++) bougeDansPiece(0, 12)")
+    assert not j.js("!!dansPiece"), 'on ressort par la porte'
     assert j.js("heros.y >= SEUIL_RUE && heros.y < 2200"), 'de retour sur le trottoir'
     j.fin()
 
@@ -322,6 +327,22 @@ def t_nuit(nav):
     assert alpha[0] < 60 and alpha[1] > 140, f'vitre éclairée pour le décor seulement ({alpha})'
     j.js("S.jour = 208"); assert j.js("decorDeSaison()") == 'guirlande', 'des guirlandes à Noël'
     j.capture('nuit-rue')
+    j.fin()
+
+
+def t_reserve(nav):
+    """Derrière le rideau de la trattoria : la réserve, le bureau du gestionnaire, et on ressort par le rideau."""
+    j = Partie(nav, '?direct&essai-quartier&restaurant=trattoria&vitesse=2')
+    j.ferme_cartes()
+    j.attend("RESTAURANT === 'trattoria' && !!IMG['reserve-trattoria']", 20)
+    j.js("Object.assign(heros, {x: RIDEAU_PATE.x, y: RIDEAU_PATE.y + 120}); for (let i = 0; i < 40 && !dansPiece; i++) bougeMarco(0, -8)")
+    assert j.js("dansPiece?.id") == 'reserve', 'on passe le rideau'
+    j.js("engageGestionnaire('odette'); Object.assign(heros, {x: 800, y: Y_PIECE + 650})")
+    j.attend("document.getElementById('quartier-action').textContent === 'Les comptes de la réserve' && !document.getElementById('quartier-action').hidden", 3)
+    j.capture('reserve'); j.p.click('#quartier-action')
+    j.attend("carnetOuvert && ongletCarnet === 'reserve'", 3)
+    j.js("fermeCarnet(); Object.assign(heros, {x: 540, y: Y_PIECE + 1150}); for (let i = 0; i < 40 && dansPiece; i++) bougeDansPiece(0, 10)")
+    assert j.js("!dansPiece && RESTAURANT === 'trattoria' && heros.y > RIDEAU_PATE.y"), 'de retour dans la trattoria'
     j.fin()
 
 

@@ -216,7 +216,13 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Les réverbères sont ceux de la ville : tous les 560 px le long de la rue des Lilas (700 px dans la rue A), au bord du trottoir ; on les contourne. Le réverbère n'est plus au catalogue (ceux déjà posés sont remboursés).
 - Décorations de saison, tendues de réverbère en réverbère : fanions tricolores de juin à août, guirlandes d'ampoules du 1er décembre au 6 janvier (allumées la nuit).
 
-## Chez Giuseppe (js/giuseppe.js) — image Copilot, 11 déc.
+## Les pièces à part (js/pieces.js) : chez Giuseppe, la réserve — images Copilot, 11 déc.
 - Près de Giuseppe, dans la rue des Lilas : « Entrer chez Giuseppe ». L'intérieur (a/epicerie-giuseppe.webp, source dans planches/decors/) est une pièce à part, vue de dessus, décalée à y = 3000 pour que rien du restaurant ne réagisse à Marco.
 - Marco entre par la porte vitrée (en bas), Giuseppe l'accueille d'une phrase (nouvelles du marché d'abord), derrière son comptoir (le comptoir est repeint par-dessus ses jambes). Au comptoir : « Faire les courses · Giuseppe » ouvre la boutique du carnet. En redescendant par la porte, Marco ressort sur le trottoir, là où il était.
 - La devanture repasse devant Marco quand il franchit la porte ; un court fondu au noir à l'entrée et à la sortie. Le soir, Giuseppe baisse son rideau et met Marco dehors.
+- La réserve de la trattoria (a/reserve-trattoria.webp ; la variante de face non retenue est gardée dans planches/decors/) : Marco y entre en poussant vers le haut contre le rideau de la cuisine (`RIDEAU_PATE`). Le gestionnaire engagé attend près du bureau (silhouette provisoire : professeur, étudiant, secrétaire, en attendant leurs portraits) ; au bureau, « Les comptes de la réserve » (ou « Engager un gestionnaire ») ouvre l'onglet Réserve du carnet. On ressort en redescendant par le rideau.
+- Ajouter une pièce : une entrée dans `PIECES` (peinture, sol, porte, mur de devant, personnage, action).
+
+## Une seule caisse — décision de Samuel, 11 déc.
+- L'argent suit Marco d'un restaurant à l'autre (`entreRestaurant`). La première fois, les deux caisses d'avant se rejoignent (`caisseUnique`). La caisse est aussi gardée à part (`<partie>.caisse`) pour qu'un rechargement reprenne le bon montant.
+- Reste à trancher : le bilan du soir ne paie que le restaurant où se trouve Marco (salaires et loyer de l'autre).

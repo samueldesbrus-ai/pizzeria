@@ -11,7 +11,7 @@ const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'] && !rueFace
 const positionRue = () => ({ x: DEVANTURES[RESTAURANT] + heros.x, y: heros.y });
 const idSousPosition = x => Object.keys(DEVANTURES).find(id => x >= DEVANTURES[id] && x <= DEVANTURES[id] + largeurSalle(id));
 const demandeQuartier = () => { if (RUE_FACE) chargeRueA(); return chargementRue ||= Promise.all(
-  ['quai-nino', 'quai-pardessus-assis', 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'epicerie-giuseppe', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
+  ['quai-nino', 'quai-pardessus-assis', 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'epicerie-giuseppe', 'reserve-trattoria', 'professeur', 'etudiant', 'secretaire', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
 ); };
 
 function salleEnMemoire(id) {
@@ -65,9 +65,12 @@ function entreRestaurant(id, x) {
   if (CAISSE.par === heros) CAISSE.par = null;
   sallesEnMemoire.set(RESTAURANT, captureSalle());
   pluieSon(false); musique(false);
-  const salle = salleEnMemoire(id), jour = S.jour, compte = S.journee;
+  const salle = salleEnMemoire(id), jour = S.jour, compte = S.journee, ancien = S;
   restaureSalle(id, salle);
-  Object.assign(S, { jour, journee: compte });
+  // une seule caisse pour Marco : l'argent passe d'un restaurant à l'autre (la première fois, les deux caisses d'avant se rejoignent)
+  const argent = ancien.caisseUnique || S.caisseUnique ? ancien.argent : arrondiF(ancien.argent + S.argent);
+  ancien.caisseUnique = S.caisseUnique = 1;
+  Object.assign(S, { jour, journee: compte, argent });
   Object.assign(heros, { x: x - DEVANTURES[id], poste: null, travail: null, tTravail: 0 });
   rebatir();
   if (!salle.initialise) preparePersonnel();
@@ -94,7 +97,9 @@ function traverseTrottoir(x, y) {
 }
 
 function bougeMarco(dx, dy) {
-  if (chezGiuseppe) return bougeChezGiuseppe(dx, dy);
+  if (dansPiece) return bougeDansPiece(dx, dy);
+  // derrière le rideau de la trattoria : la réserve
+  if (RESTAURANT === 'trattoria' && dy < 0 && Math.abs(heros.x - RIDEAU_PATE.x) < 48 && heros.y + dy < RIDEAU_PATE.y + 34 && entrePiece('reserve', { x: RIDEAU_PATE.x, y: RIDEAU_PATE.y + 60 })) return;
   if (rueFaceActive()) return bougeRueFace(dx, dy);
   if (!quartierPret() || heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
   let x = positionRue().x;
@@ -165,14 +170,15 @@ function synchroniseQuartier() {
   const action = interactionJeudi();
   const large = quartierPret();
   rueActive = large && heros.y >= SEUIL_RUE;
-  document.body.classList.toggle('dans-quartier', rueActive);
-  const lieu = chezGiuseppe ? 'Chez Giuseppe <small>Épicerie italienne</small>' : 'Rue des Lilas <small>Paris · 1964</small>';
+  document.body.classList.toggle('dans-quartier', rueActive || !!dansPiece);
+  const lieu = dansPiece ? pieceActuelle().lieu : 'Rue des Lilas <small>Paris · 1964</small>';
   if (nomLieu.innerHTML !== lieu) nomLieu.innerHTML = lieu;
   const service = !enPause && aServirEpicerie();
-  const cible = rueActive && !enPause && !chezGiuseppe ? quartier.cible(positionRue()) : null;
-  if (chezGiuseppe) {   // dans la boutique : les courses au comptoir, et rien d'autre
-    actionQuartier.hidden = !auComptoir() || enPause; zoomQuartier.hidden = true;
-    if (actionQuartier.textContent !== 'Faire les courses · Giuseppe') actionQuartier.textContent = 'Faire les courses · Giuseppe';
+  const cible = rueActive && !enPause && !dansPiece ? quartier.cible(positionRue()) : null;
+  if (dansPiece) {   // dans une pièce : l'action du comptoir ou du bureau, et rien d'autre
+    const a = actionPiece(), txt = a?.txt();
+    actionQuartier.hidden = !a || enPause; zoomQuartier.hidden = true;
+    if (txt && actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
     return;
   }
   const marchand = !enPause && !action && marchandProche();
@@ -198,11 +204,11 @@ zoomQuartier.onclick = () => {
 actionQuartier.onclick = () => {
   if (enPause) return;
   initSon();
-  if (chezGiuseppe) { if (auComptoir()) ouvreBoutique('Giuseppe'); return; }
+  if (dansPiece) { actionPiece()?.fait(); return; }
   const action = interactionJeudi();
   if (action) agitJeudi();
   else if (marchandProche()) ouvreBoutique('Pietro');
-  else if (rueActive && quartier.cible(positionRue())?.boutique) { if (!entreChezGiuseppe()) ouvreBoutique('Giuseppe'); }
+  else if (rueActive && quartier.cible(positionRue())?.boutique) { if (!entrePiece('giuseppe')) ouvreBoutique('Giuseppe'); }
   else if (aServirEpicerie()) servirEpicerie();
   else if (rueActive) quartier.action(positionRue());
 };
