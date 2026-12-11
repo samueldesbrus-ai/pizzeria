@@ -6,7 +6,7 @@
 const AFFLUENCE_JOUR = { 0: 1.1, 1: .8, 2: .9, 3: 1, 4: 1, 5: 1.15, 6: 1.3 };   // dimanche … samedi
 const AFFLUENCE_METEO = { soleil: 1, chaleur: .85, gris: 1, pluie: 1.15 };      // la pluie fait entrer les passants
 function affluence() {
-  return AFFLUENCE_JOUR[dateDuJour().getDay()] * AFFLUENCE_METEO[meteoDuJour()] * effetPrix() * (modeServie() ? 1.1 : 1) * (typeof affluenceRue === 'function' ? affluenceRue() : 1);
+  return AFFLUENCE_JOUR[dateDuJour().getDay()] * AFFLUENCE_METEO[meteoDuJour()] * effetPrix() * (modeServie() ? 1.1 : 1) * (typeof affluenceRue === 'function' ? affluenceRue() : 1) * affluenceFornace();
 }
 
 // ---------------- prix réglables ----------------

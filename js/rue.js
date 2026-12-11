@@ -55,6 +55,7 @@ function restaureSalle(id, salle) {
 }
 
 function preparePersonnel() {
+  if (trattoriaFermee()) return;   // personne avant l'inauguration (js/fornace.js)
   for (const id of Object.keys(POSTE_EMB)) if (a_(id) && recrue(id)) engage(id, recrue(id));
   if (S.pizzaiolo) embauche(S.pizzaiolo, POSTES.four[1].x, POSTES.four[1].y);
   if (a_('lino')) embauche(S.equipe?.lino || 'lino', POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y);
@@ -218,6 +219,8 @@ function synchroniseQuartier() {
     const txt = (cible.boutique ? 'Entrer chez ' : 'Saluer · ') + cible.nom;
     if (actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
   }
+  const fornace = !enPause && !action && !service && actionFornace();   // Madame Lefèvre, Pujol, l'inauguration (js/fornace.js)
+  if (fornace) { actionQuartier.hidden = false; if (actionQuartier.textContent !== fornace) actionQuartier.textContent = fornace; return; }
   const commerce = rueA && !enPause && !action && !service && actionRueA();   // les commerçants de la rue A : saluer, une affaire, le dépannage de Saïd (js/commercants.js)
   if (commerce) { actionQuartier.hidden = false; if (actionQuartier.textContent !== commerce) actionQuartier.textContent = commerce; }
 }
@@ -231,6 +234,7 @@ actionQuartier.onclick = () => {
   if (dansPiece) { actionPiece()?.fait(); return; }
   const action = interactionJeudi();
   if (action) agitJeudi();
+  else if (agitFornace()) return;
   else if (typeof dansRueA === 'function' && dansRueA() && agitRueA()) return;
   else if (marchandProche()) ouvreBoutique('Pietro');
   else if (rueActive && quartier.cible(positionRue())?.boutique) { if (!entrePiece('giuseppe')) ouvreBoutique('Giuseppe'); }

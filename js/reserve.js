@@ -144,7 +144,7 @@ function commeHier() {
 // Les achats se font en personne (décision de Samuel) : Giuseppe et sa charrette dans la rue,
 // ou Pietro, son garçon, qui passe au restaurant pendant le temps libre tant que la rue n'est pas ouverte.
 const PIETRO = { x: 600, y: 1470 };
-const pietroPresent = () => !quartierPret() && S.vus.encaisse && !!momentDuJour() && !momentDuJour().ouvert && !soir;
+const pietroPresent = () => !quartierPret() && !trattoriaFermee() && S.vus.encaisse && !!momentDuJour() && !momentDuJour().ouvert && !soir;
 const marchandProche = () => pietroPresent() && dist(heros, PIETRO) < 150 ? 'Pietro' : null;
 charge('livreur');
 function ouvreBoutique(nom) {

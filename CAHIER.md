@@ -39,6 +39,7 @@ Pas de module : les scripts de `js/` sont classiques, partagent la même portée
 | `epicerie.js` | Épicerie de la Trattoria. |
 | `paliers.js` | Les systèmes qui arrivent par chapitres (réserve automatique au chapitre 1). |
 | `histoire.js` | Les affaires de famille (Nino). |
+| `fornace.js` | Acquérir La Fornace : bail, visite, travaux, inauguration. |
 | `dessin.js` | Dessin de la scène. |
 | `rue.js` | Deux salles sur le même plan de rue. |
 | `demarrage.js` | Chargement et boucle d'animation. |
@@ -317,3 +318,14 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - `charge()` réessaie une image ratée (3 essais espacés, puis redemandable) ; `obj()` la redemande si le dessin la réclame (`rechargeSiManque`). Avant, un seul échec réseau la perdait jusqu'au rechargement : c'est ainsi que les plans de travail neufs (n3-plan) avaient disparu chez Samuel. En attendant le plan neuf, l'ancien (n1-plan) s'affiche.
 - Test : `boutons`.
 - Les bulles de dialogue (`bulleDialogue`) se posent sous ce qui occupe le haut de l'écran, mesuré dans la page (`hautLibre`) : compteurs, annonce, nom du lieu, mission. Avant, une limite fixe de 62 px laissait la bulle de Giuseppe sous les compteurs sur iPhone (encoche).
+
+## Acquérir La Fornace (js/fornace.js) — décisions de Samuel, 11 déc. (cartes)
+- La trattoria de la rue des Acacias (La Fornace, porte voûtée aux fleurs du n°19) n'est plus à Marco d'office. `S.fornace` (commun) : `etape` = `fermee` → `visite` → `travaux` → `prete` → `ouverte`.
+- **Fermée** : vitres passées au blanc d'Espagne, affichette « Bail à céder », porte close dessinée (`devantureFornace`, appelée par `dessineRueFace`) ; la porte arrête Marco d'une bulle (`porteFornace` dans `bougeRueFace`), pas de flèche (`peutEntrerFornace`).
+- **Visite** : le matin où `S.chapitre` atteint 2, carte de Madame Lefèvre (`matinFornace`, appelée par `nouveauJour`). Elle attend dans la salle en journée (`pnjFornace`, `figuresFornace`) ; « Parler à Madame Lefèvre » → carte du bail : pas-de-porte `FORNACE_PRIX.pasDePorte` (300 F), loyer 50 F seulement une fois ouverte.
+- **Travaux** : à la signature, l'équipe d'office de la trattoria est retirée (on embauche après l'inauguration). Pujol le fumiste (silhouette `ramoneur`) : « Les travaux · Pujol » → carte des chantiers (`CHANTIERS_FORNACE`) payés d'avance, finis au matin : four (150 F, 2 jours, requis), enseigne (40 F, 1 jour, requis, le joueur écrit le nom sur la carte → `S.fornace.nom`, posé sur `S.enseigne` de la trattoria par `appliqueEnseigneFornace`), salle (80 F, 1 jour, ★ +0,25 via `S.bonusRep`).
+- **Prête** : carte « … est prête » : inaugurer tout de suite ou plus tard (« Inaugurer » auprès de Pujol). **Ouverte** : carte d'inauguration (le quartier vient), affluence ×1,5 le jour même (`affluenceFornace` dans l'affluence), arrivée des candidats (`arriveeCandidats`), le loyer court au samedi suivant.
+- Tant que La Fornace n'est pas ouverte (`trattoriaFermee()`) : pas de clients (`restaurantOuvert`), personne (`preparePersonnel`), pas une maison (`autreRestaurant`, `lesMaisons` : pas de loyer ni de part au cahier), pas d'affaires des commerçants, pas de Nino, pas de vente du boui-boui ; carnet : rien avant le bail, meubles pendant les travaux, embauche après l'inauguration. Le cahier du soir montre « La Fornace, bail et travaux » (`j.fornace`).
+- Nom par défaut : « La Fornace » (fin de « La Trattoria des Lilas », qui était rue des Acacias).
+- Anciennes parties : si la trattoria tournait déjà (candidats arrivés, équipe, gestionnaire, épicerie, Nino, boui-boui vendu), elle reste ouverte (`TRATTORIA_DEJA_TENUE`). Les essais `?essai-quartier` l'ont ouverte ; `&fornace=fermee|visite|travaux|prete` pour essayer une étape.
+- Chiffres « à régler » par l'Économie. Test `fornace`.

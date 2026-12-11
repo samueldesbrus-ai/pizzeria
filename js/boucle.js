@@ -78,6 +78,7 @@ function maj(dt) {
   }
   separePersonnages(dt);
   majPieces(dt);
+  majFornace();   // le nom choisi passe sur l'enseigne (js/fornace.js)
   majBullesEquipe(dt); majBavardages(dt);
   if (S.vus.encaisse) avanceJournee(dt);
   majReserve(dt);

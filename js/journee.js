@@ -12,7 +12,7 @@ const JOURNEE = [   // heures du jeu en minutes ; duree = secondes réelles (à 
 ];
 const DEBUT_JOURNEE = JOURNEE[0].debut, FIN_JOURNEE = JOURNEE.at(-1).fin;
 const momentDuJour = (h = heureService) => JOURNEE.find(m => h >= m.debut && h < m.fin) || null;   // null : la nuit, le bilan
-const restaurantOuvert = () => !(RESTAURANT === 'pizzeria' && S.bouibouiVendu) && (!S.vus.encaisse || !!momentDuJour()?.ouvert);   // boui-boui vendu : plus de clients   // avant le premier encaissement, on apprend en plein service
+const restaurantOuvert = () => !(RESTAURANT === 'pizzeria' && S.bouibouiVendu) && !trattoriaFermee() && (!S.vus.encaisse || !!momentDuJour()?.ouvert);   // boui-boui vendu : plus de clients   // avant le premier encaissement, on apprend en plein service
 const ANNONCES = {
   matin: 'Le matin · Le restaurant est fermé : courses chez l’épicier, visites, aménagements. Ouverture à 11 h 30.',
   midi: '11 h 30 · On ouvre ! Le service du midi commence.',
@@ -209,11 +209,12 @@ function nouveauJour() {
   if (!S.quartierDebloque && RESTAURANT === 'pizzeria') {   // le deuxième matin, le quartier vient à Marco
     S.quartierDebloque = true; demandeQuartier(); carte('quartier');
   }
+  const fornace = matinFornace();   // le bail, les travaux de La Fornace (js/fornace.js)
   arriveeCandidats();   // les dix nouveaux, le matin où Marco a la trattoria (js/candidats.js)
   sauve();
   systemeDuMatin();   // un système nouveau, si le chapitre est atteint (js/paliers.js)
   const courses = [livraisonPietro(), coursesDuMatin()].filter(Boolean).join(' ') || null, rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
-  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : ''));
+  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : '') + (fornace ? ' ' + fornace : ''));
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';

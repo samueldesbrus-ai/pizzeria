@@ -8,7 +8,7 @@
 // - Le cahier de comptes a une partie par restaurant, puis un total.
 // - Faillite : rechute du restaurant en défaut seulement ; la deuxième faillite, où qu'elle soit, met fin à la partie.
 
-const NOMS_RESTAURANTS = { pizzeria: 'Mamma Mia Calzone', trattoria: 'La Trattoria des Lilas' };
+const NOMS_RESTAURANTS = { pizzeria: 'Mamma Mia Calzone', trattoria: 'La Fornace' };
 const LA_MAISON = { pizzeria: 'le boui-boui', trattoria: 'la trattoria' };
 const deLa = id => id === 'trattoria' ? 'de la trattoria' : 'du boui-boui';
 const aLa = id => id === 'trattoria' ? 'à la trattoria' : 'au boui-boui';
@@ -21,11 +21,12 @@ function autreRestaurant() {   // l'autre restaurant, s'il existe déjà (Marco 
   if (!connu) try { connu = localStorage.getItem(cleRestaurant(id)) !== null; } catch (e) {}
   if (!connu) return null;
   if (id === 'pizzeria' && S.bouibouiVendu) return null;   // vendu (js/personnel.js)
+  if (id === 'trattoria' && !fornaceOuverte()) return null;   // pas encore achetée et inaugurée (js/fornace.js)
   const s = salleEnMemoire(id).s;
   return { id, s, nom: s.enseigne?.nom || NOMS_RESTAURANTS[id] };
 }
 const maisonIci = () => ({ id: RESTAURANT, s: S, nom: S.enseigne?.nom || NOMS_RESTAURANTS[RESTAURANT], ici: true });
-const lesMaisons = () => [RESTAURANT === 'pizzeria' && S.bouibouiVendu ? null : maisonIci(), autreRestaurant()].filter(Boolean);   // boui-boui vendu : Marco n'est que de passage rue des Lilas
+const lesMaisons = () => [RESTAURANT === 'pizzeria' && S.bouibouiVendu || trattoriaFermee() ? null : maisonIci(), autreRestaurant()].filter(Boolean);   // boui-boui vendu : Marco n'est que de passage rue des Lilas
 function sauveAutre(autre) {   // sauve() n'écrit que le restaurant où se trouve Marco
   if (sansSauvegarde || !autre || autre.ici) return;
   try { localStorage.setItem(cleRestaurant(autre.id), JSON.stringify(autre.s)); } catch (e) {}
@@ -245,9 +246,10 @@ function regleBilan(dettes) {
   else lignes.unshift(pl(j.servis, 'client') + ' servi' + (j.servis > 1 ? 's' : '') + (j.faches ? `, ${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}` : '') + '.', `Recettes : ${francs(j.recettes)}`);
   if (deux && j.faches) lignes.push(`${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}.`);
   const depenses = Math.max(0, j.argentDebut + j.recettes + (j.vente || 0) - S.argent), solde = S.argent - j.argentDebut;
-  const autres = Math.max(0, depenses - j.courses - paye - rembourse - (j.indemnites || 0));
+  const autres = Math.max(0, depenses - j.courses - paye - rembourse - (j.indemnites || 0) - (j.fornace || 0));
   if (j.vente) lignes.push(`Vente du boui-boui : + ${francs(j.vente)}`, `Marco : « ${penseeVente(j.repreneur || 'rodrigues')} »`);   // la pensée du cahier (js/personnel.js)
   if (j.indemnites) lignes.push(`Indemnités de départ : − ${francs(j.indemnites)}`);
+  if (j.fornace) lignes.push(`La Fornace, bail et travaux : − ${francs(j.fornace)}`);   // js/fornace.js
   if (j.courses) lignes.push(`Courses : − ${francs(j.courses)}`);
   if (autres >= .05) lignes.push(`Achats pour la salle : − ${francs(autres)}`);
   if (rembourse) lignes.push(`Ardoise de l’épicier : − ${francs(rembourse)}` + (credit.du ? `, il reste ${francs(credit.du)}` : ', soldée'));

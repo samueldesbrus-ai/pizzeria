@@ -21,11 +21,11 @@ function quartierDebloque(d) {
 let RESTAURANT = sauveLue(CLE_MAISON + '.caisse').bouibouiVendu || P.get('restaurant') === 'trattoria' && (ESSAI_QUARTIER || quartierDebloque(sauveLue(CLE_MAISON))) ? 'trattoria' : 'pizzeria';
 // Ce que les deux restaurants ont en commun, en plus de la caisse (js/maisons.js) : l'ardoise de Giuseppe, l'ascension de Marco, les faillites
 // … et les changements de maison prévus pour demain matin, la vente du boui-boui (js/personnel.js)
-const COMMUNS = ['credit', 'chapitre', 'serieGains', 'serieSalaires', 'faillites', 'servisTotal', 'mutations', 'bouibouiVendu', 'rue', 'nouveauxCandidats', 'repreneur', 'systemes'];
+const COMMUNS = ['credit', 'chapitre', 'serieGains', 'serieSalaires', 'faillites', 'servisTotal', 'mutations', 'bouibouiVendu', 'rue', 'nouveauxCandidats', 'repreneur', 'systemes', 'fornace'];
 const cleRestaurant = id => id === 'trattoria' ? CLE_MAISON + '.trattoria' : CLE_MAISON;
 if (P.has('neuf')) try { localStorage.removeItem(cleRestaurant(RESTAURANT)); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch {}
 const largeurSalle = (id = RESTAURANT) => id === 'trattoria' ? LARGEUR_TRATTORIA : W;
-const nomRestaurant = () => RESTAURANT === 'trattoria' ? 'La Trattoria des Lilas' : 'Mamma Mia Calzone';
+const nomRestaurant = () => RESTAURANT === 'trattoria' ? 'La Fornace' : 'Mamma Mia Calzone';
 
 /* ---------------- réglages ---------------- */
 // L'argent du jeu est en francs de 1964 (décision de Samuel, 10 déc.) : Margherita à 3 F, une journée de SMIG parisien ≈ 15 F.
@@ -313,7 +313,7 @@ function initialiseSauvegarde(id) {
   const s = { argent: 0, francs1964: 1, vus: {}, meubles: [{ type: 'table', x: 380, y: 1060 }], chantiers: [], achats: {}, murs: {}, pizzaiolo: null, recettes: { margherita: 1 }, carte: { margherita: 1 } };
   if (!d.vus && (ESSAI_QUARTIER || id === 'trattoria')) {
     Object.assign(s, {
-      argent: ESSAI_QUARTIER && id === 'pizzeria' ? 400 : 80, versionTravaux: 1, quartierDebloque: true,
+      argent: ESSAI_QUARTIER && id === 'pizzeria' ? 400 : ESSAI_QUARTIER ? 80 : 0, versionTravaux: 1, quartierDebloque: true,   // la trattoria s'achète (js/fornace.js) : pas d'argent offert
       vus: { c_intro: 1, c_carnet: 1, c_four: 1, bouge: 1, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1 },
       achats: { cloison: 1, renovation: 1, ...(id === 'pizzeria' ? { pizzaiolo: 1, giulia: 1 } : {}) },
       pizzaiolo: id === 'pizzeria' ? 'rosa' : null,
@@ -322,7 +322,7 @@ function initialiseSauvegarde(id) {
     });
     if (id === 'trattoria') {
       s.meubles = mobilierLilas();
-      s.achats.toni = 1;
+      if (ESSAI_QUARTIER) s.achats.toni = 1;   // sinon, on embauche après l'inauguration (js/fornace.js)
       if (ESSAI_QUARTIER && P.has('olive')) {
         s.achats.pizzaiolo = 1; s.achats.giulia = 1; s.pizzaiolo = 'rosa';
       }

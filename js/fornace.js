@@ -1,0 +1,266 @@
+'use strict';
+// Acquérir La Fornace (décisions de Samuel, 11 déc. : « parcours complet en 5 étapes », « le joueur la baptise »).
+// Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
+//
+// La trattoria de la rue des Acacias n'est plus à Marco d'office :
+//  1. fermee   : vitres passées au blanc d'Espagne, « Bail à céder » ; la porte reste close.
+//  2. visite   : au chapitre 2 (« Faire marcher la boutique »), Madame Lefèvre propose de la faire visiter ; elle attend Marco dans la salle.
+//  3. travaux  : Marco signe le bail (pas-de-porte) ; Monsieur Pujol, le fumiste, attend dans la salle : four, enseigne (le joueur la baptise), salle.
+//  4. prete    : le four et l'enseigne sont faits ; Marco inaugure quand il veut.
+//  5. ouverte  : inauguration (tout le quartier vient), les candidats frappent à la porte, le loyer court à partir du samedi suivant.
+// L'état est commun aux deux maisons (S.fornace, dans COMMUNS). Les parties qui faisaient déjà tourner la trattoria la gardent ouverte.
+
+const FORNACE_PRIX = { pasDePorte: 300 };   // à régler par l'Économie (tableau de tâches)
+const CHANTIERS_FORNACE = {
+  four: { nom: 'Refaire le four', prix: 150, jours: 2, requis: true,
+    fait: 'Le four de La Fornace a repris : Pujol y a brûlé une brassée de sarments, la voûte a chanté.' },
+  enseigne: { nom: 'Repeindre l’enseigne', prix: 40, jours: 1, requis: true,
+    fait: 'Le peintre a fini l’enseigne : le nom brille sur le store.' },
+  salle: { nom: 'Rafraîchir la salle', prix: 80, jours: 1, rep: .25,
+    fait: 'La salle est repeinte, les carreaux lavés : elle sent le propre.' },
+};
+const AFFLUENCE_INAUGURATION = 1.5;   // le jour de l'inauguration, à la trattoria
+
+// Avant ce changement, entrer dans la trattoria suffisait à l'avoir : une partie qui l'a fait tourner la garde ouverte.
+const TRATTORIA_DEJA_TENUE = (() => {
+  const t = sauveLue(cleRestaurant('trattoria')), c = sauveLue(CLE_MAISON + '.caisse'), o = sauveLue(CLE_MAISON);
+  if (!t.vus || c.fornace || o.fornace || t.fornace) return false;
+  return !!(c.bouibouiVendu || c.nouveauxCandidats || o.nouveauxCandidats || t.pizzaiolo || t.gestionnaire || t.epicerie || t.histoireMarco
+    || Object.keys(t.equipe || {}).length || t.achats?.giulia);
+})();
+
+function etapeFornace() {
+  if (S.fornace?.etape) return S.fornace.etape;
+  const essai = ESSAI_QUARTIER && P.get('fornace');
+  if (essai) S.fornace = { etape: essai };
+  else if (ESSAI_QUARTIER || TRATTORIA_DEJA_TENUE) S.fornace = { etape: 'ouverte', avant: 1 };
+  else return 'fermee';
+  return S.fornace.etape;
+}
+const fornaceOuverte = () => etapeFornace() === 'ouverte';
+const fornaceSignee = () => ['travaux', 'prete', 'ouverte'].includes(etapeFornace());
+const trattoriaFermee = () => RESTAURANT === 'trattoria' && !fornaceOuverte();   // Marco est rue des Acacias, mais La Fornace n'est pas encore ouverte
+const nomFornace = () => S.fornace?.nom || 'La Fornace';
+const chantierFini = id => { const c = S.fornace?.chantiers?.[id]; return !!c && c.fin <= (S.jour || 1); };
+const chantierEnCours = id => { const c = S.fornace?.chantiers?.[id]; return !!c && c.fin > (S.jour || 1); };
+const affluenceFornace = () => RESTAURANT === 'trattoria' && S.fornace?.ouverte === S.jour ? AFFLUENCE_INAUGURATION : 1;
+
+// Les portraits de Madame Lefèvre et de Pujol (des silhouettes d'habitants)
+const LEFEVRE = 'bourgeoise', PUJOL = 'ramoneur';
+const chargePersosFornace = () => [LEFEVRE, PUJOL].forEach(n => IMG[n] || charge(n));
+if (quartierDebloque(sauveLue(CLE_MAISON))) chargePersosFornace();
+
+const noteDepenseFornace = v => { const j = journee(); j.fornace = (j.fornace || 0) + v; };   // une ligne du cahier du soir
+function partageFornace() {   // l'état est commun : l'autre maison le reçoit tout de suite
+  const autre = autreRestaurant();
+  if (autre) { partageCommuns(S, autre.s); sauveAutre(autre); }
+  sauve();
+}
+
+// ---------------- le matin ----------------
+function matinFornace() {   // appelé par nouveauJour ; rend une phrase pour l'annonce du matin, ou ''
+  const etape = etapeFornace();
+  if (etape === 'fermee' && (S.chapitre || 1) >= 2) {
+    S.fornace = { etape: 'visite', depuis: S.jour };
+    chargePersosFornace(); partageFornace();
+    CARTES.fornaceVisite = { sur: 'Ce matin', titre: 'Un bail à céder', perso: LEFEVRE,
+      texte: 'Madame Lefèvre, la propriétaire, passe au boui-boui avant l’ouverture : « La Fornace, rue des Acacias, est fermée depuis que Monsieur Bellini est rentré à Turin. Le bail est à céder, et le quartier ne parle que de votre pâte. Venez visiter, je vous attends là-bas en journée. » Par la rue des Lilas, puis l’angle : la porte voûtée aux fleurs, au n°19.' };
+    carte('fornaceVisite', undefined, true);
+    return '';
+  }
+  if (etape !== 'travaux') return '';
+  const finis = Object.entries(S.fornace.chantiers || {}).filter(([, c]) => c.fin === S.jour).map(([id]) => CHANTIERS_FORNACE[id].fait);
+  if (chantierFini('four') && chantierFini('enseigne')) {
+    S.fornace.etape = 'prete'; partageFornace();
+    CARTES.fornacePrete = { sur: 'Rue des Acacias', titre: `${nomFornace()} est prête`, perso: PUJOL,
+      texte: (finis.length ? finis.join(' ') + ' ' : '') + 'Pujol range ses outils : « Le four tire, l’enseigne brille, il ne manque que vous. » Il reste à inaugurer, le jour que tu choisis.' };
+    carte('fornacePrete', [{ txt: 'Inaugurer aujourd’hui', act: inaugureFornace }, { txt: 'Plus tard' }], true);
+    return '';
+  }
+  if (finis.length) partageFornace();
+  return finis.join(' ');
+}
+
+// ---------------- la porte, depuis la rue ----------------
+const visiteOuverte = () => !nuitDehors() && !(typeof soir !== 'undefined' && soir);
+function peutEntrerFornace() {
+  const etape = etapeFornace();
+  return etape === 'ouverte' || ((etape === 'travaux' || etape === 'prete') && !nuitDehors()) || (etape === 'visite' && visiteOuverte());
+}
+function porteFornace() {   // Marco pousse la porte de La Fornace : true s'il peut entrer, sinon une bulle
+  if (peutEntrerFornace()) return true;
+  const etape = etapeFornace();
+  if (bullesEquipe.some(b => b.qui === heros)) return false;
+  const l = etape === 'fermee' ? ['« Bail à céder. S’adresser à Madame Lefèvre. »', 'Une trattoria fermée… Quand le boui-boui tournera bien, qui sait.', 'Un four pareil, éteint. Quel gâchis.']
+    : etape === 'visite' ? ['Madame Lefèvre fait visiter en journée.'] : ['Le chantier est fermé pour la nuit.'];
+  bullesEquipe.push({ qui: heros, texte: l[Math.floor(Math.random() * l.length)], t: 0, duree: 2.8 });
+  return false;
+}
+
+// ---------------- dans la salle : Madame Lefèvre, puis Pujol ----------------
+const PNJ_FORNACE = { x: 640, y: 1460 };
+function pnjFornace() {
+  const etape = etapeFornace();
+  if (RESTAURANT !== 'trattoria' || dansPiece) return null;
+  if (etape === 'visite') return { nom: LEFEVRE, titre: 'Madame Lefèvre', ...PNJ_FORNACE };
+  if (etape === 'travaux' || etape === 'prete') return { nom: PUJOL, titre: 'Pujol · le fumiste', ...PNJ_FORNACE };
+  return null;
+}
+const presDuPnj = p => p && heros.y < SEUIL_RUE && Math.hypot(heros.x - p.x, (heros.y - p.y) * 1.3) < 170;
+function actionFornace() {   // le texte du bouton d'action, ou ''
+  const p = pnjFornace(); if (!presDuPnj(p)) return '';
+  const etape = etapeFornace();
+  if (etape === 'visite') return 'Parler à Madame Lefèvre';
+  if (etape === 'prete') return 'Inaugurer · ' + nomFornace();
+  return 'Les travaux · Pujol';
+}
+function agitFornace() {
+  const p = pnjFornace(); if (!presDuPnj(p)) return false;
+  const etape = etapeFornace();
+  if (etape === 'visite') carteBail();
+  else if (etape === 'prete') inaugureFornace();
+  else carteTravaux();
+  return true;
+}
+
+function carteBail() {
+  const prix = FORNACE_PRIX.pasDePorte, manque = Math.ceil((prix - S.argent) * 2) / 2;
+  CARTES.fornaceBail = { sur: 'La visite', titre: 'Le bail de La Fornace', perso: LEFEVRE,
+    texte: `Madame Lefèvre fait le tour de la salle en essuyant la poussière du doigt. « Les tables de Monsieur Bellini restent. Le four est froid depuis l’hiver, il faudra le faire refaire, et repeindre l’enseigne à votre nom. Le pas-de-porte, c’est ${francs(prix)}. Le loyer, ${francs(LOYER.trattoria)} le samedi, mais seulement une fois ouvert : je ne vais pas vous faire payer la poussière. »`
+      + (manque > 0 ? `\nIl manque ${francs(manque)} à Marco.` : '') };
+  carte('fornaceBail', [
+    manque > 0 ? { txt: 'Revenir avec l’argent' } : { txt: `Signer · ${francs(prix)}`, act: () => signeBail(prix) },
+    { txt: 'Réfléchir' }], true);
+}
+function signeBail(prix) {
+  if (etapeFornace() !== 'visite' || S.argent < prix) return;
+  S.argent -= prix;
+  noteDepenseFornace(prix);
+  // une salle sans personne : on embauchera après l'inauguration
+  for (const id of Object.keys(POSTE_EMB)) delete S.achats[id];
+  delete S.achats.pizzaiolo; delete S.achats.lino; S.pizzaiolo = null; S.equipe = {};
+  Object.assign(S.fornace, { etape: 'travaux', signe: S.jour, chantiers: {} });
+  equipe = [];
+  partageFornace(); son('niveau', .5);
+  CARTES.fornaceSigne = { sur: 'Rue des Acacias', titre: 'Les clés de La Fornace', perso: 'marco',
+    texte: 'Madame Lefèvre pose deux clés sur une table et un reçu à côté. Marco reste seul dans la salle vide. Il ouvre la porte du four : il sent encore le bois. Le lendemain, Monsieur Pujol, le fumiste, est là avec ses seaux : « On commence par quoi, patron ? »' };
+  carte('fornaceSigne', undefined, true);
+}
+
+function carteTravaux() {
+  const ch = S.fornace.chantiers ||= {};
+  const etat = id => chantierFini(id) ? 'fait' : chantierEnCours(id) ? `en cours, fini dans ${ch[id].fin - S.jour} jour${ch[id].fin - S.jour > 1 ? 's' : ''}` : null;
+  const choix = [];
+  for (const [id, c] of Object.entries(CHANTIERS_FORNACE)) {
+    if (ch[id]) continue;
+    const label = `${c.nom} · ${francs(c.prix)} · ${c.jours} jour${c.jours > 1 ? 's' : ''}`;
+    choix.push(S.argent < c.prix ? { txt: `${c.nom} · il manque ${francs(Math.ceil((c.prix - S.argent) * 2) / 2)}` } : { txt: label, act: () => lanceChantier(id) });
+  }
+  choix.push({ txt: 'Plus tard' });
+  const lignes = Object.entries(CHANTIERS_FORNACE).map(([id, c]) => `${c.nom}${c.requis ? '' : ' (facultatif)'} : ${etat(id) || 'à faire'}.`);
+  CARTES.fornaceTravaux = { sur: 'Les travaux', titre: 'Le chantier de Pujol', perso: PUJOL,
+    texte: '« Le four et l’enseigne, il les faut pour ouvrir. La salle, c’est pour faire plaisir aux clients. On paie d’avance, on finit au petit matin. »\n' + lignes.join('\n') };
+  carte('fornaceTravaux', choix, true);
+}
+function lanceChantier(id) {
+  const c = CHANTIERS_FORNACE[id];
+  if (S.argent < c.prix || S.fornace.chantiers?.[id]) return;
+  if (id === 'enseigne') { carteEnseigne(); return; }
+  S.argent -= c.prix; noteDepenseFornace(c.prix);
+  S.fornace.chantiers[id] = { debut: S.jour, fin: (S.jour || 1) + c.jours };
+  if (c.rep) S.bonusRep = (S.bonusRep || 0) + c.rep;   // la salle rafraîchie : la trattoria commence mieux notée
+  partageFornace(); son('construit', .6);
+  annonce(`${c.nom} : Pujol s’y met. Fini dans ${c.jours} jour${c.jours > 1 ? 's' : ''}.`);
+}
+function carteEnseigne() {   // le joueur baptise sa trattoria
+  let champ = null;
+  CARTES.fornaceEnseigne = { sur: 'Les travaux', titre: 'Le nom sur le store', perso: 'marco',
+    texte: 'Le peintre attend, le pinceau en l’air. Quel nom écrire sur le store ?',
+    contenu: x => {
+      champ = document.createElement('input'); champ.type = 'text'; champ.maxLength = 28; champ.value = S.fornace.nom || 'La Fornace';
+      champ.setAttribute('aria-label', 'Nom de la trattoria'); champ.className = 'nom-enseigne';
+      x.appendChild(champ);
+    } };
+  carte('fornaceEnseigne', [
+    { txt: `Peindre · ${francs(CHANTIERS_FORNACE.enseigne.prix)}`, act: () => {
+      const c = CHANTIERS_FORNACE.enseigne, nom = (champ?.value || '').trim() || 'La Fornace';
+      if (S.argent < c.prix) return;
+      S.argent -= c.prix; noteDepenseFornace(c.prix); S.fornace.nom = nom;
+      S.fornace.chantiers.enseigne = { debut: S.jour, fin: (S.jour || 1) + c.jours };
+      partageFornace(); son('construit', .6);
+      annonce(`Le peintre trace « ${nom} » sur le store. Fini demain matin.`);
+    } },
+    { txt: 'Plus tard' }], true);
+}
+
+function inaugureFornace() {
+  if (etapeFornace() !== 'prete') return;
+  Object.assign(S.fornace, { etape: 'ouverte', ouverte: S.jour });
+  if (RESTAURANT === 'trattoria') { preparePersonnel(); appliqueEnseigneFornace(); }
+  partageFornace(); son('niveau', .6);
+  CARTES.fornaceInauguration = { sur: 'Rue des Acacias', titre: `Inauguration de ${nomFornace()}`, perso: 'raymond',
+    texte: 'Raymond apporte une caisse de vin, Carmela des olives, Lulu a gonflé des ballons sur son guidon. Germaine passe « juste pour voir » et reste deux heures. Aujourd’hui, tout le quartier vient goûter : la salle va se remplir. Madame Lefèvre lève son verre : « Le loyer, c’est samedi prochain. »' };
+  carte('fornaceInauguration', undefined, true);
+  arriveeCandidats();   // les candidats frappent à la porte (js/candidats.js)
+}
+
+// Le nom choisi va sur l'enseigne de la trattoria (sa sauvegarde) quand le peintre a fini
+function appliqueEnseigneFornace() {
+  if (RESTAURANT !== 'trattoria' || !S.fornace?.nom || !chantierFini('enseigne') || S.enseigne?.nom === S.fornace.nom) return;
+  if (S.fornace.nomPose === S.fornace.nom) return;   // le joueur l'a changé depuis dans le carnet : on le laisse
+  S.enseigne = { nom: S.fornace.nom, style: S.enseigne?.style || 'email' };
+  S.fornace.nomPose = S.fornace.nom;
+  sauve();
+}
+function majFornace() {   // à chaque image
+  appliqueEnseigneFornace();
+}
+
+// ---------------- le dessin ----------------
+function voileFornace() {   // la salle pas encore ouverte : poussière sur les murs et le sol
+  if (!trattoriaFermee()) return;
+  const k = etapeFornace() === 'prete' ? 0 : chantierFini('salle') ? .08 : etapeFornace() === 'travaux' ? .16 : .24;
+  if (!k) return;
+  cx.fillStyle = `rgba(120,108,92,${k})`; cx.fillRect(0, 0, LARGEUR_TRATTORIA, SEUIL_RUE);
+}
+function figuresFornace(L, temps) {   // Madame Lefèvre ou Pujol, dans la salle
+  const p = pnjFornace(); if (!p || !IMG[p.nom]) return;
+  const a = pnjFornace.acteur ||= acteur(p.nom, p.x, p.y);
+  a.nom = p.nom; a.x = p.x; a.y = p.y;
+  a.dir = heros.y < SEUIL_RUE ? dirDe(heros.x - p.x, heros.y - p.y) : 0;
+  L.push({ y: p.y, f: () => {
+    dessineActeur(a, temps);
+    texte(p.titre, p.x, p.y + 30, 18, '#fbf1de', '#4a2a18');
+    if (presDuPnj(p) || Math.floor(temps / 600) % 2) texte('!', p.x, p.y - 165, 34, '#b8362a');
+  } });
+}
+
+// La devanture vue de la rue : vitres passées au blanc d'Espagne et une affichette, tant que La Fornace n'est pas ouverte
+function devantureFornace(g, e) {
+  const etape = etapeFornace();
+  if (etape === 'ouverte' || e >= 1) return;
+  g.save(); g.globalAlpha = 1 - e; g.translate(0, HAUT_RDC);
+  g.save(); fenetres(g); g.clip();
+  g.fillStyle = 'rgba(236,230,214,.88)'; g.fillRect(0, 0, LARGEUR_TRATTORIA, TRANCHE.sol - TRANCHE.rdc);
+  g.strokeStyle = 'rgba(205,196,176,.7)'; g.lineWidth = 14; g.lineCap = 'round';
+  for (let x = -100; x < LARGEUR_TRATTORIA; x += 46) { g.beginPath(); g.moveTo(x, 300); g.quadraticCurveTo(x + 50, 150, x + 130, 20); g.stroke(); }   // les coups de pinceau
+  g.restore();
+  if (!peutEntrerFornace()) {   // la porte fermée : deux battants verts
+    g.save(); g.beginPath(); g.moveTo(433, 322); g.lineTo(433, 112); g.arc(473.5, 112, 40.5, Math.PI, 0); g.lineTo(514, 322); g.closePath();
+    g.fillStyle = '#3f5c4a'; g.fill(); g.clip();
+    g.strokeStyle = '#2a3d31'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(473.5, 72); g.lineTo(473.5, 322); g.stroke();
+    for (const x of [440, 480]) for (const [y, h] of [[120, 80], [214, 92]]) g.strokeRect(x, y, 27, h);
+    g.fillStyle = '#c9a646'; g.beginPath(); g.arc(467, 206, 3.5, 0, Math.PI * 2); g.arc(480, 206, 3.5, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  // l'affichette, sur la vitrine du four
+  const [l1, l2] = etape === 'fermee' || etape === 'visite' ? ['BAIL À CÉDER', 'S’adresser à Mme Lefèvre'] : etape === 'travaux' ? ['TRAVAUX', 'Réouverture prochaine'] : ['OUVERTURE', 'très prochaine !'];
+  const ax = 982, ay = 185;
+  g.translate(ax, ay); g.rotate(-.03);
+  g.fillStyle = '#fbf5e4'; g.strokeStyle = '#4a2a18'; g.lineWidth = 3;
+  g.fillRect(-150, -52, 300, 104); g.strokeRect(-150, -52, 300, 104);
+  g.textAlign = 'center'; g.fillStyle = '#b8362a'; g.font = 'bold 40px Georgia, serif'; g.fillText(l1, 0, 4);
+  g.fillStyle = '#4a2a18'; g.font = 'italic 22px Georgia, serif'; g.fillText(l2, 0, 38);
+  g.restore();
+}

@@ -31,7 +31,9 @@ function etatAchat(it) {   // [prix, raison du refus ou '']
   const deja = it.place === 'sol' || it.place === 'rue' ? nb(it.id) : (a_(it.id) ? 1 : 0);
   if (it.max && deja >= it.max) return [prix, 'Déjà acquis'];
   if (it.travaux && !a_('cloison')) return [prix, 'Après les travaux'];
-  if (it.trattoria && RESTAURANT !== 'trattoria') return [prix, 'À la Trattoria des Lilas'];
+  if (RESTAURANT === 'trattoria' && !fornaceSignee()) return [prix, 'La Fornace n’est pas encore à toi'];   // js/fornace.js
+  if (RESTAURANT === 'trattoria' && !fornaceOuverte() && (POSTE_EMB[it.id] || it.id === 'pizzaiolo' || it.id === 'lino')) return [prix, 'Après l’inauguration'];
+  if (it.trattoria && RESTAURANT !== 'trattoria') return [prix, 'À la trattoria'];
   if (it.id === 'lino' && !S.pizzaiolo) return [prix, 'Engage d’abord un pizzaiolo'];
   if (it.id === 'lino' && !secondFourLibre()) return [prix, 'Lino travaille ' + aLa(autreRestaurant().id)];
   if (it.id === 'pizzaiolo' && !pizzaiolosLibres().length) return [prix, 'Plus de candidat libre'];

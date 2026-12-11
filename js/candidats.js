@@ -113,7 +113,7 @@ function rentreChezSoi(a, dt) {
 }
 
 // ---------------- l'arrivée des nouveaux : « On frappe à la porte » ----------------
-const aLaTrattoria = () => RESTAURANT === 'trattoria' || autreRestaurant()?.id === 'trattoria';
+const aLaTrattoria = () => fornaceOuverte() && (RESTAURANT === 'trattoria' || autreRestaurant()?.id === 'trattoria');   // inaugurée (js/fornace.js)
 function arriveeCandidats() {   // le matin, dès que Marco a la trattoria
   if (S.nouveauxCandidats || !aLaTrattoria()) return;
   S.nouveauxCandidats = S.jour || 1;

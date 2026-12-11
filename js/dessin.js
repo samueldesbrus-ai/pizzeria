@@ -624,6 +624,7 @@ function calqueSalle(temps, lh, principale, jointure) {
       if (cam.y + lh > H_FOND) cx.drawImage(paveRue(fond), 0, H_FOND);
     }
     if (a_('renovation') && RESTAURANT !== 'trattoria') dessineAbatJour();
+    if (RESTAURANT === 'trattoria') voileFornace();   // pas encore ouverte : la poussière (js/fornace.js)
     if (fond !== IMG['trattoria-olive'] && porteOuverte > 0 && cam.y + lh > BATTANT.y) dessineSeuil();
   }
   for (const [id, i] of Object.entries(S.murs)) {
@@ -679,6 +680,7 @@ function calqueSalle(temps, lh, principale, jointure) {
     } });
   }
   if (RESTAURANT === 'trattoria' && S.epicerie?.ouverte) dessineEpicerie(L, jointure);
+  if (RESTAURANT === 'trattoria' && principale) figuresFornace(L, temps);   // Madame Lefèvre, Pujol (js/fornace.js)
   if (RESTAURANT === 'trattoria') {
     L.push({ y: PASSE_LILAS.y, f: () => {
       dessineComptoirLilas(PASSE_LILAS, principale);

@@ -788,6 +788,53 @@ def t_paliers(nav):
     # une rechute ne referme rien
     j.js("S.chapitre = 1")
     assert j.js("systeme('courses') && systeme('gestionnaire') && !reserveAuto()"), 'rien ne se referme'
+def t_fornace(nav):
+    """Acquérir La Fornace : porte close (« Bail à céder »), visite avec Madame Lefèvre au chapitre 2, bail, travaux de Pujol (four, enseigne baptisée), inauguration."""
+    j = Partie(nav, '?direct&essai-quartier&fornace=fermee')
+    j.ferme_cartes()
+    j.attend("quartierPret() && rueAPrete()", 30)
+    assert j.js("autreRestaurant() === null"), 'La Fornace fermée ne compte pas comme une maison'
+    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
+    j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 8)
+    assert j.js("equipe.length === 0 && lesMaisons().every(m => m.id === 'pizzeria')"), 'personne à La Fornace fermée'
+    j.js("heureService = 12 * 60")
+    assert not j.js("restaurantOuvert()"), 'pas de clients à La Fornace fermée'
+    # 1. la porte reste close, la flèche n'apparaît pas
+    j.js("() => { heros.x = PORTE.x; heros.y = SEUIL_RUE + 30; for (let i = 0; i < 8; i++) bougeMarco(0, -12); }")
+    assert j.js("heros.y >= SEUIL_RUE && bullesEquipe.some(b => b.qui === heros)"), 'la porte de La Fornace est close'
+    j.p.wait_for_timeout(500); j.capture('fornace-fermee')
+    # 2. chapitre 2 : Madame Lefèvre propose la visite
+    j.js("() => { S.chapitre = 2; nouveauJour(); }")
+    j.attend("document.querySelector('#carte.ouverte')"); j.ferme_cartes()
+    assert j.js("etapeFornace()") == 'visite'
+    j.js("() => { bullesEquipe.length = 0; heros.x = PORTE.x; heros.y = SEUIL_RUE + 20; for (let i = 0; i < 12; i++) bougeMarco(0, -12); }")
+    assert j.js("heros.y < SEUIL_RUE"), 'on entre visiter'
+    j.js("() => { heros.x = 640; heros.y = 1380; S.argent = 1000; }")
+    j.attend("!document.getElementById('quartier-action').hidden && document.getElementById('quartier-action').textContent === 'Parler à Madame Lefèvre'", 5)
+    j.p.wait_for_timeout(1200); j.capture('fornace-visite')
+    j.p.click('#quartier-action')
+    j.attend("document.querySelector('#carte.ouverte')"); j.capture('fornace-bail')
+    j.p.locator('#carte.ouverte .boutons button', has_text='Signer').click()
+    assert j.js("etapeFornace() === 'travaux' && Math.abs(S.argent - 700) < .01 && equipe.length === 0"), j.js("[etapeFornace(), S.argent]")
+    j.ferme_cartes()
+    # 3. les travaux : le four, puis l'enseigne baptisée par le joueur
+    j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')")
+    j.p.locator('#carte.ouverte .boutons button', has_text='Refaire le four').click()
+    j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')")
+    j.p.locator('#carte.ouverte .boutons button', has_text='Repeindre').click()
+    j.attend("document.querySelector('#carte.ouverte input.nom-enseigne')")
+    j.p.fill('#carte.ouverte input.nom-enseigne', 'Chez Marco et Giulia'); j.capture('fornace-enseigne')
+    j.p.locator('#carte.ouverte .boutons button', has_text='Peindre').click()
+    assert j.js("Math.abs(S.argent - 510) < .01 && journee().fornace === 490 && !!S.fornace.chantiers.four && S.fornace.nom === 'Chez Marco et Giulia'"), j.js("[S.argent, S.fornace]")
+    j.js("nouveauJour()"); j.p.wait_for_timeout(300); j.ferme_cartes()
+    assert j.js("etapeFornace() === 'travaux' && S.enseigne?.nom === 'Chez Marco et Giulia'"), 'le peintre a fini en un jour'
+    # 4. le four fini : prête, on inaugure
+    j.js("nouveauJour()"); j.attend("document.querySelector('#carte.ouverte')")
+    j.p.locator('#carte.ouverte .boutons button', has_text='Inaugurer').click()
+    j.p.wait_for_timeout(300); j.ferme_cartes()
+    assert j.js("etapeFornace() === 'ouverte' && !!S.nouveauxCandidats && affluenceFornace() > 1 && autreRestaurant()?.id === 'pizzeria'"), j.js("[etapeFornace(), S.nouveauxCandidats]")
+    j.js("() => { heros.x = PORTE.x + 160; heros.y = SEUIL_RUE + 100; }")
+    j.p.wait_for_timeout(1500); j.capture('fornace-ouverte')
     j.fin()
 
 

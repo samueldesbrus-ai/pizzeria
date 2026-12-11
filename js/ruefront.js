@@ -116,7 +116,7 @@ function bougeRueFace(dx, dy) {
   if ((dx < 0 && heros.x + dx < RUE_X[0]) || (dy < -Math.abs(dx) && heros.x < COINS.trattoria.pied.x + 150)) { auCoin('pizzeria'); return; }   // la rue de côté, derrière le Café des Acacias : la rue des Lilas
   const y = heros.y + dy;
   const dansPorte = heros.x >= PORTE_Z.x0 && heros.x <= PORTE_Z.x1;
-  if (y < SEUIL_RUE) { if (dansPorte && libre(heros.x, y)) heros.y = y; return; }
+  if (y < SEUIL_RUE) { if (dansPorte && heros.y >= SEUIL_RUE && !porteFornace()) return; if (dansPorte && libre(heros.x, y)) heros.y = y; return; }   // La Fornace pas encore à Marco (js/fornace.js)
   const x = heros.x + dx;
   if (dx > 0 && x > FIN_RUE_A) marcoAuBoutDroit();                    // la barrière de travaux, à l'angle de la rue B
   let yy = y;   // on longe librement la façade, marche de la porte comprise
@@ -202,6 +202,7 @@ function dessineRueFace(temps) {
     const im = IMG['rue-a' + (FORNACE + 1)];
     cx.drawImage(RDC.mur, 0, HAUT_RDC);
     cx.globalAlpha = 1 - e; cx.drawImage(RDC.vue, 0, HAUT_RDC); cx.globalAlpha = 1;   // l'intérieur peint s'efface, la salle apparaît derrière la vitre
+    devantureFornace(cx, e);   // pas encore ouverte : vitres au blanc d'Espagne, affichette (js/fornace.js)
     const hEtages = TRANCHE.rdc * (1 - e);
     if (hEtages > .5) {
       cx.drawImage(im, CALAGE, 0, LARGEUR_TRATTORIA, TRANCHE.rdc, 0, HAUT_RDC - hEtages, LARGEUR_TRATTORIA, hEtages);
@@ -225,7 +226,7 @@ function dessineRueFace(temps) {
   figuresDeNuit(() => figures.forEach(o => o.f()));
   if (heros.y < SEUIL_RUE && e < 1) dessineActeur(heros, temps);
   // 5. devant la porte, dans la rue : la flèche pour entrer
-  if (e < .05 && Math.abs(heros.x - PORTE.x) < 110) {
+  if (e < .05 && Math.abs(heros.x - PORTE.x) < 110 && peutEntrerFornace()) {
     const bx = PORTE.x, by = imgY(600) - Math.sin(temps / 200) * 8;
     cx.fillStyle = '#f2b632'; cx.strokeStyle = '#4a2a18'; cx.lineWidth = 4;
     cx.beginPath(); cx.moveTo(bx, by - 34); cx.lineTo(bx - 24, by); cx.lineTo(bx - 10, by); cx.lineTo(bx - 10, by + 28); cx.lineTo(bx + 10, by + 28); cx.lineTo(bx + 10, by); cx.lineTo(bx + 24, by); cx.closePath(); cx.fill(); cx.stroke();

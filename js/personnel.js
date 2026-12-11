@@ -158,7 +158,7 @@ function planVente() {   // qui suit Marco à la trattoria, qui s'en va
 }
 function articleVente(liste) {
   const autre = autreRestaurant();
-  if (RESTAURANT !== 'trattoria' || autre?.id !== 'pizzeria') return;
+  if (RESTAURANT !== 'trattoria' || autre?.id !== 'pizzeria' || trattoriaFermee()) return;
   const prix = repriseBouiboui();
   const actions = articleGestion(liste, 'Vendre le boui-boui', `Reprise ${francs(prix)} : la moitié de ce que tu y as acheté, et ${francs(PAS_DE_PORTE)} de pas-de-porte par étoile. Définitif.`);
   actions.appendChild(boutonCarnet(`Vendre · ${francs(prix)}`, confirmeVente));

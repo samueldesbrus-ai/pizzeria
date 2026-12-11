@@ -7,7 +7,7 @@ function histoireMarco() {
   return S.histoireMarco ||= { scene: 'huile', repas: 0, prochain: 5, commandes: 0 };
 }
 function visiteMarco() {
-  if (RESTAURANT !== 'trattoria' || enPause || heros.y >= SEUIL_RUE) return;
+  if (RESTAURANT !== 'trattoria' || trattoriaFermee() || enPause || heros.y >= SEUIL_RUE) return;
   const h = histoireMarco();
   if (h.scene === 'fin' || h.repas < h.prochain) return;
   const suite = (scene, delai = 5) => {
@@ -48,13 +48,13 @@ function visiteMarco() {
 // (La mission garde son ancien nom de sauvegarde, `histoireMarco.quai`.)
 const noteJeudi = document.getElementById('mission-jeudi');
 function jeudi() {
-  if (RESTAURANT !== 'trattoria') return null;
+  if (RESTAURANT !== 'trattoria' || trattoriaFermee()) return null;
   const m = S.histoireMarco?.quai;
   if (m && ['depart', 'chercher', 'parler', 'retour'].includes(m.phase)) m.phase = 'table';   // anciennes sauvegardes : la scène du quai n'existe plus
   return m || null;
 }
 function ouvreJeudiSiDisponible() {
-  if (RESTAURANT !== 'trattoria') return;
+  if (RESTAURANT !== 'trattoria' || trattoriaFermee()) return;
   const h = S.histoireMarco;
   if (h?.scene !== 'fin' || h.issue !== 'pacte' || h.quai) return;
   h.quai = { phase: 'table' };

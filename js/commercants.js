@@ -160,7 +160,7 @@ function dimancheDeCourse() {   // le Grand Prix des Acacias : le premier dimanc
   return S.jour >= j - 4 && S.jour < j ? j : null;
 }
 const affaireDe = id => AFFAIRES_A.find(a => a.id === id);
-function affaireEnAttente(qui) { const a = rueMemoire().attente; return a && affaireDe(a.id)?.qui === qui ? affaireDe(a.id) : null; }
+function affaireEnAttente(qui) { if (!fornaceOuverte()) return null; const a = rueMemoire().attente; return a && affaireDe(a.id)?.qui === qui ? affaireDe(a.id) : null; }
 
 function majCommercants(dt) {
   if (!rueFaceActive()) return;
