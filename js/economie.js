@@ -70,25 +70,29 @@ function motsModeClient() {
 // Si on ne peut toujours pas payer : faillite.
 const LOYER = { pizzeria: 12, trattoria: 50 };
 const samedisPasses = j => Math.floor((j + 1) / 7);   // le jour 6 est le premier samedi (lundi 1er juin 1964)
-function loyerDuSoir(dispo) {
+// Les deux restaurants paient leur loyer au même bilan, sur la caisse unique : s = la sauvegarde du restaurant, id = lequel,
+// nom = « de la Trattoria des Lilas » quand ce n'est pas celui où se trouve Marco.
+function loyerDuSoir(dispo, s = S, id = RESTAURANT, nom = '') {
   const lignes = []; let paye = 0;
-  if (S.loyerSamedis === undefined) S.loyerSamedis = samedisPasses(S.jour || 1) - (dateDuJour().getDay() === 6 ? 1 : 0);
-  const n = samedisPasses(S.jour || 1) - S.loyerSamedis;
-  if (n <= 0 && !S.loyerRetard) return { lignes, paye, faillite: false };
-  const semaine = LOYER[RESTAURANT] * Math.max(0, n), du = semaine + (S.loyerRetard || 0);
-  S.loyerSamedis = samedisPasses(S.jour || 1);
+  const jour = S.jour || 1;
+  if (s.loyerSamedis === undefined) s.loyerSamedis = samedisPasses(jour) - (dateDuJour().getDay() === 6 ? 1 : 0);
+  const n = samedisPasses(jour) - s.loyerSamedis;
+  if (n <= 0 && !s.loyerRetard) return { lignes, paye, faillite: false };
+  const semaine = LOYER[id] * Math.max(0, n), du = semaine + (s.loyerRetard || 0);
+  s.loyerSamedis = samedisPasses(jour);
   if (n <= 0) return { lignes, paye, faillite: false };   // le retard attend le samedi suivant
+  const L = `Loyer${nom ? ' ' + nom : ''}`;
   if (dispo >= du) {
-    paye = du; S.loyerRetard = 0;
-    lignes.push(`Loyer : − ${francs(du)} · Madame Lefèvre, la propriétaire, passe le chercher${du > semaine ? ' (avec le retard de la semaine dernière)' : ''}.`);
+    paye = du; s.loyerRetard = 0;
+    lignes.push(`${L} : − ${francs(du)} · Madame Lefèvre, la propriétaire, passe le chercher${du > semaine ? ' (avec le retard de la semaine dernière)' : ''}.`);
     return { lignes, paye, faillite: false };
   }
-  if (!S.loyerRetard) {
-    S.loyerRetard = du;
-    lignes.push(`Loyer : ${francs(du)} dus. Madame Lefèvre patiente une semaine : « Samedi prochain, ce sera le double, mon petit. »`);
+  if (!s.loyerRetard) {
+    s.loyerRetard = du;
+    lignes.push(`${L} : ${francs(du)} dus. Madame Lefèvre patiente une semaine : « Samedi prochain, ce sera le double, mon petit. »`);
     return { lignes, paye, faillite: false };
   }
-  lignes.push(`Loyer : ${francs(du)} dus, et rien pour les payer. Madame Lefèvre ne patientera pas une semaine de plus.`);
+  lignes.push(`${L} : ${francs(du)} dus, et rien pour les payer. Madame Lefèvre ne patientera pas une semaine de plus.`);
   return { lignes, paye, faillite: true };
 }
 
@@ -109,6 +113,7 @@ function faillite() {
   for (const k of ['giulia', 'toni', 'albert', 'pizzaiolo', 'serveuse2', 'serveuse3', 'commis2', 'lino']) delete S.achats[k];
   S.pizzaiolo = null; S.equipe = {}; equipe = [];
   S.loyerRetard = 0; S.credit = { du: 0, fois: CREDITS_MAX }; S.impayes = 0; S.argent = Math.max(S.argent, 20);
+  const autre = autreRestaurant(); if (autre) { autre.s.loyerRetard = 0; autre.s.impayes = 0; sauveAutre(autre); }   // les dettes de l'autre restaurant aussi
   S.chapitre = 1; S.serieGains = 0; S.serieSalaires = 0;
   CARTES.rechute = { sur: 'Le lendemain', titre: 'L’huissier est passé', perso: 'marco',
     texte: 'Les tables sont parties sur une charrette, sauf une. Rosa, Toni, Albert ont trouvé ailleurs. Giulia est partie la dernière ; elle a laissé son tablier plié sur le comptoir. Marco rallume le four. Il reste la farine, et l’envie. Personne ne lui fera plus crédit, mais il ne doit plus rien à personne.' };

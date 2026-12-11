@@ -232,4 +232,4 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 
 ## Une seule caisse — décision de Samuel, 11 déc.
 - L'argent suit Marco d'un restaurant à l'autre (`entreRestaurant`). La première fois, les deux caisses d'avant se rejoignent (`caisseUnique`). La caisse est aussi gardée à part (`<partie>.caisse`) pour qu'un rechargement reprenne le bon montant.
-- Reste à trancher : le bilan du soir ne paie que le restaurant où se trouve Marco (salaires et loyer de l'autre).
+- **Le bilan paie les deux restaurants** (js/journee.js, `autreRestaurant`, `equipeDe`, `salairesAutre`) : l'équipe de l'autre restaurant (et le gestionnaire, pour la trattoria) n'est payée que si Marco y est passé pendant un service ce jour-là (`journee().ouverts`) ; sinon « … est restée fermée aujourd'hui : son équipe n'a rien à toucher ». Son loyer tombe chaque samedi au même bilan (`loyerDuSoir(dispo, s, id, nom)`), dès que Marco y est entré une fois. Ordre : salaires d'ici, salaires de l'autre, loyer d'ici, loyer de l'autre, ardoise. Chaque restaurant garde ses impayés (`s.impayes`) ; la sauvegarde de l'autre est écrite à part (`sauveAutre`). Test `bilan_deux`.

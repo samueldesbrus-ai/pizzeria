@@ -35,8 +35,39 @@ function journee() {   // les comptes du jour, dans la sauvegarde
 // Salaires du soir (décision de Samuel) : une journée de SMIG parisien vaut environ 15 F
 const SALAIRES = { commis: 12, serveuse: 14, caissier: 15, pizzaiolo: 20 };
 const metierPaye = a => metier(a) || (['enzo', 'rosa', 'lino'].includes(a.nom) ? 'pizzaiolo' : null);
-const salairesDuSoir = () => [...equipe, ...(enCourse ? [enCourse] : [])].filter(a => !a.fin).reduce((t, a) => t + (SALAIRES[metierPaye(a)] || 0), 0) + (reserveTrattoria() ? gestionnaire()?.salaire || 0 : 0);
+const salairesDuSoir = () => [...equipe, ...(enCourse ? [enCourse] : [])].filter(a => !a.fin).reduce((t, a) => t + (SALAIRES[metierPaye(a)] || 0), 0) + (reserveTrattoria() ? gestionnaire()?.salaire || 0 : 0) + salairesAutre();
 const moralEquipe = () => S.impayes ? Math.max(.7, 1 - .15 * S.impayes) : 1;   // salaires impayés : l'équipe traîne les pieds
+// L'autre restaurant (décision de Samuel, 11 déc.) : le bilan du soir paie aussi le restaurant où Marco n'est pas.
+// Son équipe n'est payée que si Marco y est passé pendant un service ce jour-là (sans lui, la salle ne tourne pas : elle est restée chez elle) ;
+// son loyer tombe chaque samedi, à partir du jour où Marco y est entré une première fois. Tout se paie sur la caisse unique.
+const NOMS_RESTAURANTS = { pizzeria: 'Mamma Mia Calzone', trattoria: 'La Trattoria des Lilas' };
+function autreRestaurant() {
+  if (!quartierDebloque(S)) return null;
+  const id = RESTAURANT === 'trattoria' ? 'pizzeria' : 'trattoria';
+  let connu = sallesEnMemoire.has(id);
+  if (!connu) try { connu = localStorage.getItem(cleRestaurant(id)) !== null; } catch (e) {}
+  if (!connu) return null;
+  const s = salleEnMemoire(id).s;
+  return { id, s, nom: s.enseigne?.nom || NOMS_RESTAURANTS[id] };
+}
+function sauveAutre(autre) {   // sauve() n'écrit que le restaurant où se trouve Marco
+  if (sansSauvegarde) return;
+  try { localStorage.setItem(cleRestaurant(autre.id), JSON.stringify(autre.s)); } catch (e) {}
+}
+function equipeDe(s) {   // les noms de l'équipe engagée dans un restaurant, d'après sa sauvegarde
+  const noms = Object.keys(POSTE_EMB).filter(id => s.achats?.[id])
+    .map(id => s.equipe?.[id] || (['giulia', 'toni', 'albert'].includes(id) ? s.equipe?.[POSTE_EMB[id]] || id : null));
+  if (s.pizzaiolo) noms.push(s.pizzaiolo);
+  if (s.achats?.lino) noms.push('lino');
+  return [...new Set(noms)].filter(n => n && SALAIRES[metierPaye({ nom: n })]);
+}
+const ouvertAujourdhui = id => !!journee().ouverts?.[id];
+function salairesAutre() {   // ce que coûtera ce soir l'équipe de l'autre restaurant (rien si Marco n'y est pas passé pendant un service)
+  const autre = autreRestaurant();
+  if (!autre || !ouvertAujourdhui(autre.id)) return 0;
+  const g = autre.id === 'trattoria' && autre.s.gestionnaire ? GESTIONNAIRES[autre.s.gestionnaire.qui] : null;
+  return equipeDe(autre.s).reduce((t, n) => t + SALAIRES[metierPaye({ nom: n })], 0) + (g?.salaire || 0);
+}
 function noteServi(n) { const j = journee(); j.servis++; j.recettes += n; }
 function noteFache() { journee().faches++; }
 
@@ -47,6 +78,7 @@ function avanceJournee(dt) {
   const m = momentDuJour();
   if (!m) { majSoir(dt); return; }
   journee().repDebut ??= reputation();
+  if (m.ouvert) (journee().ouverts ||= {})[RESTAURANT] = 1;   // Marco est passé ici pendant un service : l'équipe a travaillé
   heureService = Math.min(m.fin, heureService + dt * (m.fin - m.debut) / m.duree);
   if (heureService >= m.fin) changeMoment(momentDuJour());
 }
@@ -194,8 +226,18 @@ function ouvreBilan() {
   const du = payes.reduce((t, a) => t + SALAIRES[metierPaye(a)], 0) + (gest?.salaire || 0);
   const verse = Math.min(du, Math.max(0, S.argent));
   S.argent -= verse;
-  // 1 bis. le loyer, le samedi
-  const loyer = loyerDuSoir(S.argent); S.argent -= loyer.paye;
+  // 1 bis. l'équipe de l'autre restaurant, si Marco y est passé pendant un service
+  const autre = autreRestaurant();
+  const equipeAutre = autre && ouvertAujourdhui(autre.id) ? equipeDe(autre.s) : [];
+  const gestAutre = autre?.id === 'trattoria' && ouvertAujourdhui('trattoria') && autre.s.gestionnaire ? GESTIONNAIRES[autre.s.gestionnaire.qui] : null;
+  const duAutre = equipeAutre.reduce((t, n) => t + SALAIRES[metierPaye({ nom: n })], 0) + (gestAutre?.salaire || 0);
+  const verseAutre = Math.min(duAutre, Math.max(0, S.argent));
+  S.argent -= verseAutre;
+  // 1 ter. les loyers, le samedi : celui d'ici, puis celui de l'autre restaurant
+  const deLa = id => id === 'trattoria' ? 'de la trattoria' : 'du boui-boui';
+  const loyer = loyerDuSoir(S.argent, S, RESTAURANT, autre ? deLa(RESTAURANT) : ''); S.argent -= loyer.paye;
+  const loyerAutre = autre ? loyerDuSoir(S.argent, autre.s, autre.id, deLa(autre.id)) : { lignes: [], paye: 0, faillite: false };
+  S.argent -= loyerAutre.paye;
   // 2. l'ardoise de l'épicier
   const credit = reserve() && S.credit;
   let rembourse = 0;
@@ -204,31 +246,39 @@ function ouvreBilan() {
     if (credit.du <= 0) { credit.du = 0; credit.fois = 0; }
   }
   const depenses = Math.max(0, j.argentDebut + j.recettes - S.argent), solde = S.argent - j.argentDebut;
-  const autres = Math.max(0, depenses - j.courses - verse - rembourse - loyer.paye);
+  const autres = Math.max(0, depenses - j.courses - verse - verseAutre - rembourse - loyer.paye - loyerAutre.paye);
   const rep = reputation(), ecart = j.repDebut == null ? 0 : rep - j.repDebut;
   const f = v => v.toFixed(2).replace('.', ',');
   const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   lignes.push(pl(j.servis, 'client') + ' servi' + (j.servis > 1 ? 's' : '') + (j.faches ? `, ${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}` : '') + '.');
   lignes.push(`Recettes : ${francs(j.recettes)}`);
   if (j.courses) lignes.push(`Courses : − ${francs(j.courses)}`);
-  if (du) lignes.push(`Salaires : − ${francs(verse)}${verse < du ? ' sur ' + francs(du) : ''} (${[...payes.map(a => NOM_AFF[a.nom] || a.nom), ...(gest ? [gest.nom] : [])].join(', ')})`);
+  const ici = autre ? ` ${RESTAURANT === 'trattoria' ? 'à la trattoria' : 'au boui-boui'}` : '';
+  if (du) lignes.push(`Salaires${ici} : − ${francs(verse)}${verse < du ? ' sur ' + francs(du) : ''} (${[...payes.map(a => NOM_AFF[a.nom] || a.nom), ...(gest ? [gest.nom] : [])].join(', ')})`);
+  if (duAutre) lignes.push(`Salaires ${autre.id === 'trattoria' ? 'à la trattoria' : 'au boui-boui'} : − ${francs(verseAutre)}${verseAutre < duAutre ? ' sur ' + francs(duAutre) : ''} (${[...equipeAutre.map(n => NOM_AFF[n] || n), ...(gestAutre ? [gestAutre.nom] : [])].join(', ')})`);
+  else if (autre && equipeDe(autre.s).length) lignes.push(`${autre.nom} est resté${autre.id === 'trattoria' ? 'e' : ''} fermé${autre.id === 'trattoria' ? 'e' : ''} aujourd’hui : son équipe n’a rien à toucher.`);
   if (autres >= .05) lignes.push(`Achats pour la salle : − ${francs(autres)}`);
-  lignes.push(...loyer.lignes);
+  lignes.push(...loyer.lignes, ...loyerAutre.lignes);
   if (rembourse) lignes.push(`Ardoise de l’épicier : − ${francs(rembourse)}` + (credit.du ? `, il reste ${francs(credit.du)}` : ', soldée'));
   lignes.push(`${solde >= 0 ? 'Gagné' : 'Perdu'} aujourd’hui : ${francs(Math.abs(arrondiF(solde)))} · ★ ${f(rep)}` + (Math.abs(ecart) >= .01 ? ` (${ecart > 0 ? '+' : '−'}${f(Math.abs(ecart))})` : ''));
-  if (verse < du) {
-    S.impayes = (S.impayes || 0) + 1;
-    lignes.push(`Pas de quoi payer tout le monde : il manque ${francs(du - verse)}. L’équipe fait grise mine et travaillera moins vite.`);
-    if (payes.some(a => a.nom === 'giulia')) { S.giuliaImpayee = (S.giuliaImpayee || 0) + 1; lignes.push('Giulia ne dit rien. Mais elle s’en souviendra.'); }
-  } else if (S.impayes) { S.impayes--; if (!S.impayes) lignes.push('Tout le monde est payé : l’équipe retrouve le sourire.'); }
+  if (verse < du || verseAutre < duAutre) lignes.push(`Pas de quoi payer tout le monde : il manque ${francs(du - verse + duAutre - verseAutre)}. L’équipe fait grise mine et travaillera moins vite.`);
+  const giulia = [];
+  if (verse < du) { S.impayes = (S.impayes || 0) + 1; if (payes.some(a => a.nom === 'giulia')) { S.giuliaImpayee = (S.giuliaImpayee || 0) + 1; giulia.push(1); } }
+  else if (S.impayes) { S.impayes--; if (!S.impayes) lignes.push('Tout le monde est payé : l’équipe retrouve le sourire.'); }
+  if (duAutre) {   // l'autre équipe garde ses propres impayés : seule celle qui n'a pas été payée ralentit
+    if (verseAutre < duAutre) { autre.s.impayes = (autre.s.impayes || 0) + 1; if (equipeAutre.includes('giulia')) { autre.s.giuliaImpayee = (autre.s.giuliaImpayee || 0) + 1; giulia.push(1); } }
+    else if (autre.s.impayes) autre.s.impayes--;
+  }
+  if (giulia.length) lignes.push('Giulia ne dit rien. Mais elle s’en souviendra.');
+  if (autre) sauveAutre(autre);
   const mot = motDuSoir(solde); if (mot) lignes.push(mot);   // un mot de l'équipe rassemblée autour du chef
   S.servisTotal = (S.servisTotal || 0) + j.servis;
-  const pensee = chapitreDuSoir(solde, verse >= du); if (pensee) lignes.push(pensee);   // l'ascension de Marco : une pensée, pas une liste
+  const pensee = chapitreDuSoir(solde, verse >= du && verseAutre >= duAutre); if (pensee) lignes.push(pensee);   // l'ascension de Marco : une pensée, pas une liste
   // faillite : loyer impayé deux samedis, ou plus de quoi payer personne trois soirs de suite, caisse vide et plus de crédit
-  S.failliteAVenir = loyer.faillite || ((S.impayes || 0) >= 3 && S.argent < 1 && !creditPossible());
+  S.failliteAVenir = loyer.faillite || loyerAutre.faillite || (Math.max(S.impayes || 0, autre?.s.impayes || 0) >= 3 && S.argent < 1 && !creditPossible());
   S.hier = { ...j.conso };
   CARTES.bilan = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau`, titre: 'Le cahier de comptes', texte: lignes.join('\n') };
-  carte('bilan', [{ txt: verse < du ? 'Fermer, sans tout payer' : 'Payer l’équipe et fermer', act: payeEtFerme }], true);
+  carte('bilan', [{ txt: verse < du || verseAutre < duAutre ? 'Fermer, sans tout payer' : 'Payer l’équipe et fermer', act: payeEtFerme }], true);
   sauve();
 }
 function nouveauJour() {

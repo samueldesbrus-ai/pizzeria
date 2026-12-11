@@ -386,6 +386,38 @@ def t_rue_a(nav):
     j.fin()
 
 
+def t_bilan_deux(nav):
+    """Le bilan du soir paie les deux restaurants : l'équipe de l'autre si Marco y est passé pendant un service, et son loyer le samedi."""
+    j = Partie(nav, '?direct&essai-quartier&vitesse=3')
+    j.ferme_cartes()
+    j.attend("quartierPret()", 20)
+    # le samedi (jour 6), en plein service du midi : Marco passe à la trattoria, où travaillent Toni et Firmin
+    j.js("() => { S.jour = 6; journee().jour = 6; heureService = 760; entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x); "
+         "S.achats.toni = 1; S.gestionnaire = { qui: 'firmin', depuis: 6, jours: 0 }; S.loyerSamedis = 0; }")
+    j.attend("journee().ouverts?.trattoria", 5)
+    j.js("() => { entreRestaurant('pizzeria', 300); S.loyerSamedis = 0; S.argent = 500; journee().argentDebut = 500; }")
+    assert j.js("RESTAURANT === 'pizzeria' && autreRestaurant()?.id === 'trattoria'"), 'l’autre restaurant est connu'
+    assert j.js("salairesAutre()") == 12 + 18, j.js("salairesAutre()")
+    ici = j.js("equipe.filter(a => SALAIRES[metierPaye(a)]).reduce((t, a) => t + SALAIRES[metierPaye(a)], 0)")
+    j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
+    j.js("clients.length = 0; prochaineArrivee = 1e9"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
+    texte = j.js("document.querySelector('#carte p').textContent")
+    assert 'Salaires à la trattoria : − 30' in texte and 'Toni' in texte and 'Firmin' in texte, texte
+    assert 'Loyer de la trattoria : − 50' in texte and 'Loyer du boui-boui : − 12' in texte, texte
+    assert abs(j.js("S.argent") - (500 - ici - 30 - 12 - 50)) < .01, (j.js("S.argent"), ici)
+    assert j.js("autreRestaurant().s.loyerSamedis") == 1, 'loyer de la trattoria noté'
+    j.capture('bilan-deux'); j.p.click('#carte .boutons button')
+    j.attend("soir?.etape === 'nuit'", 15)
+    # le lendemain, Marco reste au boui-boui : la trattoria est restée fermée, son équipe n'est pas payée
+    j.p.click('#ouvrir'); j.attend("S.jour === 7", 5)
+    assert j.js("salairesAutre()") == 0, 'rien à payer à la trattoria fermée'
+    j.js("S.argent = 500; journee().argentDebut = 500; heureService = 1319.5"); j.attend("!momentDuJour()", 10)
+    j.js("clients.length = 0; prochaineArrivee = 1e9"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
+    texte = j.js("document.querySelector('#carte p').textContent")
+    assert 'restée fermée' in texte and 'Salaires à la trattoria' not in texte and 'Loyer' not in texte, texte
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
