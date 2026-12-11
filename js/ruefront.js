@@ -1,6 +1,7 @@
 'use strict';
 // La rue de face : la rue A peinte de face, La Fornace = la trattoria de Marco (l'ancienne vue de dessus reste avec ?rue-dessus).
-// Au bout de la rue A, l'épicerie fait l'angle : Marco tourne le coin et arrive dans la rue des Lilas (le boui-boui), la caméra pivote d'un quart de tour.
+// Par le bout gauche de la rue A (le Café des Acacias), Marco tourne le coin et arrive dans la rue des Lilas (le boui-boui), la caméra pivote d'un quart de tour.
+// Au bout droit, l'épicerie fait l'angle avec la rue B, pas encore dessinée : Marco s'y arrête.
 // Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
 //
 // Un seul monde : la rue et la salle partagent les coordonnées de la trattoria (le seuil de la porte = SEUIL_RUE).
@@ -101,7 +102,8 @@ function bougeRueFace(dx, dy) {
   if (y < SEUIL_RUE) { if (dansPorte && libre(heros.x, y)) heros.y = y; return; }
   const surSeuil = heros.y < SEUIL_RUE + 26;      // sur la marche, on entre ou on sort, on ne glisse pas de côté
   const x = heros.x + dx;
-  if (dx > 0 && x > RUE_X[1] && !surSeuil) { tourneCoin('pizzeria'); return; }   // l'épicerie fait l'angle avec la rue des Lilas
+  if (dx < 0 && x < RUE_X[0] && !surSeuil) { tourneCoin('pizzeria'); return; }   // le Café des Acacias fait l'angle avec la rue des Lilas
+  if (dx > 0 && x > RUE_X[1] && !surSeuil) marcoAuBoutDroit();                     // l'épicerie fait l'angle avec la rue B, pas encore ouverte
   if ((!surSeuil || (x >= PORTE_Z.x0 && x <= PORTE_Z.x1)) && !contreLampadaire(x, heros.y)) heros.x = borne(x, RUE_X[0], RUE_X[1]);
   if (!contreLampadaire(heros.x, y)) heros.y = borne(y, SEUIL_RUE, BANDE_Y1);
 }
@@ -217,8 +219,14 @@ function dessineRueFace(temps) {
   }
 }
 
+function marcoAuBoutDroit() {   // la rue B viendra par là ; en attendant, Marco le dit (une bulle à la fois)
+  if (bullesEquipe.some(b => b.qui === heros)) return;
+  const l = ['Par là, c’est un autre quartier. Une autre fois.', 'Pas aujourd’hui : mes fourneaux m’attendent.', 'Plus loin ? Quand la maison tournera toute seule.'];
+  bullesEquipe.push({ qui: heros, texte: l[Math.floor(Math.random() * l.length)], t: 0, duree: 2.6 });
+}
+
 // ---------------- le coin de rue ----------------
-// La rue des Lilas (vue de dessus) s'arrête à l'angle de l'épicerie ; la rue A (de face) y commence par sa droite.
+// La rue des Lilas (vue de dessus) s'arrête à l'angle ; la rue A (de face) y continue par son bout gauche, le Café des Acacias.
 // Passer l'angle : un quart de tour de caméra, comme une boîte qu'on tourne (l'ancienne vue file d'un côté, la nouvelle arrive de l'autre).
 const COIN_LILAS = DEVANTURES.trattoria - 40;        // dans la rue des Lilas, l'angle (au-delà : la rue A)
 let virage = null;
@@ -227,9 +235,10 @@ function tourneCoin(vers) {
   const photo = document.createElement('canvas'); photo.width = cv.width; photo.height = cv.height;
   photo.getContext('2d').drawImage(cv, 0, 0);
   virage = { photo, t: 0, sens: vers === 'trattoria' ? 1 : -1 };
+  bullesEquipe = bullesEquipe.filter(b => b.qui !== heros);   // ce que Marco disait reste dans l'autre rue
   if (vers === 'trattoria') {
     entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x);
-    Object.assign(heros, { x: RUE_X[1] - 70, y: SEUIL_RUE + 90, dir: 6 }); bascule = 0;
+    Object.assign(heros, { x: RUE_X[0] + 70, y: SEUIL_RUE + 90, dir: 2 }); bascule = 0;
   } else {
     entreRestaurant('pizzeria', COIN_LILAS - 50);
     Object.assign(heros, { x: COIN_LILAS - 50, y: SEUIL_RUE + 120, dir: 6 });
@@ -242,7 +251,7 @@ function dessineVirage(dt) {
   const p = Math.min(1, virage.t / .75), e = p * p * (3 - 2 * p), w = cv.width, h = cv.height;
   const neuf = document.createElement('canvas'); neuf.width = w; neuf.height = h; neuf.getContext('2d').drawImage(cv, 0, 0);
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#2b1a10'; cx.fillRect(0, 0, w, h);
-  // sens 1 (on tourne vers la droite) : l'ancienne vue file vers la gauche en se pinçant, la nouvelle s'ouvre depuis la droite
+  // sens 1 (on va vers la droite, des Lilas à la rue A) : l'ancienne vue file vers la gauche en se pinçant, la nouvelle s'ouvre depuis la droite
   const coupe = virage.sens > 0 ? w * (1 - e) : w * e;
   const [gauche, droite] = virage.sens > 0 ? [virage.photo, neuf] : [neuf, virage.photo];
   if (coupe > 1) cx.drawImage(gauche, 0, 0, w, h, 0, h * .04 * (virage.sens > 0 ? e : 1 - e), coupe, h * (1 - .08 * (virage.sens > 0 ? e : 1 - e)));

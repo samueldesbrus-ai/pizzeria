@@ -90,7 +90,7 @@ Décisions de Samuel (10 déc.) ; document de travail : https://claude.ai/artifa
 Décisions de Samuel (10 déc.) : deux rues de face reliées par un angle (rue A : Acacias → Épicerie ; rue B : Temple → Épicerie de quartier, plus tard), La Fornace devient la trattoria de Marco, le boui-boui reste dans la rue des Lilas.
 - **Une seule façade** : le rez-de-chaussée de La Fornace (tranche a/rue-a4, calée à 235 px pour que sa porte tombe sur PORTE.x) remplace la façade verte au bas de la salle ; le nom de l'enseigne est peint sur le store. Même image dehors et dedans.
 - **Pas de coupure, pas de fondu** : un seul monde (coordonnées de la trattoria, seuil = SEUIL_RUE). Quand Marco passe la porte, la caméra passe du cadrage de face au cadrage vu de dessus et les étages se replient vers le rez-de-chaussée ; Marco reste à l'image.
-- Reste : la rue des Lilas et le boui-boui par le bout gauche, la rue B par l'angle, les commerçants.
+- Reste : la rue B par l'angle de droite (images à venir du Graphisme), les commerçants de la rue A.
 
 ## Événements aléatoires
 Un toutes les 1 min 40 à 3 min 30 après le premier encaissement, jamais deux fois le même de suite.
@@ -203,7 +203,8 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 ## Le coin de rue (rue de face en jeu normal)
 - La rue de face est le jeu normal (`RUE_FACE`, l'ancienne vue de dessus avec `?rue-dessus`) ; ses six tranches se chargent avec le quartier (`chargeRueA`).
 - La rue des Lilas (vue de dessus, le boui-boui, Giuseppe) s'arrête à l'angle (`COIN_LILAS`, 40 avant le lot de la trattoria) : la caméra ne va plus au-delà et la trattoria n'y est plus dessinée. En poussant à droite sur le trottoir, Marco tourne le coin.
-- Au bout droit de la rue A, l'épicerie fait l'angle : en poussant à droite, Marco revient dans la rue des Lilas.
+- Le bout gauche de la rue A (le Café des Acacias) fait l'angle avec la rue des Lilas : en arrivant des Lilas, Marco entre dans la rue A par la gauche, tourné vers la droite ; en poussant à gauche au bout, il revient dans la rue des Lilas. (Avant le 11 déc., on arrivait par le bout droit, à l'envers du plan.)
+- Le bout droit (l'épicerie, plaque « Rue des Écoles » peinte sur l'image) mènera à la rue B, pas encore dessinée : Marco s'y arrête et le dit d'une bulle (`marcoAuBoutDroit`). Ses bulles s'effacent quand il tourne un coin.
 - Le passage (`tourneCoin`, `dessineVirage`) : un quart de tour de caméra en 0,75 s, comme une boîte qu'on tourne — l'ancienne vue se pince d'un côté, la nouvelle s'ouvre de l'autre, l'arête de l'angle dans l'ombre. Pas de fondu, pas de coupure.
 - L'horloge affiche la date de 1964 (« lun 1 juin · 11:36 ») ; le premier matin s'annonce avec la date et le temps dès le premier encaissement.
 

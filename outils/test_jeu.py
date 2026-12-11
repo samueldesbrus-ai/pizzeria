@@ -248,7 +248,7 @@ def t_fond(nav):
 
 
 def t_coin(nav):
-    """Le coin de rue : de la rue des Lilas (vue de dessus) à la rue de La Fornace (de face), quart de tour de caméra, et retour."""
+    """Le coin de rue : de la rue des Lilas (vue de dessus) à la rue de La Fornace (de face), quart de tour de caméra, par le bout gauche de la rue A, et retour ; le bout droit (rue B) reste fermé."""
     j = Partie(nav, '?direct&essai-quartier')
     j.ferme_cartes()
     j.attend("quartierPret() && rueAPrete()", 30)
@@ -260,12 +260,18 @@ def t_coin(nav):
     j.p.wait_for_timeout(300)
     j.capture('coin-virage')
     j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 5)
+    assert j.js("() => heros.x < RUE_X[0] + 200 && heros.dir === 2"), 'on arrive par le bout gauche de la rue A (le Café des Acacias)'
     j.p.wait_for_timeout(400)
     j.capture('coin-rue-a')
+    # au bout droit, l'angle de la rue B n'est pas encore ouvert : Marco s'arrête et le dit
+    j.js("() => { heros.x = RUE_X[1] - 20; heros.y = SEUIL_RUE + 90; for (let i = 0; i < 10; i++) bougeMarco(12, 0); }")
+    assert j.js("() => RESTAURANT === 'trattoria' && !virage && heros.x <= RUE_X[1] && bullesEquipe.some(b => b.qui === heros)"), 'bout droit fermé'
+    j.p.wait_for_timeout(300)
+    j.capture('coin-bout-droit')
     # une seule caisse : les deux caisses d'avant se rejoignent (400 F + 80 F), puis l'argent suit Marco
     assert abs(j.js("S.argent") - (avant + 80)) < .01, ('caisse unique', avant, j.js("S.argent"))
     j.js("S.argent -= 30")
-    j.js("() => { heros.x = RUE_X[1] - 20; for (let i = 0; i < 10 && RESTAURANT === 'trattoria'; i++) bougeMarco(12, 0); }")
+    j.js("() => { heros.x = RUE_X[0] + 20; for (let i = 0; i < 10 && RESTAURANT === 'trattoria'; i++) bougeMarco(-12, 0); }")
     j.attend("RESTAURANT === 'pizzeria' && quartierPret() && !virage", 5)
     assert j.js("() => heros.x < COIN_LILAS && heros.y > SEUIL_RUE")
     assert abs(j.js("S.argent") - (avant + 50)) < .01, 'la caisse suit Marco au retour'
