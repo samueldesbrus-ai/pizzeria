@@ -3,7 +3,7 @@
 // Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
 
 /* ---------------- dessin ---------------- */
-function obj(n, x, y, l, alpha = 1) { const i = IMG[n]; if (!i) return; if (!l) l = META.objets[n].l; const h = l * i.height / i.width; cx.globalAlpha = alpha; cx.drawImage(i, x - l / 2, y - h, l, h); cx.globalAlpha = 1; }
+function obj(n, x, y, l, alpha = 1) { const i = IMG[n]; if (!i) { rechargeSiManque(n); return; } if (!l) l = META.objets[n].l; const h = l * i.height / i.width; cx.globalAlpha = alpha; cx.drawImage(i, x - l / 2, y - h, l, h); cx.globalAlpha = 1; }
 function dessineClientAssis(c, ms) {
   const { siege, x, y } = c.place;
   const parisien = PARISIENS[c.nom];
@@ -689,12 +689,15 @@ function calqueSalle(temps, lh, principale, jointure) {
   } });
   }
   if (a_('cuisine2') && pose?.station !== 'annexe') L.push({ y: ANNEXE.y, f: () => {
-    obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : 'n3-plan', ANNEXE.x, ANNEXE.y, 160);
+    if (RESTAURANT === 'trattoria' || IMG['n3-plan'] || !IMG['n1-plan']) obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : 'n3-plan', ANNEXE.x, ANNEXE.y, 160);
+    else { rechargeSiManque('n3-plan'); obj('n1-plan', ANNEXE.x, ANNEXE.y); }
     const stock = RESTAURANT === 'trattoria' ? [] : ANNEXE.stock || [], espacement = stock.length > 3 ? 23 : 34;
     stock.forEach((r, i) => { cx.save(); cx.translate(ANNEXE.x - 42 + i * espacement, ANNEXE.y - 122); cx.scale(1, .62); pizzaIcone(cx, 0, 0, 15, r, 1); cx.restore(); });
   } });
   if (pose?.station !== 'plan') L.push({ y: PLAN.y, f: () => {
-    obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : a_('cuisine2') ? 'n3-plan' : PLAN.prog > 0 ? 'n1-plan-pate' : 'n1-plan', PLAN.x, PLAN.y, RESTAURANT === 'trattoria' ? 152 : a_('cuisine2') ? 160 : undefined);
+    const planNeuf = a_('cuisine2') && (IMG['n3-plan'] || !IMG['n1-plan']);   // le plan neuf pas encore arrivé : l'ancien en attendant
+    if (a_('cuisine2') && !planNeuf) rechargeSiManque('n3-plan');
+    obj(RESTAURANT === 'trattoria' ? 'plan-lilas' : planNeuf ? 'n3-plan' : PLAN.prog > 0 ? 'n1-plan-pate' : 'n1-plan', PLAN.x, PLAN.y, RESTAURANT === 'trattoria' ? 152 : planNeuf ? 160 : undefined);
     if (RESTAURANT === 'trattoria') {   // les pâtons du commis attendent sur la planche
       PLAN.stock.forEach((_, i) => dessinePaton(PLAN.x + (i % 3 - 1) * 30, PLAN.y - 122 - Math.floor(i / 3) * 12, 15));
       return;

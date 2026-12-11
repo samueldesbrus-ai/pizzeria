@@ -139,9 +139,13 @@
     font-size: 20px; font-style: italic; z-index: 9; background: #2b1a10; }
   #quartier-action, #quartier-zoom, #ouvrir { position:fixed; z-index:4; background:var(--creme); color:var(--brun);
     border:2px solid var(--brun); border-radius:999px; font:700 15px Georgia,serif; box-shadow:0 3px 0 #4a2a1860; cursor:pointer; padding:11px 16px; }
-  #quartier-action { bottom:calc(env(safe-area-inset-bottom) + 32px); left:13px; max-width:calc(100vw - 106px); }
-  .dans-quartier #quartier-action { left:50%; transform:translateX(-50%); max-width:90vw; width:max-content; }
-  #quartier-zoom { top:calc(env(safe-area-inset-top) + 67px); right:11px; }
+  /* Les boutons du bas tiennent dans la colonne à gauche du Carnet (74 px + marges) : plus de chevauchement. */
+  #quartier-action { bottom:calc(env(safe-area-inset-bottom) + 32px); left:13px; max-width:calc(100vw - 116px); }
+  .dans-quartier #quartier-action, #ouvrir { left:calc((100vw - 102px) / 2 + 6px); transform:translateX(-50%); max-width:calc(100vw - 116px); width:max-content; }
+  /* « Vue d'ensemble » : une petite loupe ronde au-dessus du Carnet, plus un grand bouton en haut de l'écran. */
+  #quartier-zoom { bottom:calc(env(safe-area-inset-bottom) + 116px); right:23px; width:56px; height:56px; padding:0; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; opacity:.9; }
+  #quartier-zoom svg { width:30px; height:30px; }
   #carte p { white-space: pre-line; }
   #carte .c { max-height: 92vh; overflow-y: auto; }
   #carte .choix-paye { display: flex; flex-direction: column; gap: 4px; margin: -6px 0 14px; text-align: left; font-size: 15px; }
@@ -150,7 +154,7 @@
   #carte .choix-paye input { width: 20px; height: 20px; accent-color: var(--vert); }
   #carte .choix-paye label:has(input:disabled) { opacity: .5; }
   #carte .choix-paye .reste { text-align: center; font-weight: bold; margin-top: 4px; }
-  #ouvrir { bottom:calc(env(safe-area-inset-bottom) + 96px); left:50%; transform:translateX(-50%); background:#3f6b35; color:#fff9eb; }
+  #ouvrir { bottom:calc(env(safe-area-inset-bottom) + 96px); background:#3f6b35; color:#fff9eb; }
   .sous-carnet { display:flex; flex-wrap:wrap; gap:5px; padding:8px 10px; }
   .sous-carnet button[aria-pressed="true"] { background:#753f32; color:#fff9eb; }
   #mission-jeudi { position:fixed; z-index:3; top:calc(env(safe-area-inset-top) + 60px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:7px 12px; background:#fff3dc; color:#4a2a18; font-size:14px; border:1px solid #4a2a18; border-radius:8px; pointer-events:none; text-align:center; }
@@ -159,7 +163,11 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; scroll-behavior:auto !important; } }
   #quartier-action[hidden], #quartier-zoom[hidden], #ouvrir[hidden] { display:none; }
   #quartier-nom, #lieu-service { background:var(--creme); border:2px solid var(--brun); border-radius:9px; color:var(--brun); font-weight:bold; padding:6px 11px; }
-  #quartier-nom { display:none; position:fixed; top:calc(env(safe-area-inset-top) + 67px); left:11px; pointer-events:none; }
+  /* Le nom du lieu s'affiche en arrivant, puis s'efface ; jamais par-dessus l'annonce du jour. */
+  #quartier-nom { display:none; position:fixed; top:calc(env(safe-area-inset-top) + 67px); left:11px; pointer-events:none;
+    opacity:0; transform:translateY(-6px); transition:opacity .6s, transform .6s; font-size:14px; padding:4px 10px; }
+  #quartier-nom.montre { opacity:.95; transform:none; }
+  body:has(#bandeau.vu) #quartier-nom { opacity:0; }
   #quartier-nom small { display:block; font-size:11px; color:#825432; }
   .dans-quartier #quartier-nom { display:block; }
   .rue-a #quartier-nom { display:none; }
@@ -197,34 +205,34 @@
   <div class="bas"><div class="parties"></div><div class="lieu">Paris, 1964</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <!-- le jeu : scripts classiques qui partagent la même portée, chargés dans cet ordre -->
-<script defer src="js/quartier.js?v=20261211zd"></script>
-<script defer src="js/base.js?v=20261211zd"></script>
-<script defer src="js/medias.js?v=20261211zd"></script>
-<script defer src="js/ecran.js?v=20261211zd"></script>
-<script defer src="js/chemins.js?v=20261211zd"></script>
-<script defer src="js/acteurs.js?v=20261211zd"></script>
-<script defer src="js/candidats.js?v=20261211zd"></script>
-<script defer src="js/postes.js?v=20261211zd"></script>
-<script defer src="js/carnet.js?v=20261211zd"></script>
-<script defer src="js/equipe.js?v=20261211zd"></script>
-<script defer src="js/paroles.js?v=20261211zd"></script>
-<script defer src="js/boucle.js?v=20261211zd"></script>
-<script defer src="js/journee.js?v=20261211zd"></script>
-<script defer src="js/maisons.js?v=20261211zd"></script>
-<script defer src="js/personnel.js?v=20261211zd"></script>
-<script defer src="js/reserve.js?v=20261211zd"></script>
-<script defer src="js/economie.js?v=20261211zd"></script>
-<script defer src="js/gestionnaire.js?v=20261211zd"></script>
-<script defer src="js/evenements.js?v=20261211zd"></script>
-<script defer src="js/epicerie.js?v=20261211zd"></script>
-<script defer src="js/histoire.js?v=20261211zd"></script>
-<script defer src="js/dessin.js?v=20261211zd"></script>
-<script defer src="js/rue.js?v=20261211zd"></script>
-<script defer src="js/ruefront.js?v=20261211zd"></script>
-<script defer src="js/commercants.js?v=20261211zd"></script>
-<script defer src="js/decor.js?v=20261211zd"></script>
-<script defer src="js/pieces.js?v=20261211zd"></script>
-<script defer src="js/demarrage.js?v=20261211zd"></script>
-<script defer src="js/accueil.js?v=20261211zd"></script>
+<script defer src="js/quartier.js?v=20261211ze"></script>
+<script defer src="js/base.js?v=20261211ze"></script>
+<script defer src="js/medias.js?v=20261211ze"></script>
+<script defer src="js/ecran.js?v=20261211ze"></script>
+<script defer src="js/chemins.js?v=20261211ze"></script>
+<script defer src="js/acteurs.js?v=20261211ze"></script>
+<script defer src="js/candidats.js?v=20261211ze"></script>
+<script defer src="js/postes.js?v=20261211ze"></script>
+<script defer src="js/carnet.js?v=20261211ze"></script>
+<script defer src="js/equipe.js?v=20261211ze"></script>
+<script defer src="js/paroles.js?v=20261211ze"></script>
+<script defer src="js/boucle.js?v=20261211ze"></script>
+<script defer src="js/journee.js?v=20261211ze"></script>
+<script defer src="js/maisons.js?v=20261211ze"></script>
+<script defer src="js/personnel.js?v=20261211ze"></script>
+<script defer src="js/reserve.js?v=20261211ze"></script>
+<script defer src="js/economie.js?v=20261211ze"></script>
+<script defer src="js/gestionnaire.js?v=20261211ze"></script>
+<script defer src="js/evenements.js?v=20261211ze"></script>
+<script defer src="js/epicerie.js?v=20261211ze"></script>
+<script defer src="js/histoire.js?v=20261211ze"></script>
+<script defer src="js/dessin.js?v=20261211ze"></script>
+<script defer src="js/rue.js?v=20261211ze"></script>
+<script defer src="js/ruefront.js?v=20261211ze"></script>
+<script defer src="js/commercants.js?v=20261211ze"></script>
+<script defer src="js/decor.js?v=20261211ze"></script>
+<script defer src="js/pieces.js?v=20261211ze"></script>
+<script defer src="js/demarrage.js?v=20261211ze"></script>
+<script defer src="js/accueil.js?v=20261211ze"></script>
 </body>
 </html>

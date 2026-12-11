@@ -168,6 +168,14 @@ function majClientsRueVoisine(dt) {
 }
 
 const nomLieu = document.getElementById('quartier-nom');
+let nomLieuVu = false, tNomLieu = null;
+function montreNomLieu() {
+  nomLieu.classList.add('montre');
+  clearTimeout(tNomLieu); tNomLieu = setTimeout(() => nomLieu.classList.remove('montre'), 3500);
+}
+// La loupe de « Vue d'ensemble » (moins = on recule, plus = on se rapproche)
+const LOUPE = signe => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+  <circle cx="13" cy="13" r="9"/><path d="M20 20l8 8M9 13h8${signe === '+' ? 'M13 9v8' : ''}"/></svg>`;
 function synchroniseQuartier() {
   const mission = decritJeudi();
   if (noteJeudi.textContent !== mission) noteJeudi.textContent = mission;
@@ -179,6 +187,9 @@ function synchroniseQuartier() {
   document.body.classList.toggle('dans-quartier', rueActive || rueA || !!dansPiece);
   document.body.classList.toggle('rue-a', rueA);   // la mini-carte de la rue tient lieu de nom
   const lieu = dansPiece ? pieceActuelle().lieu : rueA ? 'Rue des Acacias <small>Paris · 1964</small>' : 'Rue des Lilas <small>Paris · 1964</small>';
+  const dehors = rueActive || rueA || !!dansPiece;
+  if (dehors && (nomLieu.innerHTML !== lieu || !nomLieuVu)) montreNomLieu();   // le nom s'affiche en arrivant, puis s'efface
+  nomLieuVu = dehors;
   if (nomLieu.innerHTML !== lieu) nomLieu.innerHTML = lieu;
   const service = !enPause && aServirEpicerie();
   const cible = rueActive && !enPause && !dansPiece ? quartier.cible(positionRue()) : null;
@@ -193,11 +204,15 @@ function synchroniseQuartier() {
   if (marchand && actionQuartier.textContent !== 'Faire les courses · Pietro') actionQuartier.textContent = 'Faire les courses · Pietro';
   if (action) actionQuartier.textContent = action;
   if (service && !action) actionQuartier.textContent = acheteurEpicerie.panier ? 'Remettre le panier' : 'Vendre · ' + PRODUITS_EPICERIE[acheteurEpicerie.produit].nom;
-  const zoomSalle = RESTAURANT === 'trattoria' && vw / vh < .8;
+  // Dans la rue des Acacias (de face), la façade est déjà vue en entier : la loupe n'y ferait rien, on la retire.
+  const zoomSalle = RESTAURANT === 'trattoria' && vw / vh < .8 && !rueA;
   zoomQuartier.hidden = (!rueActive && !zoomSalle) || enPause;
   const eloigne = rueActive ? planLarge : planSalle;
   const texteZoom = eloigne ? 'Rapprocher' : 'Vue d’ensemble';
-  if (zoomQuartier.textContent !== texteZoom) zoomQuartier.textContent = texteZoom;
+  if (zoomQuartier.getAttribute('aria-label') !== texteZoom) {
+    zoomQuartier.setAttribute('aria-label', texteZoom); zoomQuartier.title = texteZoom;
+    zoomQuartier.innerHTML = LOUPE(eloigne ? '+' : '-');
+  }
   zoomQuartier.setAttribute('aria-pressed', String(eloigne));
   if (cible && !action) {
     const txt = (cible.boutique ? 'Entrer chez ' : 'Saluer · ') + cible.nom;

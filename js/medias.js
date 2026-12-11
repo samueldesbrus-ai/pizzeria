@@ -40,16 +40,28 @@ function nettoieAlpha(img) {
 const passantsDetoures = new Set(['facteur', 'livreur', 'mamie', 'touriste', 'agent',   // fonds déjà transparents : pas de nettoyage du blanc
   'raymond', 'carmela', 'lulu', 'germaine', 'said', 'simone', 'gaston', 'szwarc', 'aubry', 'firmin', 'paolo', 'odette',   // lot 5
   'yvette', 'mireille', 'conchita', 'ginette', 'nanard', 'vito', 'henri', 'gennaro', 'mado', 'aldo']);   // lot 6 (js/candidats.js)
-const chargementsImages = {};
+// Une image ratée (réseau du téléphone qui flanche, Safari à court de mémoire) se redemande : trois essais espacés,
+// puis plus tard encore si le dessin la réclame (voir rechargeSiManque). Avant, un seul échec la perdait jusqu'au rechargement de la page
+// (le plan de travail du boui-boui avait disparu ainsi).
+const chargementsImages = {}, essaisImages = {};
 const charge = n => chargementsImages[n] ||= new Promise(ok => {
-  const i = new Image();
-  i.onload = () => {
-    IMG[n] = !passantsDetoures.has(n) && (META?.persos[n] || IMAGES_A_NETTOYER.has(n)) ? nettoieAlpha(i) : i;
-    ok();
+  const essai = () => {
+    const i = new Image();
+    i.onload = () => {
+      IMG[n] = !passantsDetoures.has(n) && (META?.persos[n] || IMAGES_A_NETTOYER.has(n)) ? nettoieAlpha(i) : i;
+      ok();
+    };
+    i.onerror = () => {
+      essaisImages[n] = (essaisImages[n] || 0) + 1;
+      if (essaisImages[n] < 3) setTimeout(essai, 800 * essaisImages[n]);
+      else { setTimeout(() => delete chargementsImages[n], 5000); ok(); }   // on pourra la redemander dans quelques secondes
+    };
+    i.src = `a/${n}.webp` + (essaisImages[n] ? `?essai=${essaisImages[n]}` : '');
   };
-  i.onerror = ok;
-  i.src = `a/${n}.webp`;
+  essai();
 });
+// Le dessin réclame une image du jeu qui manque : on la (re)demande, sans attendre.
+const rechargeSiManque = n => { if (!IMG[n] && META && (META.objets[n] || META.persos[n]) && !chargementsImages[n]) charge(n); };
 
 /* ---------------- sons ---------------- */
 const SONS_LISTE = ['construit', 'niveau', 'carte', 'decouverte', 'bourse', 'clochette', 'porte', 'ding', 'caisse', 'petrir', 'brule', 'salle-calme', 'salle-pleine'];
