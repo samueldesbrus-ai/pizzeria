@@ -239,7 +239,7 @@ const MODELES_TABLE = {
     { dx: 0, dy: -177, vue: 'face', arriere: true, plat: [33, -154] },
     { dx: -73, dy: -88, vue: 'profil', plat: [-43, -120] },
     { dx: 73, dy: -88, vue: 'profil', miroir: true, plat: [43, -120] },
-    { dx: 0, dy: -44, vue: 'dos', plat: [2, -105] },
+    { dx: 0, dy: -44, vue: 'dos', plat: [2, -105], chaise: [31, 27, -26, 15] },   // chaise : demi-largeurs du dossier en haut et à l'assise, sous les épaules et sous la paille (par rapport à la place)
   ], prix: 95 },
   lilas2: { nom: 'Petite table des Lilas', img: 'petite-table-lilas', largeur: 145, lx: 83, ly: 90, places: [
     { dx: -37, dy: -35, vue: 'dos', plat: [-38, -88] },

@@ -18,6 +18,12 @@ function dessineClientAssis(c, ms) {
   const mange = c.etat === 'mange';
   const [sx, sy, w, h, ax, ay] = images[mange && Math.floor(ms / 740 + x * .02) % 3 !== 0 ? 1 : 0];
   cx.save();
+  if (siege.chaise) {   // vu de dos face à la table : ses jambes partent sous la nappe, rien ne dépasse de la chaise sous la ligne des épaules
+    const [haut, bas, coupe, fond] = siege.chaise;   // au-dessus des épaules, tout ; plus bas, seulement entre les montants du dossier, et rien sous la paille
+    cx.beginPath(); cx.moveTo(x - 400, y - 400); cx.lineTo(x + 400, y - 400); cx.lineTo(x + 400, y + coupe);
+    cx.lineTo(x + haut, y + coupe); cx.lineTo(x + bas, y + fond); cx.lineTo(x - bas, y + fond); cx.lineTo(x - haut, y + coupe); cx.lineTo(x - 400, y + coupe);
+    cx.closePath(); cx.clip();
+  }
   cx.translate(x, y);
   if (siege.miroir) cx.scale(-1, 1);
   cx.drawImage(IMG.assis, sx, sy, w, h, -ax, -ay, w, h);
