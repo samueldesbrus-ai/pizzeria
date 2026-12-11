@@ -88,7 +88,7 @@ function promesseDuSoir() {
   if (filActif() && d.getDay() === 0 && (S.chapitre || 1) >= 5 && !f.finVue && f.lettres) return 'dimanche. Un télégramme est arrivé de Naples : « Train de 7 h 12. »';
   if (filActif() && d.getDay() === 0 && j >= 7 && (f.lettres || 0) < 4) return 'dimanche : le facteur apporte une lettre de Naples.';
   if (d.getDay() === 4 && fornace === 'ouverte' && h && h.scene !== 'fin') return h.jourScene ? 'c’est jeudi. Nino a dit qu’il repasserait.' : 'c’est jeudi. On dit qu’un vieil ami de Naples cherche Marco.';
-  if (d.getDay() === 4 && filActif() && f.pardessus && !(h && h.scene !== 'huile')) return 'c’est jeudi. Le monsieur en pardessus aime les jeudis.';
+  if (d.getDay() === 4 && filActif() && f.pardessus && (f.jeudis || 0) < 3 && !(h && h.scene !== 'huile')) return 'c’est jeudi. Le monsieur en pardessus aime les jeudis.';
   if (d.getDay() === 6) return `samedi : Madame Lefèvre passe pour le loyer (${francs(lesMaisons().reduce((t, m) => t + (LOYER[m.id] || 0), 0))}).`;
   const e = envieDeMarco();
   if (e?.pret && e.quoi) return `la caisse permet enfin ${e.quoi}.`;

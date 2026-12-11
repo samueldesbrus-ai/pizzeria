@@ -93,10 +93,13 @@ function lettreMamma() {
 // ---------------- le cahier du soir : ce que le fil y laisse ----------------
 function filDuSoir() {
   if (!filActif()) return [];
-  const f = S.fil || {}, l = [], h = S.histoireMarco;
-  if (estJeudi() && f.pardessus && !(h && h.scene !== 'huile')) {
-    l.push('Ce jeudi soir, le monsieur en pardessus est passé deux fois devant la vitre. Il n’est pas entré.');
-    if (f.enveloppe === 'cachee') l.push('Après le service, Marco a vérifié la boîte à farine. L’enveloppe y est toujours.');
+  const f = fil(), l = [], h = S.histoireMarco;
+  const JEUDIS = ['Ce jeudi soir, le monsieur en pardessus est passé deux fois devant la vitre. Il n’est pas entré.',
+    'Jeudi encore : le pardessus a fumé une cigarette sous le réverbère d’en face, puis il est parti vers la Seine.',
+    'Ce jeudi, personne devant la vitre. Marco a guetté jusqu’à la fermeture. C’est presque pire.'];
+  if (estJeudi() && f.pardessus && !(h && h.scene !== 'huile') && (f.jeudis || 0) < JEUDIS.length && f.dernierJeudi !== S.jour) {
+    l.push(JEUDIS[f.jeudis || 0]); f.jeudis = (f.jeudis || 0) + 1; f.dernierJeudi = S.jour;
+    if (f.enveloppe === 'cachee' && f.jeudis === 1) l.push('Après le service, Marco a vérifié la boîte à farine. L’enveloppe y est toujours.');
   }
   if (h?.jourScene === S.jour) {   // un jeudi où Nino est venu : quelqu'un a un avis (règle 13 de Pixar)
     const avis = { facture: 'Giulia a regardé partir Nino. « Ton ami ne regarde jamais les gens en face. »',
