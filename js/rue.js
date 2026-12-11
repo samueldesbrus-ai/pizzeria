@@ -74,7 +74,8 @@ function entreRestaurant(id, x) {
   Object.assign(S, { jour, journee: compte, argent });
   Object.assign(heros, { x: x - DEVANTURES[id], poste: null, travail: null, tTravail: 0 });
   rebatir();
-  if (!salle.initialise) preparePersonnel();
+  repareDoublons();   // personne dans les deux maisons (js/personnel.js)
+  if (!salle.initialise || salle.equipeAFaire) { equipe = salle.equipe = []; delete salle.equipeAFaire; preparePersonnel(); }
   maintienPorte = .35;
   porteOuverte = 1;
   cibleFleche = null;
@@ -115,6 +116,7 @@ function bougeMarco(dx, dy) {
   const id = idSousPosition(x);
   const local = id ? x - DEVANTURES[id] : -1;
   if (local < PORTE_Z.x0 || local > PORTE_Z.x1) return;
+  if (id === 'pizzeria' && S.bouibouiVendu) { porteVendue(); return; }   // le boui-boui est vendu (js/personnel.js)
   if (id !== RESTAURANT) entreRestaurant(id, x);
   if (libre(heros.x, y)) heros.y = y;
 }

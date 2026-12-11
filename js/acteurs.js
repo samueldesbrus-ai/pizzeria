@@ -23,7 +23,7 @@ const POSTE_EMB = { giulia: 'serveuse', toni: 'commis', albert: 'caissier', serv
 const CANDIDATS = { serveuse: ['giulia', 'lucia', 'paulette'], commis: ['toni', 'momo'], caissier: ['albert', 'josette'] };
 const role = a => a.role || ROLES[a.nom];
 const recrue = id => S.equipe?.[id] || (['giulia', 'toni', 'albert'].includes(id) ? S.equipe?.[POSTE_EMB[id]] || id : null);
-const candidatsDisponibles = id => CANDIDATS[POSTE_EMB[id]].filter(n => !equipe.some(a => a.nom === n) && enCourse?.nom !== n);   // enCourse : parti chez l'épicier (js/reserve.js)
+const candidatsDisponibles = id => CANDIDATS[POSTE_EMB[id]].filter(n => !equipe.some(a => a.nom === n) && enCourse?.nom !== n && !engagesAilleurs().includes(n));   // personne dans les deux maisons (js/personnel.js)   // enCourse : parti chez l'épicier (js/reserve.js)
 function engage(id, nom) {
   const a = embauche(nom);
   if (id === 'commis2') a.preparation = 'annexe';

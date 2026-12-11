@@ -48,6 +48,7 @@ function boucle(t) {
   }
   document.getElementById('charge').remove();
   rebatir();
+  repareDoublons();   // personne dans les deux maisons (js/personnel.js)
   preparePersonnel();
   if (S.vus.bouge) indEl.style.opacity = 0;
   btnCarnet.classList.toggle('cache', !S.vus.encaisse);

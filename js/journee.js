@@ -12,7 +12,7 @@ const JOURNEE = [   // heures du jeu en minutes ; duree = secondes réelles (à 
 ];
 const DEBUT_JOURNEE = JOURNEE[0].debut, FIN_JOURNEE = JOURNEE.at(-1).fin;
 const momentDuJour = (h = heureService) => JOURNEE.find(m => h >= m.debut && h < m.fin) || null;   // null : la nuit, le bilan
-const restaurantOuvert = () => !S.vus.encaisse || !!momentDuJour()?.ouvert;   // avant le premier encaissement, on apprend en plein service
+const restaurantOuvert = () => !(RESTAURANT === 'pizzeria' && S.bouibouiVendu) && (!S.vus.encaisse || !!momentDuJour()?.ouvert);   // boui-boui vendu : plus de clients   // avant le premier encaissement, on apprend en plein service
 const ANNONCES = {
   matin: 'Le matin · Le restaurant est fermé : courses chez l’épicier, visites, aménagements. Ouverture à 11 h 30.',
   midi: '11 h 30 · On ouvre ! Le service du midi commence.',
@@ -196,17 +196,18 @@ function nouveauJour() {
   heureService = DEBUT_JOURNEE;
   S.journee = null; journee(); S.vusDuJour = [];
   bilanEnCours = false; soir = null;
+  const mutations = appliqueMutations();   // ceux qui changent de maison (js/personnel.js)
   equipe = []; preparePersonnel();   // l'équipe arrive pour la journée
   if (!S.quartierDebloque && RESTAURANT === 'pizzeria') {   // le deuxième matin, le quartier vient à Marco
     S.quartierDebloque = true; demandeQuartier(); carte('quartier');
   }
   sauve();
   const courses = coursesDuMatin();
-  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin));
+  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : ''));
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';
-  const visible = !!(S.vus.encaisse && (nuit || (m && !m.ouvert)) && !enPause && !pose);
+  const visible = !!(S.vus.encaisse && (nuit || (m && !m.ouvert && !(RESTAURANT === 'pizzeria' && S.bouibouiVendu))) && !enPause && !pose);
   if (btnOuvrir.hidden === visible) btnOuvrir.hidden = !visible;
   const txt = nuit ? `Aller au lit · jour ${(S.jour || 1) + 1}` : 'Ouvrir le restaurant';
   if (btnOuvrir.textContent !== txt) btnOuvrir.textContent = txt;

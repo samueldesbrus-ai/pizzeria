@@ -481,6 +481,68 @@ def t_bilan_deux(nav):
     j.fin()
 
 
+def t_personnel(nav):
+    """Le personnel des deux maisons : personne dans les deux, réaffecter le lendemain matin, vendre le boui-boui."""
+    j = Partie(nav, '?direct&essai-quartier&vitesse=3')
+    j.ferme_cartes()
+    j.attend("quartierPret()", 20)
+    assert j.js("RESTAURANT === 'pizzeria' && S.pizzaiolo === 'rosa' && personnesDe(S).some(p => p.nom === 'giulia')")
+    j.js("() => entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x)")
+    # personne dans les deux maisons : Giulia et Rosa ne sont plus candidates à la trattoria
+    assert 'giulia' not in j.js("candidatsDisponibles('giulia')")
+    j.js("() => { S.argent = 500; ongletCarnet = 'equipe'; achete(CATALOGUE.find(i => i.id === 'pizzaiolo')); }")
+    persos = j.js("[...document.querySelectorAll('#carte.ouverte .boutons button')].map(b => b.textContent)")
+    assert len(persos) == 1 and 'Enzo' in persos[0], persos
+    j.ferme_cartes()
+    assert j.js("S.pizzaiolo") == 'enzo'
+    # une ancienne partie avec Giulia dans les deux maisons : elle reste au boui-boui, une collègue la remplace
+    j.js("() => { S.achats.giulia = 1; S.equipe = { ...S.equipe, giulia: 'giulia' }; entreRestaurant('pizzeria', 300); }")
+    r = j.js("() => personnesDe(autreRestaurant().s).map(p => p.nom)")
+    assert 'giulia' not in r and ('lucia' in r or 'paulette' in r), r
+    # réaffecter depuis le carnet : Giulia part demain matin pour la trattoria (deuxième serveuse là-bas)
+    j.js("() => { ongletCarnet = 'equipe'; ouvreCarnet(); }")
+    j.p.wait_for_timeout(300)
+    b = j.p.locator('#carnet .article.personne', has_text='Giulia').locator('button')
+    assert b.text_content() == 'Envoyer à la trattoria', b.text_content()
+    b.click(); j.p.wait_for_timeout(200)
+    assert 'Part demain matin' in j.p.locator('#carnet .article.personne', has_text='Giulia').text_content()
+    assert j.p.locator('#carnet .article.personne', has_text='Enzo').locator('button').text_content() == 'Faire venir au boui-boui'
+    assert j.p.locator('#carnet .article.personne', has_text='Enzo').locator('button').is_disabled(), 'Rosa tient déjà le four du boui-boui'
+    j.capture('personnel-carnet')
+    j.js("fermeCarnet()")
+    assert j.js("autreRestaurant().s.mutations.length") == 1, 'les deux maisons savent qui part'
+    j.js("nouveauJour()")
+    assert j.js("!personnesDe(S).some(p => p.nom === 'giulia') && !equipe.some(a => a.nom === 'giulia')"), 'Giulia a quitté le boui-boui'
+    assert j.js("personnesDe(autreRestaurant().s).some(p => p.nom === 'giulia')"), 'Giulia est à la trattoria'
+    j.js("() => entreRestaurant('trattoria', DEVANTURES.trattoria + PORTE.x)")
+    assert j.js("equipe.some(a => a.nom === 'giulia') && new Set(equipe.map(a => a.nom)).size === equipe.length"), j.js("equipe.map(a => a.nom)")
+    # vendre le boui-boui : Rosa n'a pas de place (Enzo tient le four), elle part avec une journée de salaire
+    j.js("() => { ongletCarnet = 'travaux'; ouvreCarnet(); }")
+    j.p.wait_for_timeout(300)
+    prix = j.js("repriseBouiboui()"); argent = j.js("S.argent")
+    assert prix > 0
+    j.p.locator('#carnet .article', has_text='Vendre le boui-boui').locator('button').click()
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Vendre le boui-boui ?'", 5)
+    assert 'Pas de place pour Rosa' in j.js("document.querySelector('#carte p').textContent")
+    j.capture('personnel-vente')
+    j.p.locator('#carte .boutons button', has_text='Vendre').click()
+    j.p.wait_for_timeout(300)
+    assert j.js("S.bouibouiVendu && !autreRestaurant() && lesMaisons().length === 1"), 'le boui-boui est vendu'
+    assert abs(j.js("S.argent") - (argent + prix - 20)) < .01, (j.js("S.argent"), argent, prix)
+    j.ferme_cartes()
+    # rue des Lilas : la porte est condamnée, plus de clients, plus de loyer ni de paye là-bas
+    j.js("() => { entreRestaurant('pizzeria', 300); Object.assign(heros, { x: PORTE.x, y: SEUIL_RUE + 4 }); }")
+    assert j.js("!restaurantOuvert() && dettesDuSoir().every(d => d.maison === 'trattoria') && personnesDe(S).length === 0")
+    for _ in range(10): j.js("bougeMarco(0, -6)")
+    assert j.js("heros.y >= SEUIL_RUE && RESTAURANT === 'pizzeria'"), 'on n’entre plus au boui-boui'
+    j.p.wait_for_timeout(400); j.capture('personnel-porte')
+    # au rechargement, la partie reprend à la trattoria
+    j.js("sauve()"); j.p.goto('http://127.0.0.1:%d/?direct&essai-quartier' % PORT)
+    j.p.wait_for_function("typeof IMG !== 'undefined' && !!IMG['fond-n1']", timeout=20000)
+    assert j.js("RESTAURANT") == 'trattoria'
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
@@ -493,7 +555,8 @@ if __name__ == '__main__':
             try:
                 TESTS[nom](nav); print(f'ok     {nom} ({time.time() - t0:.0f} s)', flush=True)
             except Exception as e:
-                echecs += 1; print(f'ÉCHEC  {nom} : {str(e).splitlines()[0][:300]}', flush=True)
+                import traceback; ligne = traceback.extract_tb(e.__traceback__)[-1].lineno
+                echecs += 1; print(f'ÉCHEC  {nom} (ligne {ligne}) : {(str(e) or repr(e)).splitlines()[0][:300]}', flush=True)
         nav.close()
     srv.shutdown()
     print(f'{len(choisis) - echecs}/{len(choisis)} tests réussis — captures dans {CAPTURES}')

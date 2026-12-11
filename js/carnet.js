@@ -33,6 +33,9 @@ function etatAchat(it) {   // [prix, raison du refus ou '']
   if (it.travaux && !a_('cloison')) return [prix, 'Après les travaux'];
   if (it.trattoria && RESTAURANT !== 'trattoria') return [prix, 'À la Trattoria des Lilas'];
   if (it.id === 'lino' && !S.pizzaiolo) return [prix, 'Engage d’abord un pizzaiolo'];
+  if (it.id === 'lino' && engagesAilleurs().includes('lino')) return [prix, 'Lino travaille ' + aLa(autreRestaurant().id)];
+  if (it.id === 'pizzaiolo' && !['enzo', 'rosa'].some(n => !engagesAilleurs().includes(n))) return [prix, 'Plus de candidat libre'];
+  if (POSTE_EMB[it.id] && !(it.max && a_(it.id)) && !candidatsDisponibles(it.id).length) return [prix, 'Plus de candidat libre'];
   if (it.cuisine && !a_('cuisine2')) return [prix, 'Après l’extension cuisine'];
   if (it.requis && !a_(it.requis)) return [prix, 'Requiert ' + CATALOGUE.find(i => i.id === it.requis).nom];
   if (it.place === 'mur' && !crochetsLibres(it.id).length) return [prix, 'Plus de place au mur'];
@@ -154,10 +157,12 @@ function confirmerVente(nom, valeur, applique) {
 }
 function rendGestion(liste) {
   if (ongletCarnet === 'devanture') rendEnseigne(liste);
+  if (ongletCarnet === 'equipe') rendEquipes(liste);   // les deux équipes, réaffecter (js/personnel.js)
   if (ongletCarnet === 'travaux') {
     articleGestion(liste, 'Rue des Lilas', quartierDebloque(S) ? 'Quartier ouvert. Longe le trottoir pour rejoindre les commerçants.' : 'Le quartier se présentera de lui-même, un de ces matins.');
     const heure = articleGestion(liste, 'Rythme des repas', S.sansRythme ? 'Arrivées régulières à toute heure.' : 'Un peu plus animé vers midi et le soir.');
     heure.appendChild(boutonCarnet(S.sansRythme ? 'Activer' : 'Désactiver', () => { S.sansRythme = !S.sansRythme; sauve(); rendCarnet(); }));
+    articleVente(liste);   // à la trattoria : vendre le boui-boui (js/personnel.js)
   }
   if (ongletCarnet === 'materiel' && a_('cuisine2')) {
     const noms = { plan: 'Plan de pétrissage principal', annexe: 'Second plan de pétrissage', four: 'Four principal', fourAnnexe: 'Second four' };
@@ -261,7 +266,7 @@ function achete(it, ou) {
   }
   if (it.id === 'pizzaiolo') {
     fermeCarnet(); son('niveau', .5);
-    carte('pizzaiolo', ['enzo', 'rosa'].map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
+    carte('pizzaiolo', ['enzo', 'rosa'].filter(n => !engagesAilleurs().includes(n)).map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
       S.argent -= prix; S.achats.pizzaiolo = 1; S.pizzaiolo = n;
       embauche(n); sauve();
     } })), true);

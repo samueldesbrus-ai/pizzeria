@@ -20,11 +20,12 @@ function autreRestaurant() {   // l'autre restaurant, s'il existe déjà (Marco 
   let connu = sallesEnMemoire.has(id);
   if (!connu) try { connu = localStorage.getItem(cleRestaurant(id)) !== null; } catch (e) {}
   if (!connu) return null;
+  if (id === 'pizzeria' && S.bouibouiVendu) return null;   // vendu (js/personnel.js)
   const s = salleEnMemoire(id).s;
   return { id, s, nom: s.enseigne?.nom || NOMS_RESTAURANTS[id] };
 }
 const maisonIci = () => ({ id: RESTAURANT, s: S, nom: S.enseigne?.nom || NOMS_RESTAURANTS[RESTAURANT], ici: true });
-const lesMaisons = () => [maisonIci(), autreRestaurant()].filter(Boolean);
+const lesMaisons = () => [RESTAURANT === 'pizzeria' && S.bouibouiVendu ? null : maisonIci(), autreRestaurant()].filter(Boolean);   // boui-boui vendu : Marco n'est que de passage rue des Lilas
 function sauveAutre(autre) {   // sauve() n'écrit que le restaurant où se trouve Marco
   if (sansSauvegarde || !autre || autre.ici) return;
   try { localStorage.setItem(cleRestaurant(autre.id), JSON.stringify(autre.s)); } catch (e) {}
@@ -243,15 +244,17 @@ function regleBilan(dettes) {
   if (deux) lignes.push('— Total —');
   else lignes.unshift(pl(j.servis, 'client') + ' servi' + (j.servis > 1 ? 's' : '') + (j.faches ? `, ${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}` : '') + '.', `Recettes : ${francs(j.recettes)}`);
   if (deux && j.faches) lignes.push(`${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}.`);
-  const depenses = Math.max(0, j.argentDebut + j.recettes - S.argent), solde = S.argent - j.argentDebut;
-  const autres = Math.max(0, depenses - j.courses - paye - rembourse);
+  const depenses = Math.max(0, j.argentDebut + j.recettes + (j.vente || 0) - S.argent), solde = S.argent - j.argentDebut;
+  const autres = Math.max(0, depenses - j.courses - paye - rembourse - (j.indemnites || 0));
+  if (j.vente) lignes.push(`Vente du boui-boui : + ${francs(j.vente)}`);
+  if (j.indemnites) lignes.push(`Indemnités de départ : − ${francs(j.indemnites)}`);
   if (j.courses) lignes.push(`Courses : − ${francs(j.courses)}`);
   if (autres >= .05) lignes.push(`Achats pour la salle : − ${francs(autres)}`);
   if (rembourse) lignes.push(`Ardoise de l’épicier : − ${francs(rembourse)}` + (credit.du ? `, il reste ${francs(credit.du)}` : ', soldée'));
   const rep = reputation(), ecart = j.repDebut == null ? 0 : rep - j.repDebut;
   const etoiles = `★ ${f(rep)}` + (Math.abs(ecart) >= .01 ? ` (${ecart > 0 ? '+' : '−'}${f(Math.abs(ecart))})` : '');
   const autre = maisons.find(m => !m.ici);
-  lignes.push(`${solde >= 0 ? 'Gagné' : 'Perdu'} aujourd’hui : ${francs(Math.abs(arrondiF(solde)))} · ` + (autre ? `${etoiles} ${aLa(RESTAURANT)}, ★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : etoiles));
+  lignes.push(`${solde >= 0 ? 'Gagné' : 'Perdu'} aujourd’hui : ${francs(Math.abs(arrondiF(solde)))} · ` + (!maisons.some(m => m.ici) && autre ? `★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : autre ? `${etoiles} ${aLa(RESTAURANT)}, ★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : etoiles));
   if (impaye) lignes.push(`Pas de quoi payer tout le monde : il manque ${francs(impaye)}. L’équipe fait grise mine et travaillera moins vite.`);
   if (giulia.length) lignes.push('Giulia ne dit rien. Mais elle s’en souviendra.');
   const mot = motDuSoir(solde); if (mot) lignes.push(mot);   // un mot de l'équipe rassemblée autour du chef

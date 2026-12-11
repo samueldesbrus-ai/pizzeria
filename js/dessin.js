@@ -636,6 +636,7 @@ function calqueSalle(temps, lh, principale, jointure) {
     else if (m.nom !== 'cuisine' || !a_('cuisine2')) cx.drawImage(murAvant(m, fond, cleFond), m.x0, m.y0);
     if (m.nom === 'facade') {
       dessineEnseigne();
+      if (RESTAURANT === 'pizzeria' && S.bouibouiVendu) dessineVendu();   // js/personnel.js
       for (const [id, i] of Object.entries(S.murs)) {
         if (CROCHETS[i]?.facade && pose?.it?.id !== id) dessineDeco(id, i);
       }
