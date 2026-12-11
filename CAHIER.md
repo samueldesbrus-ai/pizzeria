@@ -169,7 +169,7 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Même échelle que debout. Ajouter un personnage = ajouter son réglage, contrôler la planche (`planche`), puis `atlas` en repartant de l'atlas d'avant.
 
 ## Mobilier par plans
-- `outils/calques_mobilier.py` détoure au pixel près, dans chaque image de table, les pièces qui doivent repasser devant un client : `<img>-plateau` (nappe ou plateau, et ce qui est posé dessus) et `t-table4-dossier` (le dossier de la chaise du premier plan, sans l'assise en paille). Remplissage arrêté par le trait d'encre, borné par un contour grossier ; plateau ajouré de la terrasse pris en ellipse.
+- `outils/calques_mobilier.py` détoure au pixel près, dans chaque image de table, les pièces qui doivent repasser devant un client : `<img>-plateau` (nappe ou plateau, et ce qui est posé dessus) et `t-table4-dossier` (tout le bois de la chaise du premier plan, opaque : montants, barreau du haut, traverse, pieds ; la paille de l'assise retirée par remplissage arrêté au trait, sauf sa tranche, qui reste devant le client). Les objets posés (cruche, basilic, salière) sont pris en entier par leur couleur dans une boîte, sans les brins de paille de la chaise du fond. Remplissage arrêté par le trait d'encre, borné par un contour grossier ; plateau ajouré de la terrasse pris en ellipse.
 - Ordre des plans : client de côté → le plateau repasse sur ses jambes, seulement sous ses hanches et de son côté (`plateauSurGenoux`) : ses genoux passent sous la table, son buste reste devant. Client du fond → la nappe entière repasse devant lui. Client de dos → le dossier repasse devant lui.
 - Les poses de face (place du fond) ont leur point d'assise pris au ventre, pour que la nappe cache les hanches.
 
