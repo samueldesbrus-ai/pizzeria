@@ -30,8 +30,17 @@ const passantsFace = [
 ].map(([nom, x, y, v]) => ({ nom, x, y: imgY(y), v, pas: 0, pause: 0 }));
 
 // Les six tranches sont décodées d'avance (ImageBitmap) : sans cela, la première image de la rue A figeait l'écran un quart de seconde au coin de rue.
-const decodeTranche = n => IMG[n] instanceof HTMLImageElement && window.createImageBitmap && createImageBitmap(IMG[n]).then(b => { IMG[n] = b; }, () => {});
-const chargeRueA = () => RUE_A.forEach((_, i) => { const n = 'rue-a' + (i + 1); if (!IMG[n]) charge(n).then(() => decodeTranche(n)); });
+// La tranche de l'angle (rue-a6) a sa plaque repeinte « Rue du Temple » avant d'être décodée (js/commercants.js).
+const decodeTranche = n => {
+  if (!(IMG[n] instanceof HTMLImageElement)) return;
+  const im = n === 'rue-a' + RUE_A.length && typeof repeintPlaque === 'function' ? repeintPlaque(IMG[n]) : IMG[n];
+  if (im !== IMG[n]) IMG[n] = im;
+  if (window.createImageBitmap) createImageBitmap(im).then(b => { IMG[n] = b; }, () => {});
+};
+const chargeRueA = () => {
+  RUE_A.forEach((_, i) => { const n = 'rue-a' + (i + 1); if (!IMG[n]) charge(n).then(() => decodeTranche(n)); });
+  if (typeof PORTRAITS_RUE_A !== 'undefined') PORTRAITS_RUE_A.forEach(n => IMG[n] || charge(n));   // les commerçants de la rue A
+};
 if (RUE_FACE && (RESTAURANT === 'trattoria' || quartierDebloque(sauveLue(CLE_MAISON)))) chargeRueA();
 const rueAPrete = () => RUE_A.every((_, i) => IMG['rue-a' + (i + 1)]);
 const rueFaceActive = () => RUE_FACE && RESTAURANT === 'trattoria' && RUE_A.every((_, i) => IMG['rue-a' + (i + 1)]) && !!IMG['trattoria-olive'];
@@ -140,6 +149,7 @@ function majBadauds(dt) {
 }
 function majRueFace(dt) {
   majBadauds(dt);
+  if (typeof majCommercants === 'function') majCommercants(dt);
   const cible = heros.y < SEUIL_RUE ? 1 : 0;
   if (cible > bascule) bascule = Math.min(1, bascule + dt / .9);
   else if (cible < bascule) bascule = Math.max(0, bascule - dt / .9);
@@ -208,6 +218,7 @@ function dessineRueFace(temps) {
   if (acheteurEpicerie?.y >= SEUIL_RUE) figures.push({ y: acheteurEpicerie.y, f: () => dessineAcheteur(acheteurEpicerie) });
   if (heros.y >= SEUIL_RUE) figures.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
   figures.push({ y: BARRIERE.y, f: () => dessineBarriere(temps) });
+  if (typeof figuresCommercants === 'function') figuresCommercants(figures);   // Raymond, Carmela, Lulu, Germaine, Saïd (js/commercants.js)
   figuresDecor(figures);
   figures.sort((a, b) => a.y - b.y);
   figuresDeNuit(() => figures.forEach(o => o.f()));

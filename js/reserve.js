@@ -62,6 +62,7 @@ function consomme(rec) {   // à la commande ; rend la part d'ingrédients impor
   }
   const rayees = avant.filter(k => !faisable(k));
   if (rayees.length) {
+    if (typeof signaleRuptureRue === 'function') signaleRuptureRue();   // Saïd propose son dépannage
     const manque = Object.keys(INGREDIENTS).filter(k => rayees.some(r => (COMPOSITION[r][k] || 0) > stockDe(k)));
     annonce(`Plus de ${manque.map(k => INGREDIENTS[k].nom.toLowerCase()).join(', ')} : ${rayees.map(r => RECETTES[r].nom).join(', ')} rayée${rayees.length > 1 ? 's' : ''} de l’ardoise.`);
   }
@@ -77,9 +78,10 @@ function signaleReserveVide() {
 const enUrgence = () => S.vus.encaisse && restaurantOuvert();
 const remiseActive = lot => S.credit?.du > 0 ? 0 : lot.remise;   // pas de remise tant qu'on doit de l'argent à l'épicier
 function prixLot(k, lot, gamme = S.gamme, urgence = false) {
-  return arrondiF(INGREDIENTS[k].prix * coefMarche(k) * GAMMES[gamme].coef * lot.n * (1 - (urgence ? 0 : remiseActive(lot))) * (urgence ? MAJORATION_URGENCE : 1));
+  return arrondiF(INGREDIENTS[k].prix * coefMarche(k) * coefGamme(k, gamme) * lot.n * (1 - (urgence ? 0 : remiseActive(lot))) * (urgence ? MAJORATION_URGENCE : 1));
 }
-const creditPossible = () => (S.credit?.fois || 0) < CREDITS_MAX;
+const coefGamme = (k, gamme) => typeof coefGammeRue === 'function' ? coefGammeRue(k, gamme) : GAMMES[gamme].coef;   // la mozzarella de Carmela (js/commercants.js)
+const creditPossible = () => (S.credit?.fois || 0) < CREDITS_MAX && !(typeof mozzaCarmela === 'function' && mozzaCarmela());   // Giuseppe ne fait plus crédit à qui achète chez la Sicilienne
 function paie(prix) {   // comptant, ou sur l'ardoise si l'épicier a accepté de faire crédit pendant cette visite
   if (S.argent >= prix) { S.argent -= prix; journee().courses += prix; return true; }
   if (!creditAccepte) return false;

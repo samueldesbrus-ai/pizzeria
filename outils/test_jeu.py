@@ -551,6 +551,62 @@ def t_personnel(nav):
     j.fin()
 
 
+def t_commercants(nav):
+    """Rue A : les cinq commerçants devant leur boutique, saluer (deux bulles), une affaire (« ! », carte, S.rue), effets (parts du café, mozzarella de Carmela, dépannage de Saïd), plaque « Rue du Temple »."""
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria')
+    j.ferme_cartes()
+    j.attend("rueFaceActive() && PORTRAITS_RUE_A.every(n => IMG[n])", 30)
+    j.attend("!(IMG['rue-a6'] instanceof HTMLImageElement)", 10)   # la plaque est repeinte avant le décodage
+    assert j.js("commercantsVisibles().length") == 5
+    assert j.js("['raymond', 'said'].every(n => personnagesPresents().has(n))"), 'règle anti-sosie'
+    # saluer Raymond : Marco, puis lui
+    j.js("() => { heureService = 8 * 60 + 40; S.vus.encaisse = 1; const c = COMMERCANTS_A[0]; heros.x = c.x + 60; heros.y = SEUIL_RUE + 90; }")
+    j.p.wait_for_timeout(300)
+    assert j.js("actionQuartier.textContent") == 'Saluer · Raymond' and not j.js("actionQuartier.hidden"), j.js("actionQuartier.textContent")
+    j.p.click('#quartier-action')
+    assert j.js("bullesEquipe.some(b => b.qui === heros) && bullesEquipe.some(b => b.qui === COMMERCANTS_A[0] && b.t < 0)"), 'deux bulles, la réponse après'
+    j.p.wait_for_timeout(2800)
+    j.capture('commercants-salue')
+    # une affaire : le chapitre « Vivre de son travail » atteint, le matin → Raymond a un « ! »
+    j.js("() => { S.chapitre = 2; bullesEquipe = []; majCommercants(0); }")
+    assert j.js("S.rue.attente?.id") == 'parts'
+    j.p.wait_for_timeout(300)
+    assert j.js("actionQuartier.textContent") == 'Parler à Raymond'
+    j.capture('commercants-affaire')
+    j.p.click('#quartier-action')
+    j.attend("document.querySelector('#carte.ouverte')", 5)
+    j.capture('commercants-carte')
+    j.p.click('#carte .boutons button >> nth=0')
+    assert j.js("S.rue.choix.parts") == 'oui' and not j.js("S.rue.attente")
+    j.js("majCommercants(0)")
+    assert not j.js("S.rue.attente"), 'une affaire par jour'
+    avant = j.js("[S.argent, stockDe('farine')]")
+    j.js("matinRue()")
+    apres = j.js("[S.argent, stockDe('farine')]")
+    assert abs(apres[0] - avant[0] - 5.6) < .01 and apres[1] == avant[1] - 1, (avant, apres)
+    # la mozzarella de Carmela : l'importé à ×1,35, plus de crédit chez Giuseppe
+    j.js("S.rue.choix.mozzarella = 'carmela'")
+    r = j.js("prixLot('mozzarella', LOTS[0], 'italie') / prixLot('mozzarella', LOTS[0], 'maison')")
+    assert abs(r - 1.35) < .03 and not j.js("creditPossible()"), r
+    # le dépannage de Saïd, pendant le service
+    j.js("() => { S.rue.choix.depannage = 'reserver'; heureService = 12 * 60; const c = COMMERCANTS_A[4]; heros.x = c.x - 60; heros.y = SEUIL_RUE + 90; }")
+    j.p.wait_for_timeout(300)
+    assert j.js("actionQuartier.textContent") == 'Dépannage · Saïd'
+    stock = j.js("stockDe('farine') + stockDe('sauce') + stockDe('legumes') + stockDe('mozzarella')")
+    j.p.click('#quartier-action')
+    j.attend("document.querySelector('#carte.ouverte')", 5)
+    j.p.click('#carte .boutons button >> nth=0')
+    assert j.js("stockDe('farine') + stockDe('sauce') + stockDe('legumes') + stockDe('mozzarella')") == stock + 10
+    j.js("() => { heros.x = COMMERCANTS_A[4].x + 110; }")
+    j.p.wait_for_timeout(500)
+    j.capture('commercants-said')
+    # la nuit : seuls Raymond et Saïd restent jusqu'à 22 h 30
+    j.js("() => { soir = { etape: 'nuit' }; heureService = 22 * 60 + 10; }")
+    assert j.js("commercantsVisibles().map(c => c.id).join()") == 'raymond,said'
+    j.js("() => { soir = null; heureService = 9 * 60; }")
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

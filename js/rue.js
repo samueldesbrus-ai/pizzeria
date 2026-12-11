@@ -175,8 +175,10 @@ function synchroniseQuartier() {
   const action = interactionJeudi();
   const large = quartierPret();
   rueActive = large && heros.y >= SEUIL_RUE;
-  document.body.classList.toggle('dans-quartier', rueActive || !!dansPiece);
-  const lieu = dansPiece ? pieceActuelle().lieu : 'Rue des Lilas <small>Paris · 1964</small>';
+  const rueA = typeof dansRueA === 'function' && dansRueA();   // dehors, dans la rue des Acacias (de face)
+  document.body.classList.toggle('dans-quartier', rueActive || rueA || !!dansPiece);
+  document.body.classList.toggle('rue-a', rueA);   // la mini-carte de la rue tient lieu de nom
+  const lieu = dansPiece ? pieceActuelle().lieu : rueA ? 'Rue des Acacias <small>Paris · 1964</small>' : 'Rue des Lilas <small>Paris · 1964</small>';
   if (nomLieu.innerHTML !== lieu) nomLieu.innerHTML = lieu;
   const service = !enPause && aServirEpicerie();
   const cible = rueActive && !enPause && !dansPiece ? quartier.cible(positionRue()) : null;
@@ -201,6 +203,8 @@ function synchroniseQuartier() {
     const txt = (cible.boutique ? 'Entrer chez ' : 'Saluer · ') + cible.nom;
     if (actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
   }
+  const commerce = rueA && !enPause && !action && !service && actionRueA();   // les commerçants de la rue A : saluer, une affaire, le dépannage de Saïd (js/commercants.js)
+  if (commerce) { actionQuartier.hidden = false; if (actionQuartier.textContent !== commerce) actionQuartier.textContent = commerce; }
 }
 zoomQuartier.onclick = () => {
   if (rueActive) planLarge = !planLarge;
@@ -212,6 +216,7 @@ actionQuartier.onclick = () => {
   if (dansPiece) { actionPiece()?.fait(); return; }
   const action = interactionJeudi();
   if (action) agitJeudi();
+  else if (typeof dansRueA === 'function' && dansRueA() && agitRueA()) return;
   else if (marchandProche()) ouvreBoutique('Pietro');
   else if (rueActive && quartier.cible(positionRue())?.boutique) { if (!entrePiece('giuseppe')) ouvreBoutique('Giuseppe'); }
   else if (aServirEpicerie()) servirEpicerie();

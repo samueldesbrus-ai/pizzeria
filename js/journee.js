@@ -206,8 +206,8 @@ function nouveauJour() {
     S.quartierDebloque = true; demandeQuartier(); carte('quartier');
   }
   sauve();
-  const courses = coursesDuMatin();
-  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : ''));
+  const courses = coursesDuMatin(), rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
+  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : ''));
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';

@@ -211,6 +211,7 @@ function personnagesPresents() {
   const s = new Set([...clients.map(c => c.nom), ...equipe.map(a => a.nom)]);
   if (typeof quartier !== 'undefined' && quartier?.noms && quartierPret()) for (const n of quartier.noms()) s.add(n);
   if (typeof passantsFace !== 'undefined' && rueFaceActive()) for (const p of [...passantsFace, ...badauds]) s.add(p.nom);
+  if (typeof commercantsVisibles === 'function') for (const c of commercantsVisibles()) s.add(c.id);   // les commerçants de la rue A
   return s;
 }
 const vuAujourdhui = n => (S.vusDuJour || []).includes(n);

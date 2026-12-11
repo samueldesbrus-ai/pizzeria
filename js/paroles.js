@@ -173,7 +173,7 @@ function majBullesEquipe(dt) {
   prochaineBulle = 14 + Math.random() * 12;
 }
 function dessineBullesEquipe() {
-  for (const b of bullesEquipe) if (!(b.suite && b.suiteDite && b.t > 2.6) || b.qui === heros) bulleDialogue(b.texte, b.qui.x, b.qui.y - 172);
+  for (const b of bullesEquipe) if (b.t >= 0 && !(b.suite && b.suiteDite && b.t > 2.6) || b.qui === heros) bulleDialogue(b.texte, b.qui.x, b.qui.y - 172);
 }
 
 // ---------------- moments du jour : le mot du soir ----------------
