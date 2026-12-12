@@ -47,6 +47,7 @@ const chargementsImages = {}, essaisImages = {};
 const charge = n => chargementsImages[n] ||= new Promise(ok => {
   const essai = () => {
     const i = new Image();
+    i.crossOrigin = 'anonymous';   // les images peuvent venir d'un autre site (version de test : jsDelivr) ; le canevas doit pouvoir les relire
     i.onload = () => {
       IMG[n] = !passantsDetoures.has(n) && (META?.persos[n] || IMAGES_A_NETTOYER.has(n)) ? nettoieAlpha(i) : i;
       ok();
