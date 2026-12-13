@@ -17,7 +17,7 @@ const PARTIES = [
   { nom: 'Le boui-boui', quand: () => true },
   { nom: 'La Fornace', mois: 6, jour: 1, quand: () => typeof fornaceOuverte === 'function' && fornaceOuverte(),
     texte: 'Quelques semaines ont passé. Les deux fours tournent, rue des Lilas et rue des Acacias. Au comptoir, on ne parle plus que du Tour de France, qui finit à Paris le 14 juillet, et Raymond prépare son bal.' },
-  { nom: 'Le triporteur', mois: 8, jour: 1, quand: () => (S.chapitre || 1) >= 3,
+  { nom: 'Le triporteur', mois: 8, jour: 1, quand: () => typeof saisonFinie === 'function' ? saisonFinie() : (S.chapitre || 1) >= 3,   // après la carte « Fin de la première saison » (js/suite.js)
     texte: 'L’été a passé. Paris est rentré de vacances, les écoliers ont repris le chemin de l’école et les clients ont la peau dorée. Dans la rue, les vélos de livraison filent entre les voitures.' },
   { nom: 'L’épicerie', mois: 9, jour: 1, quand: () => (S.chapitre || 1) >= 4,
     texte: 'Les feuilles tombent sur les trottoirs et les marrons chauds se vendent au coin de la rue. Au café, on attend les Jeux de Tokyo à la télévision. Giuseppe, lui, parle de plus en plus souvent de sa retraite.' },
