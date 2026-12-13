@@ -981,6 +981,48 @@ def t_nino_jeudi(nav):
     j.fin()
 
 
+def t_saisons(nav):
+    """Ellipses de saison : à chaque nouvelle partie, une carte « Juillet 1964 »… et le calendrier saute par semaines entières."""
+    j = Partie(nav, '?direct&essai-quartier&saisons')
+    j.ferme_cartes()
+    assert j.js("partieHistoire() === 1 && dateDuJour().getMonth() === 5"), j.js("[partieHistoire(), dateTexte()]")
+    # La Fornace inaugurée : le matin suivant, « Juillet 1964 », même jour de la semaine
+    j.js("() => { S.jour = 10; S.chapitre = 2; nouveauJour(); }")
+    j.attend("document.querySelector('#carte.ouverte.ellipse')", 5)
+    assert j.js("document.querySelector('#carte h2').textContent") == 'Juillet 1964'
+    assert j.js("partieHistoire() === 2 && S.jour === 11 && estJeudi() && dateDuJour().getDate() === 2"), j.js("[partieHistoire(), S.jour, dateTexte()]")
+    j.capture('saisons-juillet'); j.ferme_cartes()
+    assert 'juillet 1964' in j.js("dateTexte()")
+    # le bal du 14 juillet tombe au bon jour de jeu
+    assert j.js("dateDuJour(jourDate(6, 14)).getDate() === 14 && dateDuJour(jourDate(6, 14)).getMonth() === 6")
+    # chapitre 3 : pas d'ellipse avant 5 jours dans la partie, puis « Septembre 1964 »
+    j.js("() => { S.chapitre = 3; nouveauJour(); }"); j.ferme_cartes()
+    assert j.js("partieHistoire() === 2"), 'au moins 5 jours par partie'
+    j.js("() => { S.jour += 4; nouveauJour(); }")
+    j.attend("document.querySelector('#carte.ouverte.ellipse')", 5)
+    assert j.js("document.querySelector('#carte h2').textContent") == 'Septembre 1964'
+    assert j.js("partieHistoire() === 3 && dateDuJour().getDay() === dateDuJour(S.jour - 7).getDay()"), j.js("dateTexte()")
+    j.ferme_cartes()
+    # les samedis de loyer restent des samedis
+    assert j.js("[6, 13, 20, 27].every(k => dateDuJour(S.jour + ((k - S.jour) % 7 + 7) % 7).getDay() === 6)")
+    # l'histoire ouvre une partie elle-même (js/suite.js) : Décembre, les guirlandes de Noël
+    j.js("() => { ouvrePartie(5); nouveauJour(); }")
+    j.attend("document.querySelector('#carte.ouverte.ellipse')", 5)
+    assert j.js("document.querySelector('#carte h2').textContent") == 'Décembre 1964'
+    j.capture('saisons-decembre'); j.ferme_cartes()
+    j.attend("document.getElementById('horloge').textContent.includes('déc.')", 5)
+    assert j.js("partieHistoire() === 5 && decorDeSaison() === 'guirlande'"), j.js("[partieHistoire(), decorDeSaison(), dateTexte()]")
+    assert j.js("COMMUNS.includes('saison')"), 'la date est commune aux deux maisons'
+    j.fin()
+    # une partie d'essai se place sans carte là où elle en est
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    j.js("() => { S.chapitre = 3; delete S.saison; nouveauJour(); }")
+    j.p.wait_for_timeout(300)
+    assert j.js("partieHistoire() === 3 && S.saison.decalage === 0 && !document.querySelector('#carte.ouverte.ellipse')"), j.js("S.saison")
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
