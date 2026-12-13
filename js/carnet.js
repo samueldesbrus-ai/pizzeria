@@ -328,6 +328,7 @@ function commencePose(it, ou, meuble = null) {
     const placeProposee = agranditTable && suggerePlaceTable();
     poseEl.querySelector('.pose-texte').textContent = placeProposee ? 'Place proposée pour la nouvelle table' : 'Fais glisser pour placer';
   }
+  if (typeof rueFaceActive === 'function' && rueFaceActive()) bascule = it.place === 'rue' ? 0 : 1;   // rue des Acacias : on pose dans la vue où l'objet se voit
   if (it.place === 'rue' && !ou && !meuble) {
     pose.x = heros.y > RUE.y0 ? heros.x : modele === 'terrasse' ? 735 : 630;
     pose.y = Math.max(modele === 'terrasse' ? 1965 : 1885, Math.min(heros.y, 2125));
@@ -354,6 +355,11 @@ function placementAccessible(candidat, meuble) {
       approchesTable(m).some(p => trajet(depart, p, true)));
   } finally { OBST = avantObstacles; GRILLE = avantGrille; }
 }
+const VITRINE_DECO = ['plante', 'drapeau'];
+function dansVitrine(x, y) {   // la bande entre la salle et la façade, derrière les vitres
+  const salle = RESTAURANT === 'trattoria' ? SALLE_LILAS : a_('cloison') ? SALLE2 : SALLE1;
+  return x >= salle.x0 && x <= salle.x1 && y >= salle.y1 - 10 && y <= 1790;
+}
 function poseValide() {
   if (!pose || pose.enseigne) return false;
   const { it, x, y, meuble } = pose;
@@ -371,9 +377,12 @@ function poseValide() {
   const e = empreinte(pose);
   const coins = [[e.x0, e.y0], [e.x1, e.y0], [e.x0, e.y1], [e.x1, e.y1]];
   if (it.place === 'rue') {
-    if (e.y1 > 2108 || !coins.every(([px, py]) => px >= TROTTOIR.x0 && px <= largeurSalle() - 25 && py >= TROTTOIR.y0 && py <= TROTTOIR.y1) || chevauche(e, CORRIDOR_RUE, 8)) return false;
+    // jusqu'au pied de la façade : une jardinière peut se poser contre la vitrine (retour de Samuel, 13 déc.)
+    if (e.y1 > 2108 || !coins.every(([px, py]) => px >= TROTTOIR.x0 && px <= largeurSalle() - 25 && py >= SEUIL_RUE - 22 && py <= TROTTOIR.y1) || chevauche(e, CORRIDOR_RUE, 8)) return false;
   } else {
-    if (!coins.every(([px, py]) => dansSalle(px, py)) || chevauche(e, CORRIDOR_RUE, 8)) return false;
+    // une plante, un drapeau : aussi dans la vitrine, derrière la vitre, qu'on les voie de la rue (retour de Samuel, 13 déc.)
+    const enVitrine = VITRINE_DECO.includes(pose.type) && coins.every(([px, py]) => dansVitrine(px, py));
+    if (!(enVitrine || coins.every(([px, py]) => dansSalle(px, py))) || chevauche(e, CORRIDOR_RUE, 8)) return false;
     const lilas = RESTAURANT === 'trattoria';
     const contactCaisse = { x0: CAISSE.x - 80, x1: CAISSE.x + 80, y0: CAISSE.y - 94, y1: CAISSE.y + 14 };
     if (chevauche(e, VOIE_FILE, 5) || chevauche(e, contactCaisse, 8)

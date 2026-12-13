@@ -116,7 +116,11 @@ function voileNuit(vitres) {   // le voile à poser sur l'écran (coordonnées d
     // les salles gardent leurs lampes, et leurs vitres (la porte vitrée comprise) laissent passer la même lumière
     // (rue de face : la salle n'est visible que quand la façade s'est repliée, sinon on ne voit que les étages)
     g.fillStyle = `rgba(0,0,0,${face ? .8 * bascule * bascule * (3 - 2 * bascule) : .8})`;
-    for (const sa of salles) g.fillRect(X(sa.x0), Y(0), sa.largeur * k, basSalle * k);
+    for (const sa of salles) {
+      // rue des Lilas, dehors : les étages du boui-boui cachent sa salle (js/dessin.js) ; seules ses vitres éclairent
+      const etages = !face && RUE_FACE && sa.x0 === (quartierPret() ? -DEVANTURES[RESTAURANT] : 0) ? etagesLilas : 0;
+      g.save(); g.globalAlpha = 1 - etages; g.fillRect(X(sa.x0), Y(0), sa.largeur * k, basSalle * k); g.restore();
+    }
     g.fillStyle = 'rgba(0,0,0,.8)';
     if (face) { g.save(); g.setTransform(k, 0, 0, k, -cam.x * k, (HAUT_RDC - cam.y) * k); fenetres(g); g.fill(); g.restore(); }
     else for (const sa of salles) for (const [a, b, h0 = sa.haut, h1 = sa.bas] of sa.carreaux) g.fillRect(X(sa.x0 + a), Y(h0), (b - a) * k, (h1 - h0) * k);

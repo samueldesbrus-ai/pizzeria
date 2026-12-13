@@ -60,10 +60,23 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
         p.bouge = false;
         continue;
       }
-      // Marco (ou un autre piéton) juste devant : on s'écarte d'un pas sur le trottoir au lieu de le traverser
-      const devant = [marco, ...pietons].find(o => o !== p && Math.sign(o.x - p.x) === Math.sign(dx) && Math.abs(o.x - p.x) < 46 && Math.abs(o.y - p.y) < 30);
-      if (devant) { p.y = borne(p.y + (p.y >= devant.y ? 1 : -1) * 60 * dt, 1890, 2120); if (Math.abs(devant.x - p.x) < 30) { p.bouge = false; continue; } }
-      p.x += Math.sign(dx) * p.v * dt; avancePas(p, p.v * dt); p.dir = dirDe(dx, 0); p.bouge = true;
+      // Marco (ou un autre piéton) devant : on le voit venir et on s'écarte en biais, sans s'arrêter, puis on reprend sa file
+      // (retour de Samuel, 13 déc. : les passants restaient plantés contre Marco)
+      p.voie ??= p.y;
+      const devant = [marco, ...pietons].find(o => o !== p && Math.sign(o.x - p.x) === Math.sign(dx) && Math.abs(o.x - p.x) < 140 && Math.abs(o.y - p.y) < 55);
+      let vx = 1, dy = 0;
+      if (devant) {
+        let cote = p.y >= devant.y ? 1 : -1;
+        if (p.y + cote * 60 > 2120 || p.y + cote * 60 < 1890) cote = -cote;   // contre le bord du trottoir : de l'autre côté
+        dy = cote * p.v * .8 * dt;
+        if (Math.abs(devant.x - p.x) < 40) vx = .3;   // tout près : on ralentit le temps de passer
+      } else if (Math.abs(p.y - p.voie) > 2) {
+        const retour = Math.sign(p.voie - p.y) * Math.min(Math.abs(p.voie - p.y), 40 * dt);
+        if (![marco, ...pietons].some(o => o !== p && Math.abs(o.x - p.x) < 70 && Math.abs(o.y - p.y - retour) < 55)) dy = retour;
+      }
+      p.y = borne(p.y + dy, 1890, 2120);
+      const pas = p.v * vx * dt;
+      p.x += Math.sign(dx) * pas; avancePas(p, Math.hypot(pas, dy)); p.dir = dirDe(Math.sign(dx) * pas, Math.abs(dy) > pas * .7 ? dy : 0); p.bouge = true;
     }
     prochainChien -= dt;
     if (prochainChien < 0 && !nuitDehors() && Math.hypot(marco.x - chien.x, marco.y - chien.y) < 200 && !dialogue) {

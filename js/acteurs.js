@@ -189,6 +189,22 @@ function arrivee(nom, place, gauche, commande, rang = 0, seul = true) {
 // On ne se traverse plus : deux personnes debout trop proches s'écartent, celui qui marche cède la place.
 // Si deux personnes se bloquent plus d'une seconde, celui qui marche finit par se faufiler (pas de blocage sans fin).
 const ECART = 34;
+function contourne(m, arrete, recouvre) {
+  const but = m.chemin?.[0];
+  if (!but) return false;
+  let vx = but.x - m.x, vy = but.y - m.y; const l = Math.hypot(vx, vy);
+  if (l < 1) return false;
+  vx /= l; vy /= l;
+  const rx = m.x - arrete.x, ry = m.y - arrete.y;
+  if (rx * vx + ry * vy > 0) return false;   // il l'a déjà dépassée : rien à faire
+  let tx = -vy, ty = vx;                      // de côté, du côté où il est déjà
+  if (tx * rx + ty * ry < 0) { tx = -tx; ty = -ty; }
+  for (const sens of [1, -1]) {
+    const x = m.x + tx * sens * recouvre, y = m.y + ty * sens * recouvre / 1.6;
+    if (libre(x, y)) { m.x = x; m.y = y; return true; }
+  }
+  return false;
+}
 function separePersonnages(dt) {
   const debout = [heros, ...equipe.filter(a => !a.rentre), ...clients.filter(c => c.etat !== 'attend' && c.etat !== 'mange' && !c.parti)];
   for (const a of debout) if (a.faufile > 0) a.faufile -= dt;
@@ -200,8 +216,11 @@ function separePersonnages(dt) {
     if (d < .01) { dx = Math.random() - .5; dy = .1; }
     const n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n / 1.6, recouvre = ECART - d;
     const ma = a.bouge ? 1 : 0, mb = b.bouge ? 1 : 0, tot = ma + mb || 2;
+    // quelqu'un marche vers une personne arrêtée : il la contourne en glissant de côté, au lieu de rebondir contre elle
+    // et de repartir dedans (retour de Samuel, 13 déc. : « les mouvements, c'est la cata »)
+    const glisse = ma !== mb && contourne(ma ? a : b, ma ? b : a, recouvre);
     const pousse = (p, s, part) => { const x = p.x + ux * s * recouvre * part, y = p.y + uy * s * recouvre * part; if (libre(x, y)) { p.x = x; p.y = y; } };
-    pousse(a, 1, (ma || (!mb ? 1 : 0)) / tot); pousse(b, -1, (mb || (!ma ? 1 : 0)) / tot);
+    if (!glisse) { pousse(a, 1, (ma || (!mb ? 1 : 0)) / tot); pousse(b, -1, (mb || (!ma ? 1 : 0)) / tot); }
     for (const p of [a, b]) if (p.bouge) { p.gene = (p.gene || 0) + dt; if (p.gene > 1.2) { p.faufile = .8; p.gene = 0; } }
   }
   for (const a of debout) if (!a.bouge) a.gene = 0;
