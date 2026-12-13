@@ -1087,11 +1087,11 @@ def t_etoile(nav):
     j.js("S.achats = {...S.achats, pizzaiolo: 1, giulia: 1, four2: 1}; S.meubles.push({type: 'table', x: 300, y: 900}, {type: 'table', x: 700, y: 900})")
     j.p.wait_for_timeout(700)
     t = j.js("document.getElementById('objectif').textContent")
-    assert '★' in t and '2,2' in t and 'affiche' in t.lower(), t   # l'affiche : la plus d'étoile pour le prix
+    assert '★' in t and '2,5' in t and 'affiche' in t.lower(), t   # l'affiche : la plus d'étoile pour le prix
     j.p.click('#objectif'); j.attend("carnetOuvert && ongletCarnet === 'deco'", 5)
     j.capture('etoile-envie')
     j.js("fermeCarnet()")
-    j.js("S.bonusRep = 1.5"); j.p.wait_for_timeout(700)
+    j.js("S.bonusRep = 1.7"); j.p.wait_for_timeout(700)
     assert '★' not in j.js("document.getElementById('objectif').textContent"), 'étoile atteinte : l’envie passe au prochain achat'
     assert j.js("repChapitre() >= ETOILE_CHAPITRE")
     j.fin()
