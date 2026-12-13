@@ -1048,6 +1048,19 @@ def t_trottoir_acacias(nav):
     j.capture('acacias-apres'); apres = Image.open(CAPTURES / 'acacias-apres.png').convert('RGB').crop(zone())
     assert sum(ImageStat.Stat(ImageChops.difference(avant, apres)).mean) > 30, 'la jardinière se voit de la rue'
     j.fin()
+
+
+
+def jusqua_carte(j, js_cond, secondes=5):
+    """Ferme les cartes d'une seule touche (ellipses de saison…) jusqu'à celle qu'on attend."""
+    for _ in range(int(secondes * 4)):
+        if j.js(js_cond): return
+        if j.js("!!document.querySelector('#carte.ouverte') && document.querySelectorAll('#carte.ouverte .boutons button').length === 1"):
+            j.p.click('#carte.ouverte .boutons button')
+        j.p.wait_for_timeout(250)
+    assert j.js(js_cond), j.js("document.querySelector('#carte.ouverte h2')?.textContent")
+
+
 def t_suite(nav):
     """La suite de l'histoire (js/suite.js) : Giulia par l'histoire, la bague par mandats, la fin de saison sans la Mamma,
     le triporteur, l'épicerie de Giuseppe, les Boulevards et les fins."""
@@ -1056,7 +1069,7 @@ def t_suite(nav):
     j.js("S.vus = {...S.vus, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1}; S.ouverture = 'fini'; S.argent = 40")
     # jour 2 : Giulia frappe d'elle-même
     j.js("S.quartierDebloque = true; nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('jeune femme')", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent.includes('jeune femme')")
     j.capture('suite-giulia')
     j.p.click("#carte button:has-text('engager')"); j.ferme_cartes()
     assert j.js("S.achats.giulia === 1 && equipe.some(a => a.nom === 'giulia')"), 'Giulia engagée sans frais'
@@ -1072,14 +1085,14 @@ def t_suite(nav):
     assert j.js("S.fil.dette === 200 && S.argent === 100"), j.js("[S.fil.dette, S.argent]")
     # la fin de la première saison : un dimanche au chapitre 3, La Fornace ouverte, sans la Mamma
     j.js("S.chapitre = 3; S.fornace = {etape: 'ouverte'}; S.jour = 20; nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Ce qui est à lui'", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'Ce qui est à lui'")
     t = j.js("document.querySelector('#carte p').textContent")
     assert 'train' not in t and '200' in t, t
     j.capture('suite-saison'); j.ferme_cartes()
     assert j.js("partieDeLaSuite()") == 3
     # partie 3 : le triporteur, les livraisons au cahier
     j.js("S.argent = 150; S.achats.toni = 1; S.equipe.toni = 'toni'; nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('triporteur')", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent.includes('triporteur')")
     j.capture('suite-triporteur')
     j.p.click("#carte button:has-text('Lulu')"); j.ferme_cartes()
     assert j.js("S.suite.tri.etape") == 'achete'
@@ -1089,20 +1102,20 @@ def t_suite(nav):
     assert j.js("suitePrete(3)")
     # partie 4 : l'épicerie de Giuseppe
     j.ferme_cartes(); j.js("S.suite.tri.paquets = 'non'; S.suite.pere = 'goute'; S.chapitre = 4; S.argent = 500; S.jour = 23; nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('Giuseppe')", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent.includes('Giuseppe')")
     j.p.click("#carte button:has-text('Reprendre')"); j.ferme_cartes()
-    j.js("nouveauJour()"); j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('fournisseurs')", 5)
+    j.js("nouveauJour()"); jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent.includes('fournisseurs')")
     j.p.click("#carte button:has-text('Avec factures')"); j.ferme_cartes()
     assert j.js("S.suite.epi.etape === 'reprise' && S.suite.epi.factures === 'avec'")
     # partie 5 : les Boulevards, la table de famille (bague rachetée, Giulia proche)
     j.js("S.suite.epi.rivaux = 'non'; S.chapitre = 5; S.fil.dette = 0; S.giulia = {...etatGiulia(), pas: 6}; S.jour = 29; nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('Delorme')", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent.includes('Delorme')")
     j.p.click("#carte button:has-text('Économiser')"); j.ferme_cartes()
     j.js("S.suite.bd.associe = 'non'; S.argent = 1300; nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Signer le bail'", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'Signer le bail'")
     j.p.click("#carte button:has-text('Signer')"); j.ferme_cartes()
     j.js("nouveauJour(); nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'La table de famille'", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'La table de famille'")
     t = j.js("document.querySelector('#carte p').textContent")
     assert 'bague' in t and 'Turinois' in t, t
     j.capture('suite-table'); j.ferme_cartes()
@@ -1112,7 +1125,7 @@ def t_suite(nav):
     j = Partie(nav, '?direct&neuf')
     j.ferme_cartes()
     j.js("S.vus = {...S.vus, encaisse: 1}; S.ouverture = 'fini'; S.quartierDebloque = true; S.fil = {finVue: true, lettres: 4, dette: 100}; S.fornace = {etape: 'ouverte'}; S.histoireMarco = {scene: 'fin', issue: 'pacte'}; S.chapitre = 5; S.achats.giulia = 1; S.equipe = {giulia: 'giulia'}; S.suite = {giulia: 'engagee', saison: 1, tri: {etape: 'achete', jour: 1, jours: 9, paquets: 'oui', de: 'nino'}, pere: 'froid', epi: {etape: 'reprise', jour: 2, jours: 9, factures: 'sans', rivaux: 'oui', caisses: 'tu'}, bd: {etape: 'signe', jourSigne: 1, associe: 'oui'}}; S.jour = 3; nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Le patron des Boulevards'", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'Le patron des Boulevards'")
     j.capture('suite-patron'); j.ferme_cartes()
     assert j.js("S.suite.fin === 'patron' && !giuliaEngagee()")
     j.js("S.jour = 5; recettesSuite()")
@@ -1122,7 +1135,7 @@ def t_suite(nav):
     j = Partie(nav, '?direct&neuf')
     j.ferme_cartes()
     j.js("S.vus = {...S.vus, encaisse: 1}; S.ouverture = 'fini'; S.quartierDebloque = true; S.fil = {finVue: true, lettres: 4, dette: 0}; S.fornace = {etape: 'ouverte'}; S.chapitre = 5; S.achats.giulia = 1; S.equipe = {giulia: 'giulia'}; S.giulia = {...etatGiulia(), pas: 7}; S.suite = {giulia: 'engagee', saison: 1, tri: {etape: 'achete', jour: 1, jours: 9, paquets: 'non'}, epi: {etape: 'reprise', jour: 2, jours: 9, factures: 'avec', rivaux: 'non'}, bd: {etape: 'reste', jourReste: 3}}; S.jour = 6; nouveauJour()")
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'La petite maison'", 5)
+    jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'La petite maison'")
     assert 'mariage' in j.js("document.querySelector('#carte p').textContent")
     j.capture('suite-petite'); j.fin()
 
