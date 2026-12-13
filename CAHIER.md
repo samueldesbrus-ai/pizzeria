@@ -372,3 +372,9 @@ Faite la nuit du 11 au 12 déc. sur la branche claude/project-thread-4bbe7x, d'a
 - **Passants de la rue des Lilas** : ils voient venir Marco (ou un autre passant) 140 px avant, s'écartent en biais sans s'arrêter (ralentis tout près), puis reprennent leur file (`p.voie`). Avant, ils s'arrêtaient contre lui et restaient plantés.
 - **Clients et équipe** : celui qui marche vers une personne arrêtée la contourne en glissant de côté (`contourne`, js/acteurs.js) au lieu d'être repoussé dans son dos et de repartir dedans (va-et-vient). Le faufilement après 1,2 s reste en dernier recours.
 - Tests `vitrine`, `contourne`, `trottoir_acacias`.
+## L'avis des clients et l'étoile (js/evenements.js) — réglage du 13 déc.
+Le bilan du 13 déc. relevait que l'étoile baissait quand le restaurant grandissait. Cause : `noteClient` comptait toute attente (dès ~20 s à table l'avis devenait négatif) et `S.noteAccueil` suivait les 5 derniers clients, d'où ±0,2 d'étoile selon le dernier coup de feu.
+- Maintenant : une attente sous `AVIS_ATTENTE_LIBRE` (0,25 de la patience) ne coûte rien ; au-delà, même pente qu'avant ; client fâché −0,45 ; la note suit une vingtaine de clients (`AVIS_LISSAGE` = 0,05).
+- Mesure au pilote (×16, `outils/mesure_saison.py`, sans déco ajoutée) : avis +0,13 à +0,16 tous les soirs, étoile ±0,03 dans la journée (avant ±0,2), ★ 2,2 atteinte au jour 5 avec la cloison, l'affiche et la photo. Avec deux plantes, un drapeau, guirlande et tableau : ★ 3 dès le jour 2.
+- `outils/mesure_saison.py [jours] [vitesse] [deco 0/1]` : le pilote joue une saison et imprime chaque soir chapitre, étoile, avis, servis, caisse, étape de La Fornace (prise en raccourci, sans changer de salle ; le passage au chapitre 5 n'est donc pas mesuré).
+- Test : `python3 outils/test_jeu.py avis`.
