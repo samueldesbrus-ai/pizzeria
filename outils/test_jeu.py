@@ -981,6 +981,75 @@ def t_nino_jeudi(nav):
     j.fin()
 
 
+def t_vitrine(nav):
+    """Rue des Lilas, dehors : des étages cachent la salle du boui-boui (plus personne ne marche sur le mur, au-dessus de l'enseigne) ;
+    une jardinière se pose contre la vitrine, une plante derrière la vitre."""
+    j = Partie(nav, '?direct&essai-quartier&atelier')
+    j.ferme_cartes()
+    j.attend("quartierPret() && !!IMG['rue-lilas']", 20)
+    j.js("() => { heros.x = 600; heros.y = SEUIL_RUE + 160; }")
+    j.p.wait_for_timeout(1000)
+    assert j.js("etagesLilas") > .99 and j.js("cam.y") < 1526, 'dehors, les étages du boui-boui sont dessinés au-dessus de sa façade'
+    # le haut de l'écran (au-dessus de l'enseigne) est la pierre des étages, pas le carrelage de la salle
+    assert j.js("ETAGES_BB.haut <= cam.y && !!imageEtagesBouiboui()"), 'les étages couvrent tout le haut de l\'écran'
+    j.capture('vitrine-etages')
+    # Marco entre : les étages se replient, on voit la salle
+    j.js("() => { heros.x = 470; heros.y = 1700; }")
+    j.attend("etagesLilas < .01", 5)
+    # une jardinière contre la vitrine
+    assert j.js("() => { commencePose(CATALOGUE.find(i => i.id === 'jardiniere')); pose.x = 250; pose.y = SEUIL_RUE + 2; return poseValide(); }"), 'jardinière contre la vitrine'
+    j.p.wait_for_timeout(300); j.capture('vitrine-jardiniere')
+    j.js("() => { valideePose(); finChantier(S.chantiers.at(-1)); }")
+    # une plante derrière la vitre (mais pas sur le passage de la porte), une table non
+    assert j.js("() => { commencePose(CATALOGUE.find(i => i.id === 'plante')); pose.x = 220; pose.y = 1700; return poseValide(); }"), 'plante derrière la vitre'
+    j.js("() => { valideePose(); finChantier(S.chantiers.at(-1)); }")
+    assert not j.js("() => { commencePose(CATALOGUE.find(i => i.id === 'plante')); pose.x = 470; pose.y = 1700; const ok = poseValide(); fermePose(); return ok; }"), 'pas devant la porte'
+    assert not j.js("() => { commencePose(CATALOGUE.find(i => i.id === 'table')); pose.x = 220; pose.y = 1700; const ok = poseValide(); fermePose(); return ok; }"), 'pas de table dans la vitrine'
+    j.js("() => { heros.x = 300; heros.y = SEUIL_RUE + 150; }")
+    j.p.wait_for_timeout(900); j.ferme_cartes(); j.p.wait_for_timeout(600)
+    j.capture('vitrine-dehors')
+    j.fin()
+
+
+def t_contourne(nav):
+    """Un client qui marche vers quelqu'un d'arrêté le contourne en glissant de côté (contourne, js/acteurs.js)."""
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    r = j.js("""() => { const arrete = { x: 470, y: 1300, bouge: false }, m = { x: 470, y: 1200, bouge: true, chemin: [{ x: 470, y: 1450 }] };
+      let mini = 1e9, pas = 0;
+      for (let i = 0; i < 240 && m.chemin.length; i++) {
+        if (marche(m, m.chemin[0], 120, 1 / 60)) m.chemin.shift();
+        const d = Math.hypot(m.x - arrete.x, (m.y - arrete.y) * 1.6);
+        if (d < ECART) contourne(m, arrete, ECART - d);
+        mini = Math.min(mini, Math.hypot(m.x - arrete.x, (m.y - arrete.y) * 1.6)); pas = i; }
+      return [m.chemin.length, Math.round(mini), pas, Math.round(m.x)]; }""")
+    assert r[0] == 0, ('il arrive au bout de son chemin', r)
+    assert r[1] > 20, ('il ne traverse pas la personne arrêtée', r)
+    j.fin()
+
+
+def t_trottoir_acacias(nav):
+    """Rue des Acacias : ce qu'on pose sur le trottoir se voit de la rue (aperçu, case du chantier, jardinière posée) ;
+    en posant, Marco resté dans la salle ne flotte plus sur la façade."""
+    from PIL import Image, ImageChops, ImageStat
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&atelier')
+    j.ferme_cartes()
+    j.attend("rueFaceActive()", 30)
+    j.js("() => { heros.x = 700; heros.y = SEUIL_RUE + 150; clients.length = 0; prochaineArrivee = 1e9; badauds.length = 0; prochainBadaud = 1e9; }")
+    j.p.wait_for_timeout(1500)
+    zone = lambda: j.js("(() => { const X = x => Math.round((x - cam.x) * zoom), Y = y => Math.round((y - cam.y) * zoom); return [X(590), Y(1770), X(690), Y(1846)]; })()")
+    j.js("() => { heros.x = 760; heros.y = SEUIL_RUE + 150; }"); j.p.wait_for_timeout(300)
+    j.capture('acacias-avant'); avant = Image.open(CAPTURES / 'acacias-avant.png').convert('RGB').crop(zone())
+    j.js("() => { heros.x = 760; heros.y = 1300; }"); j.p.wait_for_timeout(300)
+    assert j.js("() => { commencePose(CATALOGUE.find(i => i.id === 'jardiniere')); pose.x = 640; pose.y = SEUIL_RUE + 2; return poseValide() && bascule === 0; }"), 'on pose depuis la rue'
+    j.p.wait_for_timeout(500); j.capture('acacias-pose')
+    j.js("() => { valideePose(); finChantier(S.chantiers.at(-1)); heros.x = 760; heros.y = SEUIL_RUE + 150; bascule = 0; }")
+    j.p.wait_for_timeout(1200); j.ferme_cartes(); j.p.wait_for_timeout(500)
+    j.capture('acacias-apres'); apres = Image.open(CAPTURES / 'acacias-apres.png').convert('RGB').crop(zone())
+    assert sum(ImageStat.Stat(ImageChops.difference(avant, apres)).mean) > 30, 'la jardinière se voit de la rue'
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

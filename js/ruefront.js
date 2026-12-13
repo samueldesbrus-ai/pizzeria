@@ -165,7 +165,7 @@ function dessineRueFace(temps) {
   const e = bascule * bascule * (3 - 2 * bascule);
   // les deux cadrages : la rue de face (toute la hauteur de la façade) et la salle vue de dessus (comme d'habitude)
   const hFace = TRANCHE.h + 60, lFace = hFace * vw / vh;   // le haut des toits passe sous les compteurs, le trottoir est entier
-  const xFace = borne(heros.x, RUE_X[0] - 60 + lFace / 2, RUE_X[1] + 60 - lFace / 2), yFace = imgY(TRANCHE.h) - hFace / 2;
+  const xFace = borne((pose && !pose.enseigne ? pose : heros).x, RUE_X[0] - 60 + lFace / 2, RUE_X[1] + 60 - lFace / 2), yFace = imgY(TRANCHE.h) - hFace / 2;
   const zSalle = zoomNormal * facteurVue, lwS = vw / zSalle, lhS = vh / zSalle, ls = LARGEUR_TRATTORIA;
   const xSalle = lwS > ls ? ls / 2 : borne(heros.x, lwS / 2, ls - lwS / 2);
   const ySalle = lhS > imgY(TRANCHE.h) ? imgY(TRANCHE.h) - lhS / 2 : borne(heros.y - lhS * .55, 0, imgY(TRANCHE.h) - lhS) + lhS / 2;
@@ -191,12 +191,12 @@ function dessineRueFace(temps) {
     cx.drawImage(im, CALAGE, TRANCHE.sol, LARGEUR_TRATTORIA, TRANCHE.h - TRANCHE.sol, 0, SEUIL_RUE, LARGEUR_TRATTORIA, imgY(TRANCHE.h) - SEUIL_RUE);
   });
   devanturesRueADeNuit(cx);   // la nuit, les voisins ont baissé leur rideau de fer
-  // 2. la salle, dès que la façade commence à se replier
-  if (e > 0) {
-    cx.save(); cx.beginPath(); cx.rect(0, 0, LARGEUR_TRATTORIA, SEUIL_RUE); cx.clip();
-    calqueSalle(temps, lh, true, true);
-    cx.restore();
-  }
+  // 2. la salle, dès que la façade commence à se replier ; et toujours ce qu'on a posé sur le trottoir (jardinières, ardoises,
+  // terrasse, l'équipe qui y sert, l'objet qu'on place) : avant le 13 déc., rien de tout cela ne se voyait de la rue
+  cx.save(); cx.beginPath(); cx.rect(0, 0, LARGEUR_TRATTORIA, e > 0 ? SEUIL_RUE : 0); cx.clip();
+  calqueSalle(temps, lh, true, true);
+  cx.restore();
+  const trottoir = calqueSalle.trottoir || []; calqueSalle.trottoir = null;
   // 3. la façade de La Fornace : le rez-de-chaussée reste (c'est celui de la salle), les étages se replient vers lui
   if (e < 1) {
     const im = IMG['rue-a' + (FORNACE + 1)];
@@ -220,11 +220,12 @@ function dessineRueFace(temps) {
   if (acheteurEpicerie?.y >= SEUIL_RUE) figures.push({ y: acheteurEpicerie.y, f: () => dessineAcheteur(acheteurEpicerie) });
   if (heros.y >= SEUIL_RUE) figures.push({ y: heros.y, f: () => dessineActeur(heros, temps) });
   figures.push({ y: BARRIERE.y, f: () => dessineBarriere(temps) });
+  figures.push(...trottoir);
   if (typeof figuresCommercants === 'function') figuresCommercants(figures);   // Raymond, Carmela, Lulu, Germaine, Saïd (js/commercants.js)
   figuresDecor(figures);
   figures.sort((a, b) => a.y - b.y);
   figuresDeNuit(() => figures.forEach(o => o.f()));
-  if (heros.y < SEUIL_RUE && e < 1) dessineActeur(heros, temps);
+  if (heros.y < SEUIL_RUE && e < 1 && !pose) dessineActeur(heros, temps);   // en posant un objet dehors, Marco reste dans la salle (il flottait sur l'enseigne)
   // 5. devant la porte, dans la rue : la flèche pour entrer
   if (e < .05 && Math.abs(heros.x - PORTE.x) < 110 && peutEntrerFornace()) {
     const bx = PORTE.x, by = imgY(600) - Math.sin(temps / 200) * 8;

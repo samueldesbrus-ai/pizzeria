@@ -614,6 +614,15 @@ function dessineClientDebout(c) {
   if (c.etat === 'file') bulle(c.x, c.y - 165, 1 - c.tf / (R.patienceFile * 1.6), null, 'F');
 }
 
+function apercuPose() {   // l'objet qu'on est en train de placer, et son empreinte (verte si la place est bonne)
+  if (!pose?.it) return;
+  const ok = poseValide(), it = pose.it, e = empreinte(pose);
+  if (it.place !== 'rue') { cx.fillStyle = 'rgba(80,50,20,.15)'; cx.fillRect(VOIE_FILE.x0, VOIE_FILE.y0, VOIE_FILE.x1 - VOIE_FILE.x0, VOIE_FILE.y1 - VOIE_FILE.y0); }
+  obj(it.img, pose.x, pose.y, pose.type === 'table' ? modeleTable(pose).largeur : pose.station ? (FOURS[pose.station] ? 180 : 160) : undefined, .75);
+  cx.strokeStyle = ok ? '#3f9b35' : '#b8362a'; cx.lineWidth = 5; cx.setLineDash([12, 8]);
+  cx.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); cx.setLineDash([]);
+  poseEl.querySelector('.ok').disabled = !ok;
+}
 function calqueSalle(temps, lh, principale, jointure) {
   const fond = decorInterieur();
   if (fond) {
@@ -640,13 +649,17 @@ function calqueSalle(temps, lh, principale, jointure) {
   if (principale && RESTAURANT === 'trattoria' && PLAN.stock.length && !heros.tient) {
     if (dist(heros, PLAN) < 285) texte('Pâtons', PLAN.x, PLAN.y + 62, 19);
   }
-  for (const ch of S.chantiers) {
-    const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
-    obj('case', ch.x, ch.y + 40, 170, pres ? 1 : .85);
-    texte(itemMeuble(ch)?.nom || ch.type, ch.x, ch.y - 22, 24); texte(francs(Math.ceil((ch.cout - ch.paye) * 2) / 2), ch.x, ch.y + 8, 28, ch.paye > 0 ? '#3f6b35' : '#b8362a');
-    if (!pres || heros.bouge) texte(pres ? 'Arrête-toi pour payer' : 'Arrête-toi dessus', ch.x, ch.y + 34, 17, '#4a2a18');
-  }
   const L = [];
+  for (const ch of S.chantiers) {
+    const f = () => {
+      const pres = Math.hypot(heros.x - ch.x, (heros.y - ch.y) * 1.4) < 80;
+      obj('case', ch.x, ch.y + 40, 170, pres ? 1 : .85);
+      texte(itemMeuble(ch)?.nom || ch.type, ch.x, ch.y - 22, 24); texte(francs(Math.ceil((ch.cout - ch.paye) * 2) / 2), ch.x, ch.y + 8, 28, ch.paye > 0 ? '#3f6b35' : '#b8362a');
+      if (!pres || heros.bouge) texte(pres ? 'Arrête-toi pour payer' : 'Arrête-toi dessus', ch.x, ch.y + 34, 17, '#4a2a18');
+    };
+    if (ch.y >= SEUIL_RUE) L.push({ y: SEUIL_RUE, f });   // sur le trottoir : avec la rue (sous les passants, la case est au sol)
+    else f();
+  }
   const cleFond = fond === IMG['trattoria-olive'] ? 'olive' : fond === fondOuvert ? 'ouvert' : fond === IMG['fond-n1b'] ? 'b' : 'a';
   const murs = fond === IMG['trattoria-olive']
     ? [{ ...MURS_AVANT[1], x1: largeurSalle(), trou: { x0: 397, x1: 569, y0: 1651, y1: 1842 } }] : MURS_AVANT;
@@ -806,6 +819,7 @@ function calqueSalle(temps, lh, principale, jointure) {
       }
     }
     dessineActeur(a, temps); texte(a.label || NOM_AFF[a.nom] || '', a.x, a.y + 26, 18, '#fbf1de', '#4a2a18'); } });
+  if (principale && pose?.it?.place === 'rue') L.push({ y: Math.max(pose.y, SEUIL_RUE + .5), f: apercuPose });
   L.sort((a, b) => a.y - b.y);
   // le trottoir (terrasse, ardoises, passants) : dans la rue des Lilas, il est trié avec ceux du quartier ; sinon, il passe dans le calque de nuit
   const iRue = L.findIndex(o => o.y >= SEUIL_RUE), trottoir = iRue < 0 ? [] : L.splice(iRue);
@@ -826,14 +840,7 @@ function calqueSalle(temps, lh, principale, jointure) {
     });
     dessineDeco(pose.it.id, pose.crochets[pose.index], .92);
     poseEl.querySelector('.ok').disabled = !poseValide();
-  } else if (pose?.it) {
-    const ok = poseValide(), it = pose.it, e = empreinte(pose);
-    if (it.place !== 'rue') { cx.fillStyle = 'rgba(80,50,20,.15)'; cx.fillRect(VOIE_FILE.x0, VOIE_FILE.y0, VOIE_FILE.x1 - VOIE_FILE.x0, VOIE_FILE.y1 - VOIE_FILE.y0); }
-    obj(it.img, pose.x, pose.y, pose.type === 'table' ? modeleTable(pose).largeur : pose.station ? (FOURS[pose.station] ? 180 : 160) : undefined, .75);
-    cx.strokeStyle = ok ? '#3f9b35' : '#b8362a'; cx.lineWidth = 5; cx.setLineDash([12, 8]);
-    cx.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); cx.setLineDash([]);
-    poseEl.querySelector('.ok').disabled = !ok;
-  }
+  } else if (pose?.it && pose.it.place !== 'rue') apercuPose();   // sur le trottoir : trié avec les figures de la rue (devant la façade)
   if (cibleFleche) {
     const t = temps / 1000, bx = cibleFleche.x, by = cibleFleche.y - 175 - Math.sin(t * 5) * 10;
     cx.fillStyle = '#f2b632'; cx.strokeStyle = '#4a2a18'; cx.lineWidth = 4;
@@ -868,10 +875,44 @@ function majCadrageDehors(temps, dehors) {   // 0 = cadrage de la salle, 1 = cad
   else cadrageDehors = dehors ? Math.min(1, cadrageDehors + dt / .6) : Math.max(0, cadrageDehors - dt / .6);
   return cadrageDehors * cadrageDehors * (3 - 2 * cadrageDehors);
 }
+// Dehors, rue des Lilas : des étages au-dessus du boui-boui, comme chez les voisins (retour de Samuel, 13 déc. : on voyait
+// les gens de la salle marcher sur le mur, au-dessus de l'enseigne). Ils se replient vers la façade quand Marco entre,
+// comme ceux de La Fornace. Pris dans la peinture de la rue des Lilas : les deux immeubles des bouts, que la rue ne montre pas.
+let etagesLilas = 0;
+const ETAGES_BB = { haut: 1526 - 432, bas: 1526 };   // haut du rez-de-chaussée du boui-boui : 1526 (MURS_AVANT.facade.y0)
+function imageEtagesBouiboui() {
+  const fond = IMG['rue-lilas'];
+  if (!fond) return null;
+  if (imageEtagesBouiboui.c?.fond === fond) return imageEtagesBouiboui.c;
+  const k = fond.width / 1810, hs = 287 * k;   // dans la peinture : de la cheminée au-dessus de l'enseigne
+  const c = document.createElement('canvas'); c.width = 1080; c.height = ETAGES_BB.bas - ETAGES_BB.haut; c.fond = fond;
+  const g = c.getContext('2d');
+  const gauche = [0, 306], droite = [1412, 1810], total = gauche[1] - gauche[0] + droite[1] - droite[0];
+  const lg = 1080 * (gauche[1] - gauche[0]) / total;
+  g.drawImage(fond, gauche[0] * k, 0, (gauche[1] - gauche[0]) * k, hs, 0, 0, lg, c.height);
+  g.drawImage(fond, droite[0] * k, 0, (droite[1] - droite[0]) * k, hs, lg, 0, 1080 - lg, c.height);
+  const ombre = g.createLinearGradient(0, c.height - 14, 0, c.height);   // le dessous de la corniche
+  ombre.addColorStop(0, 'rgba(40,25,15,0)'); ombre.addColorStop(1, 'rgba(40,25,15,.35)');
+  g.fillStyle = ombre; g.fillRect(0, c.height - 14, 1080, 14);
+  return (imageEtagesBouiboui.c = c);
+}
+function dessineEtagesBouiboui(f) {
+  const im = imageEtagesBouiboui();
+  if (!im || f <= .001) return;
+  const h = im.height * f, y = ETAGES_BB.bas - h;
+  cx.drawImage(im, 0, 0, im.width, im.height, 0, y, im.width, h);
+  if (f < 1) {   // le pli : les étages s'assombrissent en basculant
+    const pli = cx.createLinearGradient(0, y, 0, ETAGES_BB.bas);
+    pli.addColorStop(0, `rgba(30,18,10,${.55 * (1 - f)})`); pli.addColorStop(1, `rgba(30,18,10,${.15 * (1 - f)})`);
+    cx.fillStyle = pli; cx.fillRect(0, y, im.width, h);
+  }
+}
 function dessineMonde(temps) {
   const jointure = quartierPret(), offset = jointure ? DEVANTURES[RESTAURANT] : 0;
   // Dans la rue des Lilas, dehors : le même cadrage que la rue des Acacias (mêmes tailles de personnages d'une rue à l'autre)
-  const dehors = majCadrageDehors(temps, jointure && RUE_FACE && !pose && heros.y >= SEUIL_RUE);
+  const poseRue = pose?.it?.place === 'rue';   // on pose un objet sur le trottoir : on le voit depuis la rue
+  const dehors = majCadrageDehors(temps, jointure && RUE_FACE && (poseRue || !pose && heros.y >= SEUIL_RUE));
+  etagesLilas = dehors;
   const zRue = vh / (TRANCHE.h + 60) * facteurVue;
   zoom = Math.exp(Math.log(zoomNormal * facteurVue) * (1 - dehors) + Math.log(zRue) * dehors);
   let k = zoom * dpr; const lw = vw / zoom, lh = vh / zoom, centre = pose || heros;
@@ -884,7 +925,7 @@ function dessineMonde(temps) {
   cam.x = mondeX - offset;
   const haut = vueSalle ? (centre.y - lh * .55) * rue : centre.y - lh * .55;
   cam.y = lh > H ? (vueSalle ? 0 : (H - lh) / 2) : Math.max(0, Math.min(haut, H - lh));
-  if (dehors > 0) cam.y += (Math.max(SEUIL_RUE - lh * .6, heros.y + 60 - lh) - cam.y) * dehors;   // le pied des façades vers le bas de l'écran, comme rue des Acacias
+  if (dehors > 0) cam.y += (Math.max(SEUIL_RUE - lh * .6, centre.y + 60 - lh) - cam.y) * dehors;   // le pied des façades vers le bas de l'écran, comme rue des Acacias
   if (jointure) { cadragePassage(); k = zoom * dpr; mondeX = cam.x + offset; }   // au coin de rue, la caméra s'approche de la rue de côté
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#2b1a10'; cx.fillRect(0, 0, cv.width, cv.height);
   cx.setTransform(k, 0, 0, k, -mondeX * k, -cam.y * k);
@@ -901,6 +942,7 @@ function dessineMonde(temps) {
       cx.beginPath(); cx.rect(0, 0, l, H); cx.clip();
       if (id === RESTAURANT) calqueSalle(temps, lh, true, true);
       else if (!(RUE_FACE && id === 'trattoria')) dessineSalleVoisine(id, temps, lh);   // la trattoria est dans l'autre rue, derrière l'angle
+      if (RUE_FACE && id === 'pizzeria') dessineEtagesBouiboui(id === RESTAURANT ? dehors : 1);
       cx.restore();
     }
     const p = positionRue();
