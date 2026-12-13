@@ -38,8 +38,9 @@ const detteRestante = () => fil().dette ?? (fil().lettres ? SUITE_PRIX.dette : n
 const bagueRachetee = () => fil().dette === 0 || !!suite().mammaVenue;   // mammaVenue : anciennes parties où la Mamma est déjà venue (fin de saison d'avant le 13 déc.)
 const saisonFinie = () => !!suite().saison;
 
-// La partie de l'histoire où en est Marco (pour les ellipses de saison et l'envie) : 1 boui-boui, 2 La Fornace, 3 triporteur, 4 épicerie, 5 Boulevards.
-function partieHistoire() {
+// Où en est la suite : 1 boui-boui, 2 La Fornace, 3 triporteur, 4 épicerie, 5 Boulevards. (Les ellipses de saison ont leur propre
+// partieHistoire, js/saisons.js ; la fin de saison leur demande la partie 3 par ouvrePartie.)
+function partieDeLaSuite() {
   const s = suite();
   if (!fornaceOuverte()) return 1;
   if (!s.saison) return 2;
@@ -118,6 +119,7 @@ function lettresDeNaples() {
 function finDePremiereSaison() {   // un dimanche, chapitre 3 atteint et La Fornace ouverte (appelée par matinFil, js/fil.js)
   const s = suite(), h = histoireNino(), f = fil();
   s.saison = S.jour; f.finVue = true; sauve();
+  if (typeof ouvrePartie === 'function') ouvrePartie(3);   // l'ellipse « Septembre 1964 » le matin suivant (js/saisons.js)
   const nb = nomsEngages().length;
   const nino = h?.issue === 'pacte' ? 'Le jeudi, une table reste à « eux ». Marco a cessé de se demander si c’était cher.'
     : h?.issue ? 'La table du fond est à tout le monde. Le pardessus ne passe plus que de loin, sur l’autre trottoir.'

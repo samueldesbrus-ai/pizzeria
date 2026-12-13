@@ -1009,7 +1009,7 @@ def t_suite(nav):
     t = j.js("document.querySelector('#carte p').textContent")
     assert 'train' not in t and '200' in t, t
     j.capture('suite-saison'); j.ferme_cartes()
-    assert j.js("partieHistoire()") == 3
+    assert j.js("partieDeLaSuite()") == 3
     # partie 3 : le triporteur, les livraisons au cahier
     j.js("S.argent = 150; S.achats.toni = 1; S.equipe.toni = 'toni'; nouveauJour()")
     j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('triporteur')", 5)
