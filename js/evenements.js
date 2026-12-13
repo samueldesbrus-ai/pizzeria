@@ -73,10 +73,14 @@ function marqueClient(c) {
   if (EVT.id === 'critique' && !EVT.client && EVT.t > 8) { c.critique = true; EVT.client = c; }
 }
 // le moment où le client paie (ou part fâché)
+// L'avis des clients (réglage du 13 déc.) : une attente courte ne coûte rien, seule une vraie attente fait baisser l'étoile ;
+// la note suit la moyenne d'une vingtaine de clients (et non plus des cinq derniers), pour que l'étoile ne recule pas
+// à chaque coup de feu quand le restaurant grandit.
+const AVIS_ATTENTE_LIBRE = .25, AVIS_LISSAGE = .05;
 function noteClient(c, fache) {
   const attente = c.attente / R.patienceTable + (c.tf || 0) / (2 * R.patienceFile);
-  const avis = fache ? -.45 : Math.max(-.25, .16 + (c.accueilli ? .29 : 0) - .55 * attente);
-  S.noteAccueil = (S.noteAccueil || 0) * .8 + avis * .2;
+  const avis = fache ? -.45 : Math.max(-.25, .16 + (c.accueilli ? .29 : 0) - .55 * Math.max(0, attente - AVIS_ATTENTE_LIBRE));
+  S.noteAccueil = (S.noteAccueil || 0) * (1 - AVIS_LISSAGE) + avis * AVIS_LISSAGE;
 }
 function bilanClient(c, fache) {
   if (fache) noteFache();

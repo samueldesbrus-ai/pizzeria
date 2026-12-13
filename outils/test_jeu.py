@@ -981,6 +981,21 @@ def t_nino_jeudi(nav):
     j.fin()
 
 
+def t_avis(nav):
+    """L'avis des clients : une attente courte ne coûte rien, une longue attente et un client fâché font baisser l'étoile ; la note est lissée."""
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    r = j.js("""(() => { S.noteAccueil = 0; const vite = { attente: .1 * R.patienceTable, tf: 0 };
+      for (let i = 0; i < 40; i++) noteClient(vite, false);
+      const apresVite = S.noteAccueil, r0 = reputation();
+      noteClient({ attente: R.patienceTable, tf: 0 }, true);
+      const unFache = apresVite - S.noteAccueil;
+      for (let i = 0; i < 40; i++) noteClient({ attente: .9 * R.patienceTable, tf: 0 }, false);
+      return { apresVite, unFache, lent: S.noteAccueil, r0 }; })()""")
+    assert r['apresVite'] > .13, ('une attente courte ne coûte rien', r)
+    assert 0 < r['unFache'] < .05, ('un client fâché pèse, sans tout effacer', r)
+    assert r['lent'] < 0, ('une vraie attente fait baisser l\'étoile', r)
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
