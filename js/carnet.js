@@ -20,7 +20,7 @@ addEventListener('keydown', e => {
 });
 carnetEl.querySelector('.parties-btn').onclick = () => { sauve(); location.replace(location.pathname); };
 function ouvreCarnet() { carnetOuvert = true; majPause(); carnetEl.classList.add('ouvert'); rendCarnet(); son('carte', .3); btnCarnet.classList.remove('appel'); }
-function fermeCarnet() { quitteBoutique(); carnetOuvert = false; carnetEl.classList.remove('ouvert'); majPause(); }
+function fermeCarnet() { quitteBoutique(); carnetOuvert = false; carnetEl.classList.remove('ouvert'); majPause(); rafraichitEnvie(); }
 function crochetsLibres(id) {
   const dehors = !!CATALOGUE.find(it => it.id === id)?.facade;
   const pris = Object.entries(S.murs).filter(([cle]) => cle !== id).map(([, i]) => i);
@@ -51,6 +51,7 @@ function vignette(src) {
   return c;
 }
 function rendCarnet() {
+  rafraichitEnvie();   // le Carnet se redessine après chaque achat ou vente : l'envie de Marco suit (js/envie.js)
   const tabs = carnetEl.querySelector('.onglets'), liste = carnetEl.querySelector('.liste');
   if (boutique) {   // chez l'épicier : pas d'onglets, la boutique seule
     tabs.replaceChildren(); liste.innerHTML = '';

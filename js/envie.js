@@ -17,7 +17,7 @@ const ENVIES = [
   { id: 'renovation', nom: 'rénover la salle', quoi: 'une salle rénovée' },
   { chapitre: 2 }, { chapitre: 3 }, { chapitre: 4 },
 ];
-const enFrancs = v => francs(Math.floor(Math.max(0, v) * 20) / 20);
+const enFrancs = v => francs(Math.floor(Math.max(0, v) * 20 + 1e-6) / 20);   // même arrondi que le compteur (js/ouverture.js)
 function envieAchat(e) {
   const it = CATALOGUE.find(i => i.id === e.id); if (!it) return null;
   if (e.si ? !e.si() : (it.place === 'sol' || it.place === 'rue' ? nb(it.id) : a_(it.id))) return null;
@@ -58,6 +58,7 @@ function texteEnvie() {
   objEl.classList.toggle('pret', !!envieActuelle?.pret);
   return envieTxt = envieActuelle ? 'Envie de Marco : ' + envieActuelle.txt : '';
 }
+function rafraichitEnvie() { envieVu = 0; objectif(); }   // après un achat, une vente, ou à la fermeture du Carnet (la boucle est en pause)
 objEl.onclick = () => {
   const e = envieActuelle; if (!e || enPause || pose) return;
   initSon();
@@ -98,9 +99,9 @@ function promesseDuSoir() {
 
 /* ---------------- les gains pendant l'absence ----------------
    Au retour (au moins 30 min plus tard), la maison a tourné sans Marco : avec un pizzaiolo et une serveuse, à 60 % d'un service
-   par tranche de 4 heures ; sans eux, Pietro vend quelques parts à la fenêtre (20 %). Plafonné à une nuit (10 h, 2,5 services).
+   par tranche de 4 heures ; sans eux, Pietro vend quelques parts à la fenêtre (20 %). Plafonné à 4 h, un service (choix de Samuel, 13 déc. : 10 h donnait trop).
    Le temps du jeu n'avance pas ; la réserve n'est pas touchée (la marge est comptée nette de matière, × 0,7). */
-const ABSENCE = { min: 30 * 60e3, max: 10 * 3600e3, parService: 4 * 3600e3 };
+const ABSENCE = { min: 30 * 60e3, max: 4 * 3600e3, parService: 4 * 3600e3 };
 function gainsAbsence(ms) {
   const hist = S.servicesAvec || [];
   if (!hist.length) return null;

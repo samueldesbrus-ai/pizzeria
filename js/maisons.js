@@ -271,7 +271,7 @@ function regleBilan(dettes) {
   for (const m of maisons) m.s.hier = { ...maisonDuJour(m.id).conso };
   if (autre) { partageCommuns(S, autre.s); sauveAutre(autre); }
   CARTES.bilan = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau`, titre: 'Le cahier de comptes', texte: lignes.join('\n') };
-  carte('bilan', [{ txt: impaye ? 'Fermer, sans tout payer' : 'Payer l’équipe et fermer', act: payeEtFerme }], true);
+  carte('bilan', [{ txt: impaye ? 'Fermer sans tout payer' : 'Payer et fermer', act: payeEtFerme }], true);
   sauve();
 }
 

@@ -59,7 +59,7 @@ function premierEncaissement() {
 function texteBut() {
   if (S.ouverture !== 'but' || !S.vus.petri || !S.vus.enfourne) return '';
   const but = butOuverture();
-  return 'Objectif : une 2e table · ' + francs(Math.min(but, Math.floor(S.argent * 20) / 20)) + ' / ' + francs(but);
+  return 'Objectif : une 2e table · ' + francs(Math.min(but, Math.floor(S.argent * 20 + 1e-6) / 20)) + ' / ' + francs(but);
 }
 
 /* ---------------- chiffres qui montent ---------------- */

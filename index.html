@@ -62,6 +62,7 @@ if (/(^|\.)githack\.com$/.test(location.hostname)) document.write('<base href="h
   #carte .boutons.choix button { display: flex; flex-direction: column; align-items: center; padding: 6px 10px 10px; border-radius: 16px; background: #fffaf0; color: var(--brun); flex: 0 1 112px; min-width: 0; }
   #carte .boutons.choix canvas { width: 75px; height: 90px; margin: 0 0 4px; }
   #carte .boutons.choix.nombreux { flex-wrap: wrap; gap: 6px; }
+  #carte .boutons.choix button:only-child:not(:has(canvas)) { flex: 0 1 auto; padding: 8px 22px; }   /* un seul bouton (« Payer et fermer ») : à la largeur de son texte */
   #carte .boutons.choix.nombreux button { flex: 0 1 30%; padding: 4px 4px 8px; font-size: .85em; }
   #carte .boutons.choix.nombreux canvas { width: 56px; height: 68px; }
   #carte button { font: inherit; font-size: 17px; font-weight: bold; color: var(--creme); background: var(--vert);
@@ -159,7 +160,8 @@ if (/(^|\.)githack\.com$/.test(location.hostname)) document.write('<base href="h
   body:has(#ouvrir:not([hidden])) #alertes { bottom:calc(env(safe-area-inset-bottom) + 150px); }
   body:has(#quartier-zoom:not([hidden])) #alertes { bottom:calc(env(safe-area-inset-bottom) + 182px); }
   body:has(#pose.ouverte) #alertes, body:has(#btn-carnet.cache) #alertes { display:none; }
-  #alertes .alerte { min-height:44px; max-width:156px; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:1px; text-align:right;
+  #alertes { right:max(12px, env(safe-area-inset-right)); max-width:calc(100vw - 24px); }
+  #alertes .alerte { min-height:44px; max-width:min(156px, calc(100vw - 24px)); box-sizing:border-box; overflow-wrap:anywhere; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:1px; text-align:right;
     padding:5px 12px 5px 28px; position:relative; border:2px solid var(--brun); border-radius:14px; background:var(--creme); color:var(--brun);
     font:inherit; line-height:1.15; box-shadow:0 3px 0 rgba(0,0,0,.3); cursor:pointer; animation:alerte .5s ease-out; }
   #alertes .alerte b { font-size:13.5px; } #alertes .alerte small { font-size:12px; color:#7a4a2a; }
@@ -197,6 +199,11 @@ if (/(^|\.)githack\.com$/.test(location.hostname)) document.write('<base href="h
     #carnet .solde { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
     #carnet .onglets { margin:4px -4px; }
     #carnet .sous-carnet { padding:4px 10px; }
+    /* deux colonnes d'articles et pas de « Reprendre le jeu » (la croix suffit) : on voit quatre articles d'un coup */
+    #carnet .feuille { width:min(100vw, 900px); }
+    #carnet .liste { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-content:start; }
+    #carnet .liste > .sous-carnet, #carnet .liste > :not(.article) { grid-column:1 / -1; }
+    #carnet .pied-carnet { display:none; }
   }
   button:focus-visible { outline:3px solid #253d49; outline-offset:3px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; scroll-behavior:auto !important; } }
@@ -241,42 +248,42 @@ if (/(^|\.)githack\.com$/.test(location.hostname)) document.write('<base href="h
   <button class="annule">Annuler</button><button class="ok">Poser ici</button>
 </div>
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
-  <div class="bas"><div class="parties"></div><div class="installe" hidden>Pour ne jamais perdre ta partie sur iPhone : Partager › « Sur l’écran d’accueil »</div><div class="lieu">Paris, 1964 · version de test</div></div></div>
+  <div class="bas"><div class="parties"></div><div class="installe" hidden>Sur iPhone, avant de commencer : Partager › « Sur l’écran d’accueil », puis joue depuis l’icône. Une partie commencée dans Safari ne suit pas.</div><div class="lieu">Paris, 1964 · version de test</div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <!-- le jeu : scripts classiques qui partagent la même portée, chargés dans cet ordre -->
-<script defer src="js/quartier.js?v=20261212c"></script>
-<script defer src="js/base.js?v=20261212c"></script>
-<script defer src="js/medias.js?v=20261212c"></script>
-<script defer src="js/ecran.js?v=20261212c"></script>
-<script defer src="js/chemins.js?v=20261212c"></script>
-<script defer src="js/acteurs.js?v=20261212c"></script>
-<script defer src="js/candidats.js?v=20261212c"></script>
-<script defer src="js/postes.js?v=20261212c"></script>
-<script defer src="js/carnet.js?v=20261212c"></script>
-<script defer src="js/equipe.js?v=20261212c"></script>
-<script defer src="js/paroles.js?v=20261212c"></script>
-<script defer src="js/boucle.js?v=20261212c"></script>
-<script defer src="js/journee.js?v=20261212c"></script>
-<script defer src="js/maisons.js?v=20261212c"></script>
-<script defer src="js/personnel.js?v=20261212c"></script>
-<script defer src="js/reserve.js?v=20261212c"></script>
-<script defer src="js/economie.js?v=20261212c"></script>
-<script defer src="js/gestionnaire.js?v=20261212c"></script>
-<script defer src="js/paliers.js?v=20261212c"></script>
-<script defer src="js/evenements.js?v=20261212c"></script>
-<script defer src="js/epicerie.js?v=20261212c"></script>
-<script defer src="js/histoire.js?v=20261212c"></script>
-<script defer src="js/dessin.js?v=20261212c"></script>
-<script defer src="js/rue.js?v=20261212c"></script>
-<script defer src="js/ruefront.js?v=20261212c"></script>
-<script defer src="js/commercants.js?v=20261212c"></script>
-<script defer src="js/decor.js?v=20261212c"></script>
-<script defer src="js/pieces.js?v=20261212c"></script>
-<script defer src="js/fornace.js?v=20261212c"></script>
-<script defer src="js/ouverture.js?v=20261212c"></script>
-<script defer src="js/fil.js?v=20261212c"></script>
-<script defer src="js/envie.js?v=20261212c"></script>
-<script defer src="js/demarrage.js?v=20261212c"></script>
-<script defer src="js/accueil.js?v=20261212c"></script>
+<script defer src="js/quartier.js?v=20261213a"></script>
+<script defer src="js/base.js?v=20261213a"></script>
+<script defer src="js/medias.js?v=20261213a"></script>
+<script defer src="js/ecran.js?v=20261213a"></script>
+<script defer src="js/chemins.js?v=20261213a"></script>
+<script defer src="js/acteurs.js?v=20261213a"></script>
+<script defer src="js/candidats.js?v=20261213a"></script>
+<script defer src="js/postes.js?v=20261213a"></script>
+<script defer src="js/carnet.js?v=20261213a"></script>
+<script defer src="js/equipe.js?v=20261213a"></script>
+<script defer src="js/paroles.js?v=20261213a"></script>
+<script defer src="js/boucle.js?v=20261213a"></script>
+<script defer src="js/journee.js?v=20261213a"></script>
+<script defer src="js/maisons.js?v=20261213a"></script>
+<script defer src="js/personnel.js?v=20261213a"></script>
+<script defer src="js/reserve.js?v=20261213a"></script>
+<script defer src="js/economie.js?v=20261213a"></script>
+<script defer src="js/gestionnaire.js?v=20261213a"></script>
+<script defer src="js/paliers.js?v=20261213a"></script>
+<script defer src="js/evenements.js?v=20261213a"></script>
+<script defer src="js/epicerie.js?v=20261213a"></script>
+<script defer src="js/histoire.js?v=20261213a"></script>
+<script defer src="js/dessin.js?v=20261213a"></script>
+<script defer src="js/rue.js?v=20261213a"></script>
+<script defer src="js/ruefront.js?v=20261213a"></script>
+<script defer src="js/commercants.js?v=20261213a"></script>
+<script defer src="js/decor.js?v=20261213a"></script>
+<script defer src="js/pieces.js?v=20261213a"></script>
+<script defer src="js/fornace.js?v=20261213a"></script>
+<script defer src="js/ouverture.js?v=20261213a"></script>
+<script defer src="js/fil.js?v=20261213a"></script>
+<script defer src="js/envie.js?v=20261213a"></script>
+<script defer src="js/demarrage.js?v=20261213a"></script>
+<script defer src="js/accueil.js?v=20261213a"></script>
 </body>
 </html>
