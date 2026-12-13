@@ -3,12 +3,12 @@
 // Ton : tendre, film d'époque, avec des pointes d'humour. Répliques courtes (bulle de téléphone).
 
 // ---------------- calendrier et météo ----------------
-// Le jour 1 est le lundi 1er juin 1964. La météo est tirée une fois par jour (toujours la même pour un jour donné).
+// Le jour 1 est le lundi 1er juin 1964 ; les ellipses de saison avancent la date par semaines entières (decalageCalendrier, js/saisons.js). La météo est tirée une fois par jour (toujours la même pour un jour donné).
 const PREMIER_JOUR = new Date(1964, 5, 1);
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const JOURS_SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const dateDuJour = (j = S.jour || 1) => new Date(1964, 5, j);
-const dateTexte = (d = dateDuJour()) => `${JOURS_SEMAINE[d.getDay()]} ${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]} 1964`;
+const dateDuJour = (j = S.jour || 1) => new Date(1964, 5, j + (typeof decalageCalendrier === 'function' ? decalageCalendrier() : 0));
+const dateTexte = (d = dateDuJour()) => `${JOURS_SEMAINE[d.getDay()]} ${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`;
 const entre = (debut, fin, d = dateDuJour()) => d >= debut && d <= fin;
 function meteoDuJour(j = S.jour || 1) {
   const r = Math.abs(Math.sin(j * 12.9898 + 4.1414) * 43758.5453) % 1;

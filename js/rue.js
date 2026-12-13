@@ -187,7 +187,7 @@ function synchroniseQuartier() {
   const rueA = typeof dansRueA === 'function' && dansRueA();   // dehors, dans la rue des Acacias (de face)
   document.body.classList.toggle('dans-quartier', rueActive || rueA || !!dansPiece);
   document.body.classList.toggle('rue-a', rueA);
-  const lieu = dansPiece ? pieceActuelle().lieu : rueA ? 'Rue des Acacias <small>Paris · 1964</small>' : 'Rue des Lilas <small>Paris · 1964</small>';
+  const an = dateDuJour().getFullYear(), lieu = dansPiece ? pieceActuelle().lieu : rueA ? `Rue des Acacias <small>Paris · ${an}</small>` : `Rue des Lilas <small>Paris · ${an}</small>`;
   const dehors = rueActive || rueA || !!dansPiece;
   if (dehors && (nomLieu.innerHTML !== lieu || !nomLieuVu)) montreNomLieu();   // le nom s'affiche en arrivant, puis s'efface
   nomLieuVu = dehors;
