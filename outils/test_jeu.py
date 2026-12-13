@@ -943,10 +943,10 @@ def t_fil(nav):
     assert 'nonna' in j.js("document.querySelector('#carte.ouverte h2')?.textContent || ''"), 'lettre du dimanche'
     j.ferme_cartes()
     assert j.js("S.fil.reve === true && S.fil.lettres === 1")
-    # chapitre 4 : l'envie devient « Faire venir la Mamma »
+    # chapitre 4 : de quoi voir venir (la Mamma ne vient qu'à la vraie fin, js/suite.js)
     j.js("S.chapitre = 4; S.achats = {...S.achats, pizzaiolo: 1, giulia: 1, four2: 1, toni: 1, cloison: 1, renovation: 1}; S.meubles.push({type: 'table', x: 300, y: 900}, {type: 'table', x: 700, y: 900}); S.fornace = {etape: 'ouverte'}")
     j.p.wait_for_timeout(700)
-    assert 'Mamma' in j.js("document.getElementById('objectif').textContent"), j.js("document.getElementById('objectif').textContent")
+    assert 'voir venir' in j.js("document.getElementById('objectif').textContent"), j.js("document.getElementById('objectif').textContent")
     j.fin()
     # gains pendant l'absence : une partie quittée il y a 8 heures
     j = Partie(nav, '?direct&neuf')
@@ -1048,6 +1048,83 @@ def t_trottoir_acacias(nav):
     j.capture('acacias-apres'); apres = Image.open(CAPTURES / 'acacias-apres.png').convert('RGB').crop(zone())
     assert sum(ImageStat.Stat(ImageChops.difference(avant, apres)).mean) > 30, 'la jardinière se voit de la rue'
     j.fin()
+def t_suite(nav):
+    """La suite de l'histoire (js/suite.js) : Giulia par l'histoire, la bague par mandats, la fin de saison sans la Mamma,
+    le triporteur, l'épicerie de Giuseppe, les Boulevards et les fins."""
+    j = Partie(nav, '?direct&neuf&vitesse=4')
+    j.ferme_cartes()
+    j.js("S.vus = {...S.vus, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1}; S.ouverture = 'fini'; S.argent = 40")
+    # jour 2 : Giulia frappe d'elle-même
+    j.js("S.quartierDebloque = true; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('jeune femme')", 5)
+    j.capture('suite-giulia')
+    j.p.click("#carte button:has-text('engager')"); j.ferme_cartes()
+    assert j.js("S.achats.giulia === 1 && equipe.some(a => a.nom === 'giulia')"), 'Giulia engagée sans frais'
+    assert j.js("S.argent") == 40
+    # dimanche 7 : la bague devient une dette ; dimanche 14 : un mandat
+    j.js("S.fil = {enveloppe: 'cachee', pardessus: 'porte'}; S.jour = 6; nouveauJour()")
+    assert 'bague' in j.js("document.querySelector('#carte.ouverte h2')?.textContent || ''").lower()
+    j.ferme_cartes()
+    assert j.js("S.fil.dette") == 300
+    j.js("S.argent = 200; S.jour = 13; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte')", 5)
+    j.p.click("#carte button:has-text('100')"); j.ferme_cartes()
+    assert j.js("S.fil.dette === 200 && S.argent === 100"), j.js("[S.fil.dette, S.argent]")
+    # la fin de la première saison : un dimanche au chapitre 3, La Fornace ouverte, sans la Mamma
+    j.js("S.chapitre = 3; S.fornace = {etape: 'ouverte'}; S.jour = 20; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Ce qui est à lui'", 5)
+    t = j.js("document.querySelector('#carte p').textContent")
+    assert 'train' not in t and '200' in t, t
+    j.capture('suite-saison'); j.ferme_cartes()
+    assert j.js("partieHistoire()") == 3
+    # partie 3 : le triporteur, les livraisons au cahier
+    j.js("S.argent = 150; S.achats.toni = 1; S.equipe.toni = 'toni'; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('triporteur')", 5)
+    j.capture('suite-triporteur')
+    j.p.click("#carte button:has-text('Lulu')"); j.ferme_cartes()
+    assert j.js("S.suite.tri.etape") == 'achete'
+    j.js("nouveauJour(); recettesSuite()")
+    assert any('livraison' in l for l in j.js("lignesSuite()")), j.js("lignesSuite()")
+    j.js("S.suite.tri.jours = 5; S.serieSalaires = 5")
+    assert j.js("suitePrete(3)")
+    # partie 4 : l'épicerie de Giuseppe
+    j.ferme_cartes(); j.js("S.suite.tri.paquets = 'non'; S.suite.pere = 'goute'; S.chapitre = 4; S.argent = 500; S.jour = 23; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('Giuseppe')", 5)
+    j.p.click("#carte button:has-text('Reprendre')"); j.ferme_cartes()
+    j.js("nouveauJour()"); j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('fournisseurs')", 5)
+    j.p.click("#carte button:has-text('Avec factures')"); j.ferme_cartes()
+    assert j.js("S.suite.epi.etape === 'reprise' && S.suite.epi.factures === 'avec'")
+    # partie 5 : les Boulevards, la table de famille (bague rachetée, Giulia proche)
+    j.js("S.suite.epi.rivaux = 'non'; S.chapitre = 5; S.fil.dette = 0; S.giulia = {...etatGiulia(), pas: 6}; S.jour = 29; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent.includes('Delorme')", 5)
+    j.p.click("#carte button:has-text('Économiser')"); j.ferme_cartes()
+    j.js("S.suite.bd.associe = 'non'; S.argent = 1300; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Signer le bail'", 5)
+    j.p.click("#carte button:has-text('Signer')"); j.ferme_cartes()
+    j.js("nouveauJour(); nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'La table de famille'", 5)
+    t = j.js("document.querySelector('#carte p').textContent")
+    assert 'bague' in t and 'Turinois' in t, t
+    j.capture('suite-table'); j.ferme_cartes()
+    assert j.js("S.suite.fin") == 'table'
+    j.fin()
+    # le patron des Boulevards : l'associé de Nino
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    j.js("S.vus = {...S.vus, encaisse: 1}; S.ouverture = 'fini'; S.quartierDebloque = true; S.fil = {finVue: true, lettres: 4, dette: 100}; S.fornace = {etape: 'ouverte'}; S.histoireMarco = {scene: 'fin', issue: 'pacte'}; S.chapitre = 5; S.achats.giulia = 1; S.equipe = {giulia: 'giulia'}; S.suite = {giulia: 'engagee', saison: 1, tri: {etape: 'achete', jour: 1, jours: 9, paquets: 'oui', de: 'nino'}, pere: 'froid', epi: {etape: 'reprise', jour: 2, jours: 9, factures: 'sans', rivaux: 'oui', caisses: 'tu'}, bd: {etape: 'signe', jourSigne: 1, associe: 'oui'}}; S.jour = 3; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Le patron des Boulevards'", 5)
+    j.capture('suite-patron'); j.ferme_cartes()
+    assert j.js("S.suite.fin === 'patron' && !giuliaEngagee()")
+    j.js("S.jour = 5; recettesSuite()")
+    assert any('associé' in l for l in j.js("lignesSuite()"))
+    j.fin()
+    # la petite maison : rester dans le quartier, le mariage du dimanche
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    j.js("S.vus = {...S.vus, encaisse: 1}; S.ouverture = 'fini'; S.quartierDebloque = true; S.fil = {finVue: true, lettres: 4, dette: 0}; S.fornace = {etape: 'ouverte'}; S.chapitre = 5; S.achats.giulia = 1; S.equipe = {giulia: 'giulia'}; S.giulia = {...etatGiulia(), pas: 7}; S.suite = {giulia: 'engagee', saison: 1, tri: {etape: 'achete', jour: 1, jours: 9, paquets: 'non'}, epi: {etape: 'reprise', jour: 2, jours: 9, factures: 'avec', rivaux: 'non'}, bd: {etape: 'reste', jourReste: 3}}; S.jour = 6; nouveauJour()")
+    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'La petite maison'", 5)
+    assert 'mariage' in j.js("document.querySelector('#carte p').textContent")
+    j.capture('suite-petite'); j.fin()
 
 def t_avis(nav):
     """L'avis des clients : une attente courte ne coûte rien, une longue attente et un client fâché font baisser l'étoile ; la note est lissée."""
@@ -1076,7 +1153,7 @@ if __name__ == '__main__':
             try:
                 TESTS[nom](nav); print(f'ok     {nom} ({time.time() - t0:.0f} s)', flush=True)
             except Exception as e:
-                import traceback; ligne = traceback.extract_tb(e.__traceback__)[-1].lineno
+                import traceback; ligne = [f for f in traceback.extract_tb(e.__traceback__) if f.name.startswith('t_')][-1].lineno
                 echecs += 1; print(f'ÉCHEC  {nom} (ligne {ligne}) : {(str(e) or repr(e)).splitlines()[0][:300]}', flush=True)
         nav.close()
     srv.shutdown()

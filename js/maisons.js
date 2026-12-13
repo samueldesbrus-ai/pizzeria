@@ -170,6 +170,7 @@ function precoche(dettes, caisse) {   // dans l'ordre, tant que la caisse suffit
 }
 function ouvreBilan() {
   bilanEnCours = true;
+  recettesSuite();   // le triporteur, l'épicerie, les Boulevards (js/suite.js)
   const dettes = dettesDuSoir(), total = dettes.reduce((t, d) => t + d.montant, 0);
   precoche(dettes, S.argent);
   if (total <= S.argent + 1e-9) { regleBilan(dettes); return; }
@@ -263,6 +264,7 @@ function regleBilan(dettes) {
   S.servisTotal = (S.servisTotal || 0) + j.servis;
   // le chapitre compte l'exploitation seule (décision de Samuel, 11 déc.) : recettes moins courses, salaires et loyers dus ; les meubles achetés n'en font pas un soir perdu
   const exploitation = j.recettes - (j.courses || 0) - dettes.filter(d => d.type === 'salaire' || d.type === 'loyer').reduce((t, d) => t + (d.montant || 0), 0);
+  lignes.push(...lignesSuite());
   const pensee = chapitreDuSoir(exploitation, tousPayes); if (pensee) lignes.push(pensee);   // l'ascension de Marco : une pensée, pas une liste
   lignes.push(...filDuSoir(), 'Demain : ' + promesseDuSoir());   // le fil de Naples et la promesse du soir (js/fil.js, js/envie.js)
   // faillite : loyer d'une maison impayé deux samedis, ou son équipe impayée trois soirs, caisse vide et plus de crédit

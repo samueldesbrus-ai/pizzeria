@@ -5,8 +5,8 @@
 //   soir 1 : une enveloppe sans timbre sous la porte (la brûler ou la cacher) ;
 //   jour 3, avant l'ouverture : le monsieur en pardessus attend, assis dans la salle fermée ;
 //   les jeudis : il repasse devant la vitre (une ligne du cahier) ; plus tard, Nino vient le jeudi (js/histoire.js) ;
-//   les dimanches : une lettre de la Mamma (l'enjeu de cœur : la bague de la nonna, la faire venir à Paris) ;
-//   la fin de la saison : la Mamma descend du train, quand Marco a atteint le chapitre 5.
+//   les dimanches : une lettre de la Mamma (l'enjeu de cœur : la bague de la nonna, à racheter par mandats ; alors la Mamma pourra venir) ;
+//   la fin de la première saison (js/suite.js) : un dimanche au chapitre 3, sans la Mamma, qui ne vient qu'à la vraie fin.
 // État commun aux deux maisons : S.fil (dans COMMUNS).
 
 const JOUR_PARDESSUS = 3;
@@ -37,7 +37,8 @@ function nuitFil() {   // appelé quand l'équipe est rentrée et que la rue s'e
 function matinFil() {   // appelé par nouveauJour ; rend une phrase pour l'annonce du matin, ou ''
   if (!filActif()) return '';
   const f = fil();
-  if (f.finVue !== true && (S.chapitre || 1) >= 5 && estDimanche() && f.lettres >= 1) { finDeSaison(); return ''; }
+  if (f.finVue !== true && (S.chapitre || 1) >= 3 && fornaceOuverte() && estDimanche() && f.lettres >= 1) { finDePremiereSaison(); return ''; }   // sans la Mamma (js/suite.js)
+  if (estDimanche() && dimancheSuite()) return '';   // la suite a une scène à jouer ce dimanche (js/suite.js)
   if (estDimanche() && S.jour >= 7) { lettreMamma(); return ''; }
   if (f.enveloppe && !f.pardessus && !f.visiteur && S.jour >= JOUR_PARDESSUS && RESTAURANT === 'pizzeria' && !S.bouibouiVendu && TABLES.length) {
     f.visiteur = { jour: S.jour }; sauve();
@@ -71,23 +72,14 @@ function agitFil() {
 }
 
 // ---------------- les dimanches : les lettres de la Mamma ----------------
+// Les textes et les mandats pour racheter la bague de la nonna : js/suite.js (lettresDeNaples, choixMandats).
 function lettreMamma() {
-  const f = fil(), n = f.lettres || 0, h = S.histoireMarco || sauveLue(cleRestaurant('trattoria')).histoireMarco;
-  const ninoVenu = !!h && h.scene !== 'huile';
-  const textes = [
-    ['La bague de la nonna', '« Mon Marco, la bague de ta nonna a payé ton billet : je ne la regrette pas. Un monsieur est venu demander ton adresse. J’ai dit Lyon. Mange. » Marco plie la lettre. Un jour, il la fera venir à Paris.'],
-    ['Le four de ton père', '« Le four de ton père est rallumé. Ce sont eux qui l’ont pris. La nuit, ils n’y cuisent pas du pain. Ne reviens pas, mon fils. Pas encore. »'],
-    ninoVenu ? ['La mère de Nino', '« La mère de Nino dit qu’il est à Paris, et qu’il a de l’argent. Méfie-toi de lui comme de la mer en mars. Il était gentil, petit. Les gentils, ils les prennent en premier. »']
-      : ['Le train de nuit', '« J’ai mis de côté pour le train. Il manque encore beaucoup. Toi, ne m’envoie rien : garde pour ta maison. Et dis-moi si elle a des nappes. »'],
-    h?.issue === 'pacte' ? ['« On m’a dit »', '« On m’a dit que tu gardes une table pour eux, le jeudi. Je n’ai pas répondu. Ton père aussi avait commencé par une table. »']
-      : h?.issue === 'rupture' || h?.issue === 'epicerie' ? ['« On m’a dit »', '« On m’a dit que tu leur as tenu tête. Je n’ai pas dormi, et puis j’ai ri toute seule dans la cuisine. Ton père aurait fait pareil, s’il avait osé. »']
-      : ['Les nappes', '« J’ai rêvé de ta trattoria. Il y avait des nappes blanches, et ta sœur qui riait. Écris-moi la couleur des nappes. »'],
-  ];
-  if (n >= textes.length) return;
-  const [titre, texte] = textes[n];
-  f.lettres = n + 1; if (n === 0) f.reve = true; sauve();
+  const f = fil(), n = f.lettres || 0, l = lettresDeNaples();
+  if (!l) return;
+  const [titre, texte, merci] = l;
+  f.lettres = n + 1; f.lettreJour = S.jour; if (n === 0) { f.reve = true; f.dette ??= SUITE_PRIX.dette; } sauve();
   CARTES.filLettre = { sur: `Dimanche · Lettre de Naples`, titre, texte, perso: 'marco' };
-  carte('filLettre', [{ txt: n === 0 ? 'Un jour, Mamma.' : 'Ranger la lettre' }], true);
+  carte('filLettre', n === 0 ? [{ txt: merci }] : choixMandats(), true);
 }
 
 // ---------------- le cahier du soir : ce que le fil y laisse ----------------
@@ -113,13 +105,4 @@ function filDuSoir() {
   return l;
 }
 
-// ---------------- la fin de la saison ----------------
-function finDeSaison() {
-  const f = fil(), h = S.histoireMarco || sauveLue(cleRestaurant('trattoria')).histoireMarco;
-  f.finVue = true; sauve();
-  const fond = h?.issue === 'pacte' ? ' Au fond de la salle, la table du jeudi est vide. Elle demande pourquoi. Marco ne répond pas.'
-    : ' Elle s’arrête devant la table du fond, celle que personne ne réserve plus, et s’y assied la première.';
-  CARTES.filFin = { sur: 'Gare de Lyon · Fin de la première saison', titre: 'La Mamma est à Paris', perso: 'marco',
-    texte: 'Elle descend du train de 7 h 12 avec une valise et un bocal de tomates. Elle regarde l’enseigne, la salle, l’équipe, et ne dit rien. Puis elle retrousse ses manches.' + fond };
-  carte('filFin', [{ txt: 'Continuer à jouer' }], true);
-}
+// La fin de la première saison, sans la Mamma (décision du 13 déc.) : finDePremiereSaison, js/suite.js.

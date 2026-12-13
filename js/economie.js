@@ -112,11 +112,11 @@ const CHAPITRES = [
     mot: 'Trois soirs de suite, la caisse a fini plus lourde que le matin. Marco ne compte plus chaque pièce. Il se surprend à regarder la salle comme une maison.' },
   { nom: 'Faire marcher la boutique', fin: () => reputation() >= 2.2 && (S.servisTotal || 0) >= 80,
     mot: 'On vient de loin, maintenant, pour sa pâte. Marco pense à ceux qui travaillent avec lui. Giulia rit d’un client ; il voudrait que ce rire reste dans la maison.' },
-  { nom: 'Faire vivre ses amis', fin: () => equipe.length + (autreRestaurant() ? equipeDe(autreRestaurant().s).length : 0) >= 3 && (S.serieSalaires || 0) >= 5,   // les employés des deux maisons
+  { nom: 'Faire vivre ses amis', fin: () => equipe.length + (autreRestaurant() ? equipeDe(autreRestaurant().s).length : 0) >= 3 && (S.serieSalaires || 0) >= 5 && suitePrete(3),   // les employés des deux maisons ; le triporteur livre depuis 4 jours (js/suite.js)
     mot: 'Cinq soirs que tout le monde est payé à l’heure. Toni s’est acheté une montre. Marco pense à la Mamma, à ce qu’il laissera un jour. Et à qui il le laissera.' },
-  { nom: 'L’héritage', fin: () => !!sauveLue(cleRestaurant('trattoria')).vus?.encaisse && S.argent >= 600,
+  { nom: 'L’héritage', fin: () => !!sauveLue(cleRestaurant('trattoria')).vus?.encaisse && S.argent >= 600 && suitePrete(4),   // l'épicerie de Giuseppe tourne depuis 4 jours (js/suite.js)
     mot: 'Deux maisons, et de quoi voir venir. Dans le quartier, on dit « chez Marco » comme on dit « la boulangerie ». Il ne reste qu’une chose qu’il n’ose pas demander.' },
-  { nom: 'Devenir incontournable', fin: () => false, mot: '' },
+  { nom: 'Devenir incontournable', fin: () => false, mot: '' },   // les Boulevards et les fins : js/suite.js
 ];
 function chapitreDuSoir(gain, tousPayes) {
   S.serieGains = gain > 0 ? (S.serieGains || 0) + 1 : 0;

@@ -214,11 +214,12 @@ function nouveauJour() {
     S.quartierDebloque = true; demandeQuartier(); carte('quartier');
   }
   const fornace = matinFornace(), filMatin = matinFil();   // le fil de Naples : le pardessus, les lettres du dimanche (js/fil.js)   // le bail, les travaux de La Fornace (js/fornace.js)
+  const suiteMatin = matinSuite();   // Giulia, le triporteur, l'épicerie, les Boulevards, les fins (js/suite.js)
   arriveeCandidats();   // les dix nouveaux, le matin où Marco a la trattoria (js/candidats.js)
   sauve();
   systemeDuMatin();   // un système nouveau, si le chapitre est atteint (js/paliers.js)
   const courses = [livraisonPietro(), coursesDuMatin()].filter(Boolean).join(' ') || null, rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
-  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : '') + (fornace ? ' ' + fornace : '') + (filMatin ? ' ' + filMatin : ''));
+  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : '') + (fornace ? ' ' + fornace : '') + (filMatin ? ' ' + filMatin : '') + (suiteMatin ? ' ' + suiteMatin : ''));
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';
