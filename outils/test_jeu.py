@@ -981,6 +981,54 @@ def t_nino_jeudi(nav):
     j.fin()
 
 
+def t_reglages(nav):
+    """Réglages de l'accueil (son, vibrations) et code de partie : copier une partie, la reprendre dans un autre emplacement (bilan du 13 déc.)."""
+    j = Partie(nav, '?neuf')
+    j.p.locator('#accueil .partie').first.locator('button.jouer').click(force=True)
+    j.attend("document.querySelector('#carte.ouverte')"); j.ferme_cartes()
+    j.js("S.argent = 123; sauve()")
+    j.p.goto(f'http://127.0.0.1:{PORT}/'); j.attend("document.querySelector('#accueil .reglages button')")
+    son = j.p.locator('#accueil .reglages button').first
+    assert son.inner_text() == 'Son : oui'
+    son.click(force=True)
+    assert j.p.locator('#accueil .reglages button').first.inner_text() == 'Son : non'
+    assert j.js("JSON.parse(localStorage.getItem('pizzeria.reglages')).son === false")
+    j.js("initSon()"); assert j.js("MAITRE.gain.value") == 0, 'son coupé : volume général à 0'
+    # copier le code de la partie 1
+    j.p.locator('#accueil .partie').first.locator('button.code').click(force=True)
+    code = j.js("document.querySelector('#accueil .transfert textarea').value")
+    assert code.startswith('MMC1:') and j.js("!document.querySelector('#accueil .transfert').hidden")
+    j.capture('reglages-code')
+    j.p.click('#accueil .transfert .annuler')
+    # le reprendre dans l'emplacement 2
+    j.p.locator('#accueil .partie').nth(1).locator('button.code').click(force=True)
+    j.p.fill('#accueil .transfert textarea', 'n’importe quoi'); j.p.click('#accueil .transfert .ok')
+    assert 'ne marche pas' in j.p.inner_text('#accueil .transfert p')
+    j.p.fill('#accueil .transfert textarea', code); j.p.click('#accueil .transfert .ok')
+    j.p.wait_for_function("typeof S !== 'undefined' && S && PARTIE === 2", timeout=20000); j.p.wait_for_timeout(500)
+    assert abs(j.js("S.argent") - 123) < .01, j.js("S.argent")
+    assert j.js("REGLAGES.son === false"), 'le réglage suit le rechargement'
+    j.fin()
+
+
+def t_etoile(nav):
+    """Chapitre 2 : l'envie de Marco vise l'étoile par un achat de déco précis ; l'étoile qui compte est la mieux notée des maisons (bilan du 13 déc.)."""
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    j.js("S.vus = {...S.vus, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1}; S.ouverture = 'fini'; S.chapitre = 2; S.argent = 5")
+    j.js("S.achats = {...S.achats, pizzaiolo: 1, giulia: 1, four2: 1}; S.meubles.push({type: 'table', x: 300, y: 900}, {type: 'table', x: 700, y: 900})")
+    j.p.wait_for_timeout(700)
+    t = j.js("document.getElementById('objectif').textContent")
+    assert '★' in t and '2,2' in t and 'affiche' in t.lower(), t   # l'affiche : la plus d'étoile pour le prix
+    j.p.click('#objectif'); j.attend("carnetOuvert && ongletCarnet === 'deco'", 5)
+    j.capture('etoile-envie')
+    j.js("fermeCarnet()")
+    j.js("S.bonusRep = 1.5"); j.p.wait_for_timeout(700)
+    assert '★' not in j.js("document.getElementById('objectif').textContent"), 'étoile atteinte : l’envie passe au prochain achat'
+    assert j.js("repChapitre() >= ETOILE_CHAPITRE")
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

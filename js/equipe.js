@@ -156,7 +156,7 @@ function ia(a, dt) {
 /* ---------------- joueur automatique (vérification) ---------------- */
 let pil = { chemin: [], k: '' }, pilIdx = 0;
 const PLAN_PIL = [['table', { x: 410, y: 1380 }], ['affiche'], ['pizzaiolo'], ['marinara'], ['four2'], ['ardoise', { x: 720, y: 1900 }], ['giulia'], ['photo'], ['toni'],
-  ['cloison'], ['table', { x: 760, y: 1080 }], ['plante', { x: 940, y: 1490 }], ['albert'], ['table', { x: 700, y: 1330 }], ['napoletana'], ['serveuse2'], ['caisse2'], ['cuisine2'], ['commis2'], ['serveuse3'], ['four4']];
+  ['cloison'], ['guirlande'], ['table', { x: 760, y: 1080 }], ['plante', { x: 940, y: 1490 }], ['tableau'], ['albert'], ['table', { x: 700, y: 1330 }], ['napoletana'], ['serveuse2'], ['caisse2'], ['cuisine2'], ['commis2'], ['serveuse3'], ['four4']];
 function pilAchat() {
   if (pilIdx >= PLAN_PIL.length || S.chantiers.length || pose || carteEl.classList.contains('ouverte')) return;
   const [id, ou] = PLAN_PIL[pilIdx];
