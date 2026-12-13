@@ -15,7 +15,7 @@ const ENVIES = [
   { id: 'toni', nom: 'un commis' },
   { id: 'cloison', nom: 'abattre la cloison', quoi: 'la cloison abattue' },
   { id: 'renovation', nom: 'rénover la salle', quoi: 'une salle rénovée' },
-  { chapitre: 2 }, { chapitre: 3 }, { chapitre: 4 },
+  { chapitre: 2 }, { suite: true }, { chapitre: 3 }, { chapitre: 4 },   // la suite : triporteur, épicerie, Boulevards (js/suite.js)
 ];
 const enFrancs = v => francs(Math.floor(Math.max(0, v) * 20 + 1e-6) / 20);   // même arrondi que le compteur (js/ouverture.js)
 function envieAchat(e) {
@@ -39,16 +39,16 @@ function envieChapitre(n) {
   if (n === 1) return { txt: `trois bons soirs d’affilée · ${Math.min(3, S.serieGains || 0)} / 3`, aide: 'Un bon soir : les recettes couvrent les courses, les salaires et le loyer. Les meubles achetés ne comptent pas.' };
   if (n === 2) return { txt: `★ 2,2 et 80 servis · ★ ${virgule(reputation())} · ${Math.min(80, S.servisTotal || 0)} / 80`, aide: 'La réputation monte avec la déco, les travaux et des clients bien servis.' };
   if (n === 3) return { txt: `3 employés payés 5 soirs · ${Math.min(5, S.serieSalaires || 0)} / 5`, aide: 'Les deux maisons comptent. Un soir sans tout payer remet la série à zéro.' };
-  if (n === 4) return { txt: `${S.fil?.reve ? 'faire venir la Mamma' : 'de quoi voir venir'} · ${enFrancs(Math.min(S.argent, 600))} / 600 F`, aide: 'Avec La Fornace ouverte et 600 F en caisse, le soir venu.' };
+  if (n === 4) return { txt: `de quoi voir venir · ${enFrancs(Math.min(S.argent, 600))} / 600 F`, aide: 'Avec La Fornace ouverte, l’épicerie qui tourne et 600 F en caisse, le soir venu.' };
   return null;
 }
 function envieDeMarco() {
   if (!S.vus.encaisse || premiereMinute()) return null;
   for (const e of ENVIES) {
-    const r = e.chapitre ? envieChapitre(e.chapitre) : e.fornace ? envieFornace() : envieAchat(e);
+    const r = e.suite ? envieSuite() : e.chapitre ? envieChapitre(e.chapitre) : e.fornace ? envieFornace() : envieAchat(e);
     if (r) return r;
   }
-  return S.fil?.finVue ? { txt: 'rien. Il est chez lui, à Paris.' } : null;
+  return S.suite?.fin ? { txt: 'rien. Il est chez lui, à Paris.' } : null;
 }
 let envieActuelle = null, envieVu = 0, envieTxt = '';
 function texteEnvie() {
@@ -86,8 +86,9 @@ function promesseDuSoir() {
   const sys = SYSTEMES.find(x => x.chapitre <= (S.chapitre || 1) && !systemesOuverts()[x.id]);
   if (sys) return PROMESSES_SYSTEMES[sys.id];
   if (fornace === 'travaux' && Object.values(S.fornace?.chantiers || {}).some(c => c.fin === j)) return 'Pujol aura fini un chantier à La Fornace.';
-  if (filActif() && d.getDay() === 0 && (S.chapitre || 1) >= 5 && !f.finVue && f.lettres) return 'dimanche. Un télégramme est arrivé de Naples : « Train de 7 h 12. »';
-  if (filActif() && d.getDay() === 0 && j >= 7 && (f.lettres || 0) < 4) return 'dimanche : le facteur apporte une lettre de Naples.';
+  if (filActif() && d.getDay() === 0 && (S.chapitre || 1) >= 3 && fornaceOuverte() && !f.finVue && f.lettres) return 'dimanche. Les deux rideaux resteront baissés : Marco fera le tour de ce qui est à lui.';
+  if (filActif() && d.getDay() === 0 && j >= 7 && (f.lettres || 0) < 8) return 'dimanche : le facteur apporte une lettre de Naples.';
+  if (S.suite?.bd?.etape === 'signe') return 'l’inauguration des Boulevards approche. Pujol jure que les miroirs seront prêts.';
   if (d.getDay() === 4 && fornace === 'ouverte' && h && h.scene !== 'fin') return h.jourScene ? 'c’est jeudi. Nino a dit qu’il repasserait.' : 'c’est jeudi. On dit qu’un vieil ami de Naples cherche Marco.';
   if (d.getDay() === 4 && filActif() && f.pardessus && (f.jeudis || 0) < 3 && !(h && h.scene !== 'huile')) return 'c’est jeudi. Le monsieur en pardessus aime les jeudis.';
   if (d.getDay() === 6) return `samedi : Madame Lefèvre passe pour le loyer (${francs(lesMaisons().reduce((t, m) => t + (LOYER[m.id] || 0), 0))}).`;
