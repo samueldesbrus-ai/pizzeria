@@ -160,6 +160,7 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Sans Lino, Marco peut prendre un pâton pour charger le second four (`fourLibrePourMarco`).
 - Plan de pétrissage sans extension : plus d'image « table garnie » (une pizza géante) ; les pâtes étalées se dessinent une à une, à leur taille.
 - Poses assises de repli (`assiseMarche`) : coupe aux trois quarts de la hauteur (et non plus à 60 %, qui ne gardait que la tête des personnages chibi).
+- 13 déc. : vu de dos (tabouret du boui-boui surtout), le repli ne coupe plus net à la taille : le bas du corps est gardé, écrasé à 30 % de sa hauteur (cuisses en raccourci vers la table), fondu sur 6 px seulement, et le client descend de 60 % de cette hauteur pour reposer sur l'assise. Concerne les vingt habitants du lot 4 sans pose assise (moustachu, bouquiniste, hippie…).
 
 ## La nuit dehors
 - Après le départ de l'équipe (`nuitDehors()`, js/quartier.js) : commerçants rentrés (on ne leur parle plus, pas de courses chez Giuseppe), plus de chien ni de pigeons, un seul piéton (l'agent qui fait sa ronde ; la concierge sur la rue de face).

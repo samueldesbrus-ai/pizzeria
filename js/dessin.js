@@ -41,17 +41,21 @@ function assiseMarche(nom, vue) {
   const a = g.getImageData(0, 0, m.w, m.h).data; let haut = 0;
   for (let y = 0; y < m.h && !haut; y++) for (let x = 0; x < m.w; x++) if (a[(y * m.w + x) * 4 + 3] > 60) { haut = y; break; }
   const hanches = Math.round(haut + (m.ay - haut) * .76);   // corps de chibi : la tête fait près de la moitié de la hauteur, les hanches sont aux trois quarts
-  const r = document.createElement('canvas'); r.width = m.w; r.height = hanches; const rg = r.getContext('2d');
-  rg.drawImage(c, 0, 0);
+  // Vu de dos, les cuisses partent vers la table : on garde le bas du corps écrasé (raccourci) au lieu de couper net à la taille,
+  // pour que le client repose sur son tabouret au lieu d'y flotter coupé.
+  const cuisses = vue === 'dos' ? Math.round((m.ay - hanches) * .3) : 0, fond = vue === 'dos' ? 6 : 16;
+  const r = document.createElement('canvas'); r.width = m.w; r.height = hanches + cuisses; const rg = r.getContext('2d');
+  rg.drawImage(c, 0, 0, m.w, hanches, 0, 0, m.w, hanches);
+  if (cuisses) rg.drawImage(c, 0, hanches, m.w, m.ay - hanches, 0, hanches, m.w, cuisses);
   rg.globalCompositeOperation = 'destination-out';
-  const fondu = rg.createLinearGradient(0, hanches - 16, 0, hanches); fondu.addColorStop(0, 'rgba(0,0,0,0)'); fondu.addColorStop(1, '#000');
-  rg.fillStyle = fondu; rg.fillRect(0, hanches - 16, m.w, 16);
-  return (ASSIS_MARCHE[k] = { img: r, ax: m.ax, d: m.d });
+  const fondu = rg.createLinearGradient(0, r.height - fond, 0, r.height); fondu.addColorStop(0, 'rgba(0,0,0,0)'); fondu.addColorStop(1, '#000');
+  rg.fillStyle = fondu; rg.fillRect(0, r.height - fond, m.w, fond);
+  return (ASSIS_MARCHE[k] = { img: r, ax: m.ax, d: m.d, cuisses: cuisses / m.d });
 }
 function assisDepuisMarche(c, ms) {
   const { siege, x, y } = c.place, a = assiseMarche(c.nom, siege.vue); if (!a) return;
   const hoche = c.etat === 'mange' ? Math.max(0, Math.sin(ms / 200 + x)) * 3 : 0;
-  cx.save(); cx.translate(x, y + 4 + hoche);
+  cx.save(); cx.translate(x, y + 4 + a.cuisses * .6 + hoche);
   if (siege.miroir) cx.scale(-1, 1);
   cx.drawImage(a.img, -a.ax / a.d, -a.img.height / a.d, a.img.width / a.d, a.img.height / a.d);
   cx.restore();
