@@ -53,7 +53,7 @@ function envieChapitre(n) {
   if ((S.chapitre || 1) !== n) return null;
   const virgule = virguleEtoile;
   if (n === 1) return { txt: `trois bons soirs d’affilée · ${Math.min(3, S.serieGains || 0)} / 3`, aide: 'Un bon soir : les recettes couvrent les courses, les salaires et le loyer. Les meubles achetés ne comptent pas.' };
-  if (n === 2) return { txt: `★ 2,2 et 80 servis · ★ ${virgule(repChapitre())} · ${Math.min(80, S.servisTotal || 0)} / 80`, aide: AIDE_ETOILE };
+  if (n === 2) return { txt: `★ ${virgule(ETOILE_CHAPITRE)} et 80 servis · ★ ${virgule(repChapitre())} · ${Math.min(80, S.servisTotal || 0)} / 80`, aide: AIDE_ETOILE };
   if (n === 3) return { txt: `3 employés payés 5 soirs · ${Math.min(5, S.serieSalaires || 0)} / 5`, aide: 'Les deux maisons comptent. Un soir sans tout payer remet la série à zéro.' };
   if (n === 4) return { txt: `de quoi voir venir · ${enFrancs(Math.min(S.argent, 600))} / 600 F`, aide: 'Avec La Fornace ouverte, l’épicerie qui tourne et 600 F en caisse, le soir venu.' };
   return null;

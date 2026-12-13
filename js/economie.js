@@ -107,7 +107,7 @@ function faillite(id = RESTAURANT) {
 
 // ---------------- chapitres discrets ----------------
 // L'ascension de Marco : on ne montre pas de liste d'objectifs ; une phrase, le soir, dit qu'il est passé à autre chose.
-const ETOILE_CHAPITRE = 2.2;
+const ETOILE_CHAPITRE = 2.2;   // l’étoile du chapitre 2, écrite une seule fois (CHAPITRES, envie de Marco)
 function repChapitre() {   // l'étoile qui compte pour l'ascension : la mieux notée des deux maisons (bilan du 13 déc. : avant, celle où Marco fermait le soir)
   const a = typeof autreRestaurant === 'function' ? autreRestaurant() : null;
   return Math.max(reputation(), a ? chezMaison(a, reputation) : 0);
