@@ -66,20 +66,29 @@ const rechargeSiManque = n => { if (!IMG[n] && META && (META.objets[n] || META.p
 
 /* ---------------- sons ---------------- */
 const SONS_LISTE = ['construit', 'niveau', 'carte', 'decouverte', 'bourse', 'clochette', 'porte', 'ding', 'caisse', 'petrir', 'brule', 'salle-calme', 'salle-pleine'];
-let AC = null; const BUF = {}, BOUCLES = {};
+let AC = null, MAITRE = null; const BUF = {}, BOUCLES = {};
+/* Réglages du joueur (bilan du 13 déc.) : le son et les vibrations, communs aux trois parties, réglés depuis l'accueil. */
+const REGLAGES = (() => { const d = { son: true, vibre: true }; try { return { ...d, ...JSON.parse(localStorage.getItem('pizzeria.reglages') || '{}') }; } catch (e) { return d; } })();
+function regle(k, v) {
+  REGLAGES[k] = v; try { localStorage.setItem('pizzeria.reglages', JSON.stringify(REGLAGES)); } catch (e) {}
+  if (k === 'son' && MAITRE) MAITRE.gain.value = v ? 1 : 0;
+}
+const sortieSon = () => MAITRE || AC.destination;   // tout le son passe par le volume général (coupé = 0)
+function vibre(ms) { if (REGLAGES.vibre) try { navigator.vibrate?.(ms); } catch (e) {} }
 function initSon() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  MAITRE = AC.createGain(); MAITRE.gain.value = REGLAGES.son ? 1 : 0; MAITRE.connect(AC.destination);
   for (const n of SONS_LISTE) fetch(`s/${n}.mp3`).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[n] = d; }).catch(() => {});
 }
 function son(n, vol = .6) {
-  if (!AC || !BUF[n] || AC.state !== 'running') return;
-  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF[n]; g.gain.value = vol; s.connect(g).connect(AC.destination); s.start();
+  if (!AC || !BUF[n] || AC.state !== 'running' || !REGLAGES.son) return;
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF[n]; g.gain.value = vol; s.connect(g).connect(sortieSon()); s.start();
 }
 function boucleSon(n, vol) {
   if (!AC || !BUF[n]) return;
   let b = BOUCLES[n];
-  if (!b) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(AC.destination); s.start(0, Math.random() * BUF[n].duration); b = BOUCLES[n] = { g }; }
+  if (!b) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(sortieSon()); s.start(0, Math.random() * BUF[n].duration); b = BOUCLES[n] = { g }; }
   b.g.gain.setTargetAtTime(vol, AC.currentTime, n === 'petrir' ? .15 : 1.5);
 }
 addEventListener('visibilitychange', () => { if (document.hidden) sauve(); if (!AC) return; document.hidden ? AC.suspend() : AC.resume(); });

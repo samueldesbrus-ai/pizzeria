@@ -169,7 +169,7 @@ let MUS = null;
 function musique(on, faux) {
   if (!on) { if (MUS) { MUS.stop = true; MUS.g.gain.setTargetAtTime(0, AC.currentTime, .3); } MUS = null; return; }
   if (!AC || MUS) return;
-  const g = AC.createGain(); g.gain.value = 0; g.connect(AC.destination); g.gain.setTargetAtTime(faux ? .05 : .07, AC.currentTime, .4);
+  const g = AC.createGain(); g.gain.value = 0; g.connect(sortieSon()); g.gain.setTargetAtTime(faux ? .05 : .07, AC.currentTime, .4);
   const filtre = AC.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 2200; filtre.connect(g);
   MUS = { g, stop: false };
   const air = faux ? [57, 56, 57, 0, 55, 54, 55, 0, 52, 51, 52, 0, 50, 0, 48, 0]
@@ -195,7 +195,7 @@ function pluieSon(on) {
   const s = AC.createBufferSource(); s.buffer = b; s.loop = true;
   const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = .6;
   const g = AC.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.09, AC.currentTime, 1.2);
-  s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); PLUIE = { s, g };
+  s.connect(f); f.connect(g); g.connect(sortieSon()); s.start(); PLUIE = { s, g };
 }
 function dessinePluie(ms) {   // en coordonnées d'écran
   let e = EVT && EVT.id === 'pluie' ? Math.min(1, EVT.t / 3, (EVT.dur - EVT.t) / 3) : 0; if (e <= 0) return;

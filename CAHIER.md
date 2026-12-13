@@ -390,3 +390,15 @@ Pas de nouveau lieu ni de nouveau personnage (le gel tient) : les parties 3 à 5
 - Les chapitres attendent l'histoire (`suitePrete`, dans `CHAPITRES`) : le triporteur 4 jours avant « L'héritage », l'épicerie 4 jours avant « Devenir incontournable ». `partieDeLaSuite()` dit où en est la suite ; la fin de saison appelle `ouvrePartie(3)` des ellipses (js/saisons.js) quand elles sont là.
 - Une seule carte de la suite par matin, aucune le dimanche d'une lettre. L'envie de Marco montre le prochain achat de l'histoire (`envieSuite`).
 - Test : `python3 outils/test_jeu.py suite`.
+
+
+
+
+## L'étoile du chapitre 2, les réglages, le code de partie (bilan du 13 déc.)
+Bilan du 13 déc. (https://claude.ai/artifact/D4MzRnrC8mcvHBv1mmgdhs) : le pilote restait au chapitre 2 (★ 1,64 à 1,79), parce que rien ne disait qu'il faut de la déco pour l'étoile.
+- **L'étoile du chapitre** (`repChapitre`, js/economie.js) : la mieux notée des maisons ouvertes (avant : celle où Marco fermait le soir). Seuil `ETOILE_CHAPITRE` (2,2). Les chiffres de l'étoile (avis des clients, attente) sont au fil Économie.
+- **L'envie vise l'étoile** (`envieEtoile`, js/envie.js) : au chapitre 2, tant que ★ < 2,2, l'envie nomme l'achat de déco qui donne le plus d'étoile pour le prix (« affiche Vespa · ★ 1,0 / 2,2 ») et ouvre le Carnet › Déco. Elle passe après le four de 2 ; le bail de La Fornace (quand la caisse le permet), ses travaux et l'inauguration passent avant (`envieFornace(siPret)`). Aide (`AIDE_ETOILE`) : la déco, le mur abattu, des clients servis sans attendre ; la rénovation ne donne pas d'étoile.
+- Le pilote achète la guirlande et le tableau (`PLAN_PIL`).
+- **Réglages** (accueil, sous les parties) : « Son : oui/non », « Vibrations : oui/non » (seulement si le téléphone vibre). `REGLAGES` dans localStorage `pizzeria.reglages`, communs aux trois parties ; `regle(k, v)`. Tout le son passe par `MAITRE` (`sortieSon()`), coupé = volume 0 ; `vibre(ms)` remplace `navigator.vibrate`.
+- **Code de partie** (accueil) : « Code » sur une partie montre un texte `MMC1:…` (les trois clés de la partie en base64) à copier ; « Coller » sur un emplacement libre reprend une partie depuis un code, puis recharge le jeu dessus. Contre l'effacement par Safari après 7 jours sans visite.
+- Tests : `reglages`, `etoile`.

@@ -11,6 +11,8 @@ const ENVIES = [
   { id: 'table', nom: 'une 3e table', si: () => RESTAURANT === 'pizzeria' && nb('table') < 3 },
   { chapitre: 1 },
   { id: 'four2', nom: 'un four de 2 pizzas' },
+  { fornace: true, siPret: true },   // le bail ou un chantier à portée de main passe avant l'étoile
+  { etoile: true },                  // chapitre 2 : l'étoile, par un achat de déco précis (bilan du 13 déc.)
   { fornace: true },
   { id: 'toni', nom: 'un commis' },
   { id: 'cloison', nom: 'abattre la cloison', quoi: 'la cloison abattue' },
@@ -25,19 +27,33 @@ function envieAchat(e) {
   if (refus && !refus.startsWith('Il manque')) return null;
   return { txt: S.argent >= prix ? `${e.nom} · c’est possible ›` : `${e.nom} · ${enFrancs(S.argent)} / ${francs(prix)}`, onglet: it.cat, pret: S.argent >= prix, quoi: e.quoi || e.nom };
 }
-function envieFornace() {
+function envieFornace(siPret) {
   if (typeof etapeFornace !== 'function') return null;
   const e = etapeFornace(), nom = nomFornace();
+  if (siPret && !(e === 'visite' && S.argent >= FORNACE_PRIX.pasDePorte) && e !== 'travaux' && e !== 'prete') return null;
   if (e === 'visite') return { txt: S.argent >= FORNACE_PRIX.pasDePorte ? `le bail de ${nom} · c’est possible ›` : `le bail de ${nom} · ${enFrancs(S.argent)} / ${francs(FORNACE_PRIX.pasDePorte)}`, pret: S.argent >= FORNACE_PRIX.pasDePorte, aide: 'Madame Lefèvre attend à La Fornace, rue des Acacias (par la rue des Lilas, puis l’angle).' };
   if (e === 'travaux') return { txt: `les travaux de ${nom}`, aide: 'Pujol attend à La Fornace : le four et l’enseigne d’abord.' };
   if (e === 'prete') return { txt: `inaugurer ${nom} !`, aide: 'Pujol attend à La Fornace pour l’inauguration.' };
   return null;
 }
+const virguleEtoile = v => v.toFixed(2).replace('.', ',').replace(/0$/, '');
+const AIDE_ETOILE = 'L’étoile monte avec la déco (plantes, drapeaux, jardinières, guirlande, tableau), le mur abattu et des clients servis sans attendre. La mieux notée de tes maisons compte.';
+function envieEtoile() {   // chapitre 2 : il manque des étoiles → l'achat de déco qui en donne le plus pour le prix
+  if ((S.chapitre || 1) !== 2) return null;
+  const r = repChapitre(); if (r >= ETOILE_CHAPITRE) return null;
+  const etoiles = `★ ${virguleEtoile(r)} / ${virguleEtoile(ETOILE_CHAPITRE)}`;
+  const choix = CATALOGUE.filter(it => it.rep && it.cat !== 'equipe').map(it => [it, ...etatAchat(it)])
+    .filter(([, , refus]) => !refus || refus.startsWith('Il manque'))
+    .sort((a, b) => b[0].rep / b[1] - a[0].rep / a[1]);
+  if (!choix.length) return { txt: `des clients ravis · ${etoiles}`, aide: AIDE_ETOILE };
+  const [it, prix] = choix[0], nom = it.nom.charAt(0).toLowerCase() + it.nom.slice(1);
+  return { txt: `${nom} · ${etoiles}`, onglet: it.cat, pret: S.argent >= prix, quoi: nom, aide: AIDE_ETOILE };
+}
 function envieChapitre(n) {
   if ((S.chapitre || 1) !== n) return null;
-  const virgule = v => v.toFixed(2).replace('.', ',').replace(/0$/, '');
+  const virgule = virguleEtoile;
   if (n === 1) return { txt: `trois bons soirs d’affilée · ${Math.min(3, S.serieGains || 0)} / 3`, aide: 'Un bon soir : les recettes couvrent les courses, les salaires et le loyer. Les meubles achetés ne comptent pas.' };
-  if (n === 2) return { txt: `★ 2,2 et 80 servis · ★ ${virgule(reputation())} · ${Math.min(80, S.servisTotal || 0)} / 80`, aide: 'La réputation monte avec la déco, les travaux et des clients bien servis.' };
+  if (n === 2) return { txt: `★ 2,2 et 80 servis · ★ ${virgule(repChapitre())} · ${Math.min(80, S.servisTotal || 0)} / 80`, aide: AIDE_ETOILE };
   if (n === 3) return { txt: `3 employés payés 5 soirs · ${Math.min(5, S.serieSalaires || 0)} / 5`, aide: 'Les deux maisons comptent. Un soir sans tout payer remet la série à zéro.' };
   if (n === 4) return { txt: `de quoi voir venir · ${enFrancs(Math.min(S.argent, 600))} / 600 F`, aide: 'Avec La Fornace ouverte, l’épicerie qui tourne et 600 F en caisse, le soir venu.' };
   return null;
@@ -45,7 +61,7 @@ function envieChapitre(n) {
 function envieDeMarco() {
   if (!S.vus.encaisse || premiereMinute()) return null;
   for (const e of ENVIES) {
-    const r = e.suite ? envieSuite() : e.chapitre ? envieChapitre(e.chapitre) : e.fornace ? envieFornace() : envieAchat(e);
+    const r = e.suite ? envieSuite() : e.chapitre ? envieChapitre(e.chapitre) : e.etoile ? envieEtoile() : e.fornace ? envieFornace(e.siPret) : envieAchat(e);
     if (r) return r;
   }
   return S.suite?.fin ? { txt: 'rien. Il est chez lui, à Paris.' } : null;

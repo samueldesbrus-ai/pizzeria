@@ -170,7 +170,7 @@ function paye(c) {
   const rec = RECETTES[c.commande], gout = (GOUTS[c.nom] || []).includes(c.commande) ? .5 : 0;
   const n = arrondiF(prixDe(c.commande) + facteurPourboire() * (gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c)));   // Vito +10 %, Mireille −10 % (js/candidats.js)
   bilanClient(c, false);
-  S.argent += n; noteServi(n); son('caisse', .45); try { navigator.vibrate?.(12); } catch (e) {}   // le geste réussi « claque » (Android) voleePieces(CAISSE.x, CAISSE.y - 100, n >= 4 ? 4 : 3);
+  S.argent += n; noteServi(n); son('caisse', .45); vibre(12);   // le geste réussi « claque » (Android) voleePieces(CAISSE.x, CAISSE.y - 100, n >= 4 ? 4 : 3);
   if (RESTAURANT === 'trattoria') {
     const histoire = histoireMarco();
     histoire.repas++;

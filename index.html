@@ -141,6 +141,15 @@
   #accueil .partie.vide button.jouer { background: var(--vert); }
   #accueil .partie button.effacer { font-size: 18px; padding: 4px 9px; background: transparent; color: var(--brun); border: 1.5px solid rgba(74,42,24,.4); box-shadow: none; animation: none; flex: none; }
   #accueil .partie button.effacer.sur { font-size: 13px; background: var(--rouge); color: var(--creme); border-color: var(--brun); }
+  #accueil .partie button.code { font-size: 14px; padding: 4px 8px; background: transparent; color: var(--brun); border: 1.5px solid rgba(74,42,24,.4); box-shadow: none; animation: none; flex: none; }
+  #accueil .reglages { display: flex; gap: 8px; } #accueil .reglages:empty { display: none; }
+  #accueil .reglages button { font-size: 14px; padding: 4px 12px; background: rgba(251,241,222,.94); color: var(--brun); border: 2px solid var(--brun); box-shadow: none; animation: none; }
+  #accueil .reglages button.non { background: rgba(74,42,24,.75); color: var(--creme); }
+  #accueil .transfert { position: absolute; inset: auto 12px 22vh; margin: 0 auto; max-width: 440px; background: #fbf1de; border: 3px solid var(--brun); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+  #accueil .transfert[hidden] { display: none; }
+  #accueil .transfert p { margin: 0; font-size: 14px; color: var(--brun); }
+  #accueil .transfert textarea { width: 100%; box-sizing: border-box; font: 12px/1.3 monospace; word-break: break-all; border: 1.5px solid var(--brun); border-radius: 8px; padding: 6px; }
+  #accueil .transfert .boutons { display: flex; gap: 8px; justify-content: flex-end; } #accueil .transfert button { font-size: 16px; padding: 6px 14px; animation: none; }
   #accueil .lieu { font-size: 15px; font-style: italic; color: var(--creme); text-shadow: 0 2px 4px #000; }
   #charge { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--creme);
     font-size: 20px; font-style: italic; z-index: 9; background: #2b1a10; }
@@ -184,7 +193,7 @@
   #carnet .fermer, #carnet .onglets button, #carnet .sous-carnet button { min-height:44px; }
   /* Cibles tactiles : 44 px au moins partout (Carnet, pose, cartes, accueil, boutons du bas). */
   #carnet button, #carnet input, #carnet select, #pose button, #carte button, #accueil button, #quartier-action, #ouvrir { min-height:44px; }
-  #carnet .fermer, #carnet .reglage-prix button, #pose button, #accueil .partie button.effacer { min-width:44px; }
+  #carnet .fermer, #carnet .reglage-prix button, #pose button, #accueil .partie button.effacer, #accueil .partie button.code { min-width:44px; }
   #carnet .parties-btn { padding:4px 14px; }
   #carte .choix-paye label { min-height:44px; }
   #carnet .sous-carnet button { font:inherit; font-size:14px; padding:6px 12px; border:1.5px solid var(--brun); border-radius:999px; background:#fffaf0; color:var(--brun); cursor:pointer; }
@@ -246,7 +255,8 @@
   <button class="annule">Annuler</button><button class="ok">Poser ici</button>
 </div>
 <div id="accueil" class="cache"><img class="titre" src="a/titre.webp" alt="Pizzeria del Spaghetti de la Mamma Mia Calzone">
-  <div class="bas"><div class="parties"></div><div class="installe" hidden>Sur iPhone, avant de commencer : Partager › « Sur l’écran d’accueil », puis joue depuis l’icône. Une partie commencée dans Safari ne suit pas.</div><div class="lieu">Paris, 1964</div></div></div>
+  <div class="bas"><div class="parties"></div><div class="installe" hidden>Sur iPhone, avant de commencer : Partager › « Sur l’écran d’accueil », puis joue depuis l’icône. Une partie commencée dans Safari ne suit pas.</div><div class="reglages"></div><div class="lieu">Paris, 1964</div></div>
+  <div class="transfert" hidden><p></p><textarea rows="5" spellcheck="false" autocomplete="off" aria-label="Code de la partie"></textarea><div class="boutons"><button class="ok">Copier</button><button class="annuler">Fermer</button></div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <!-- le jeu : scripts classiques qui partagent la même portée, chargés dans cet ordre -->
 <script defer src="js/quartier.js?v=20261213f"></script>
