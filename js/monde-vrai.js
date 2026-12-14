@@ -91,7 +91,7 @@ function occupantsDe(t) {
   if (cs[0].nom === 'monsieur') return 'vieux_monsieur';
   return g[0] === 'f' ? 'seule_femme' : 'seul_homme';
 }
-function zoneDe(t) {
+function zoneTable(t) {   // PAS zoneDe : ce nom est celui des postes de Marco (js/base.js), l'écraser figeait le jeu
   if (t.m?.terrasse || t.y >= SEUIL_RUE - 200) return 'terrasse';
   const xs = TABLES.map(x => x.x), ys = TABLES.map(x => x.y);
   if (t.y <= Math.min(...ys) + 60) return 'fond';
@@ -131,7 +131,7 @@ function contexteReplique(extra = {}) {
     ctx.table = numeroTable(choisie.t);
     ctx.etatTable = !c ? 'libre' : c.etat === 'mange' ? 'mange' : 'attend';
     ctx.occupants = occupantsDe(choisie.t);
-    ctx.zone = zoneDe(choisie.t);
+    ctx.zone = zoneTable(choisie.t);
     if (c) {
       ctx.etatClient = c.etat === 'mange' ? 'mange' : 'attend';
       ctx.attente = (c.attente || 0) > R.patienceTable * .5 ? 'longue' : 'courte';

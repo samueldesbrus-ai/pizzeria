@@ -45,14 +45,14 @@ function maj(dt) {
     if (dx || dy) avancePas(heros, Math.hypot(dx, dy), 'marco'); else if (heros.bouge) heros.pas += dt * .5;   // il pousse sur place : il piétine doucement
     heros.poste = zoneDe(heros);
     if (RESTAURANT !== 'trattoria' && heros.bute && heros.poste) {
-      heros.dir = ZONES[heros.poste].dir; glisseVersPoste(heros.poste, dt);
+      heros.dir = ZONES[heros.poste]?.dir ?? heros.dir; glisseVersPoste(heros.poste, dt);
     }
     if (!S.vus.bouge) { S.vus.bouge = 1; indEl.style.opacity = 0; }
   } else {
     // arrêté dans une zone : il se tourne vers son meuble et se cale là où les mains tombent juste
     const z = zoneDe(heros); heros.poste = z;
     if (z) {
-      heros.dir = ZONES[z].dir;
+      heros.dir = ZONES[z]?.dir ?? heros.dir;
       if (RESTAURANT === 'trattoria') {
         const station = ATELIER[z];
         if (station) heros.dir = dirDe(station.x - heros.x, station.y - 36 - heros.y);

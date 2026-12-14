@@ -67,7 +67,7 @@ const arrondiF = v => Math.round(v * 20) / 20;   // aux 5 centimes
 const F64 = v => v ? Math.max(.5, Math.round(v / 3 * 2) / 2) : 0;   // anciens montants du jeu → francs de 1964 (÷ 3, à 50 centimes)
 const R = {
   vHeros: 320, vClient: 165, brule: 7, encaisser: 1.2, enfourner: .3,
-  pourboireMax: 1, patienceTable: 65,   // +25 % si assistance activée (réglages), difficulté de base inchangée (décision Samuel) patienceFile: 35, repas: 6, arrivee: 15, stockPlan: 3, passe: 4,
+  pourboireMax: 1, patienceTable: 65, patienceFile: 35, repas: 6, arrivee: 15, stockPlan: 3, passe: 4,   // patience +25 % si assistance activée (réglages), base inchangée (décision Samuel)
 };
 // la carte des pizzas : prix, temps de pâte, temps de four, clientèle
 const RECETTES = {
