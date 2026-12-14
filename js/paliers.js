@@ -18,7 +18,7 @@ Object.assign(CARTES, {
   sys_courses: { sur: 'Chapitre 2 · Nouveau', titre: 'Tes courses, toi-même', perso: 'marco',
     texte: 'Pietro te passe la main. Chez Giuseppe, ou auprès de Pietro près de la porte : les gros lots coûtent moins, « Compléter comme hier » refait tout d’un coup, et l’ardoise dépanne. En plein service : Carnet › Réserve.' },
   sys_prix: { sur: 'Chapitre 2 · Nouveau', titre: 'Tes prix', perso: 'marco',
-    texte: 'Dans Carnet › Carte, chaque pizza se règle par 50 centimes, à 20 % au plus du prix conseillé. Plus cher : moins de monde, et la pizza se choisit moins. Moins cher : la salle se remplit.' },
+    texte: 'Dans Carnet › Carte, chaque pizza se règle par 50 centimes autour du prix conseillé. Exemple : la Margherita à 3,50 F au lieu de 3 F rapporte 50 centimes de plus par pizza, mais la salle se remplit moins. À 2,50 F, c’est l’inverse.' },
   sys_gamme: { sur: 'Chapitre 3 · Nouveau', titre: 'Importé d’Italie', perso: 'marco',
     texte: 'Giuseppe propose maintenant ses produits d’Italie, 60 % plus chers. Une pizza faite avec eux rapporte jusqu’à 50 centimes de pourboire en plus.' },
   sys_mode: { sur: 'Chapitre 3 · Nouveau', titre: 'La pizza à la mode', perso: 'marco',
@@ -37,7 +37,7 @@ function systemesOuverts() {
   return S.systemes;
 }
 // ?tout ouvre tout ; les sauvegardes d'essai (?essai-quartier) aussi, sauf avec ?paliers
-const systeme = id => P.has('tout') || (ESSAI_QUARTIER && !P.has('paliers')) || !!systemesOuverts()[id];
+const systeme = id => paramDev('tout') || (ESSAI_QUARTIER && !P.has('paliers')) || !!systemesOuverts()[id];
 const reserveAuto = () => !systeme('courses');
 
 // Le matin : au plus un système nouveau, dans l'ordre, si le chapitre est atteint (appelé par nouveauJour)

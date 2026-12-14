@@ -4,15 +4,48 @@
 
 const W = 1080, H_FOND = 1920, H = 2710;
 const P = new URLSearchParams(location.search);
-const VITESSE = +(P.get('vitesse') || 1);
-const PILOTE = P.has('pilote');
+// Proposition Didier (sprint 0) : les paramètres de test ne vivent plus dans un lien partageable.
+// Ils restent actifs en local (tests) ou si Samuel a posé le jeton local pizzeria.dev=1.
+const MODE_DEV = ['localhost','127.0.0.1',''].includes(location.hostname) || (() => { try { return localStorage.getItem('pizzeria.dev') === '1'; } catch (e) { return false; } })();
+const paramDev = n => MODE_DEV && P.has(n);
+const VITESSE = MODE_DEV ? Math.min(8, Math.max(.0001, +(P.get('vitesse') || 1) || 1)) : 1;
+const PILOTE = paramDev('pilote');
 // trois parties possibles : la 1re garde l'ancienne clé de sauvegarde
 const cleDe = n => n === 1 ? 'pizzeria.v3' : 'pizzeria.v3.' + n;
 let PARTIE = 1; try { PARTIE = Math.min(3, Math.max(1, +localStorage.getItem('pizzeria.partie') || 1)); } catch (e) {}
-const ESSAI_QUARTIER = P.has('essai-quartier');
+const ESSAI_QUARTIER = paramDev('essai-quartier');
 const CLE_MAISON = ESSAI_QUARTIER ? (P.has('jeudi') ? 'pizzeria.essai-jeudi' : P.has('epicerie') ? 'pizzeria.essai-epicerie' : P.has('olive') ? 'pizzeria.essai-olive' : 'pizzeria.essai-lilas') : cleDe(PARTIE);
+// Sauvegarde versionnée (sprint 0) : enveloppe {v, savedAt, checksum, data}, copie .bak,
+// quarantaine si corrompue. L'ancien format (objet direct) reste lu tel quel : migration sans perte.
+function sommeControle(txt) { let h = 0x811c9dc5; for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
+function deballeSauve(brut) {
+  const d = JSON.parse(brut);
+  if (d && d.v === 2 && d.data && typeof d.data === 'object') {
+    if (sommeControle(JSON.stringify(d.data)) !== d.checksum) throw new Error('checksum');
+    return d.data;
+  }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('format');
+  return d;   // ancien format
+}
 function sauveLue(cle) {
-  try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; }
+  let brut = null; try { brut = localStorage.getItem(cle); } catch (e) {}
+  if (brut == null) return {};
+  try { return deballeSauve(brut); } catch (e) {
+    // Corrompue : quarantaine datée, restauration de la copie .bak si elle est saine, jamais de reset silencieux.
+    try {
+      localStorage.setItem(cle + '.corrompu-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-'), brut);
+      const bak = localStorage.getItem(cle + '.bak');
+      if (bak != null) { const d = deballeSauve(bak); localStorage.setItem(cle, bak); return d; }
+      localStorage.removeItem(cle);
+    } catch (e2) {}
+    return {};
+  }
+}
+function ecritSauve(cle, data) {
+  const txt = JSON.stringify({ v: 2, savedAt: Date.now(), checksum: sommeControle(JSON.stringify(data)), data });
+  const avant = localStorage.getItem(cle);
+  if (avant != null && avant !== txt) { try { deballeSauve(avant); localStorage.setItem(cle + '.bak', avant); } catch (e) {} }
+  localStorage.setItem(cle, txt);
 }
 function quartierDebloque(d) {
   return !!d.quartierDebloque;   // la rue des Lilas s'ouvre par l'histoire (Madame Rose frappe à la porte le deuxième matin, js/journee.js)
@@ -23,7 +56,7 @@ let RESTAURANT = sauveLue(CLE_MAISON + '.caisse').bouibouiVendu || P.get('restau
 // … et les changements de maison prévus pour demain matin, la vente du boui-boui (js/personnel.js)
 const COMMUNS = ['credit', 'chapitre', 'serieGains', 'serieSalaires', 'faillites', 'servisTotal', 'mutations', 'bouibouiVendu', 'rue', 'nouveauxCandidats', 'repreneur', 'systemes', 'fornace', 'fil', 'suite', 'saison'];
 const cleRestaurant = id => id === 'trattoria' ? CLE_MAISON + '.trattoria' : CLE_MAISON;
-if (P.has('neuf')) try { localStorage.removeItem(cleRestaurant(RESTAURANT)); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch {}
+if (paramDev('neuf')) try { localStorage.removeItem(cleRestaurant(RESTAURANT)); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch {}
 const largeurSalle = (id = RESTAURANT) => id === 'trattoria' ? LARGEUR_TRATTORIA : W;
 const nomRestaurant = () => RESTAURANT === 'trattoria' ? 'La Fornace' : 'Mamma Mia Calzone';
 
@@ -34,7 +67,7 @@ const arrondiF = v => Math.round(v * 20) / 20;   // aux 5 centimes
 const F64 = v => v ? Math.max(.5, Math.round(v / 3 * 2) / 2) : 0;   // anciens montants du jeu → francs de 1964 (÷ 3, à 50 centimes)
 const R = {
   vHeros: 320, vClient: 165, brule: 7, encaisser: 1.2, enfourner: .3,
-  pourboireMax: 1, patienceTable: 65, patienceFile: 35, repas: 6, arrivee: 15, stockPlan: 3, passe: 4,
+  pourboireMax: 1, patienceTable: 65,   // +25 % si assistance activée (réglages), difficulté de base inchangée (décision Samuel) patienceFile: 35, repas: 6, arrivee: 15, stockPlan: 3, passe: 4,
 };
 // la carte des pizzas : prix, temps de pâte, temps de four, clientèle
 const RECETTES = {
@@ -329,6 +362,14 @@ function initialiseSauvegarde(id) {
     }
   }
   Object.assign(s, d);
+  // Bornes de bon sens : une valeur aberrante ne doit pas casser la partie.
+  if (!Number.isFinite(s.argent)) s.argent = 0; s.argent = Math.max(-9999, Math.min(999999, s.argent));
+  if (!s.vus || typeof s.vus !== 'object') s.vus = {};
+  if (!Array.isArray(s.meubles)) s.meubles = [{ type: 'table', x: 380, y: 1060 }];
+  if (!Array.isArray(s.chantiers)) s.chantiers = [];
+  if (!s.achats || typeof s.achats !== 'object') s.achats = {};
+  if (!s.recettes || typeof s.recettes !== 'object') s.recettes = { margherita: 1 };
+  if (!s.carte || typeof s.carte !== 'object') s.carte = { margherita: 1 };
   if (id === 'trattoria') {
     s.quartierDebloque = true;
     const origine = sauveLue(CLE_MAISON);
@@ -374,16 +415,23 @@ function initialiseSauvegarde(id) {
 }
 let S = initialiseSauvegarde(RESTAURANT);
 const DERNIERE_VISITE = S.date || 0;   // pour les gains pendant l'absence (js/envie.js)
-if (P.has('atelier')) S.argent += 170;
+if (paramDev('atelier')) S.argent += 170;
 const a_ = id => !!S.achats[id];
 let sansSauvegarde = false;
+let derniereSauve = '';
 function sauve() {
-  if (sansSauvegarde) return; if (quartierDebloque(S)) S.quartierDebloque = true; S.date = Date.now();
+  if (sansSauvegarde) return; if (quartierDebloque(S)) S.quartierDebloque = true;
+  const corps = JSON.stringify(S);
+  if (corps === derniereSauve) return;   // autosave seulement si l'état a changé
+  S.date = Date.now();
   try {
-    localStorage.setItem(cleRestaurant(RESTAURANT), JSON.stringify(S));
-    if (S.caisseUnique) localStorage.setItem(CLE_MAISON + '.caisse', JSON.stringify({ argent: S.argent, ...Object.fromEntries(COMMUNS.map(k => [k, S[k]])) }));   // la caisse de Marco, commune aux deux restaurants
+    ecritSauve(cleRestaurant(RESTAURANT), S);
+    if (S.caisseUnique) ecritSauve(CLE_MAISON + '.caisse', { argent: S.argent, ...Object.fromEntries(COMMUNS.map(k => [k, S[k]])) });
+    derniereSauve = JSON.stringify(S);
   } catch (e) {}
 }
+// Deux onglets ouverts : le second est prévenu au lieu d'écraser en silence.
+addEventListener('storage', e => { if (e.key === cleRestaurant(RESTAURANT) && e.newValue && !sansSauvegarde) { sansSauvegarde = true; try { alert('Cette partie est ouverte dans un autre onglet : celui-ci ne sauvegardera plus pour ne rien écraser.'); } catch (err) {} } });
 setInterval(sauve, 3000);
 addEventListener('pagehide', sauve);
 function reputation() {

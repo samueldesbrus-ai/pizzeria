@@ -266,14 +266,25 @@ function regleBilan(dettes) {
   const exploitation = j.recettes - (j.courses || 0) - dettes.filter(d => d.type === 'salaire' || d.type === 'loyer').reduce((t, d) => t + (d.montant || 0), 0);
   lignes.push(...lignesSuite());
   const pensee = chapitreDuSoir(exploitation, tousPayes); if (pensee) lignes.push(pensee);   // l'ascension de Marco : une pensée, pas une liste
+  // Bilan en 4 temps (sprint 2) : récolte, révélation, question, demain.
+  const causes = [];
+  if (j.faches) causes.push(`${j.faches} client${j.faches > 1 ? 's' : ''} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''} : l’attente coûte des étoiles`);
+  if (S.serieParfaites >= 3) causes.push(`série de ${S.serieParfaites} cuissons parfaites : on en parle dans le quartier`);
+  if (S.fleuristeChoix === 'fleurs') causes.push('les fleurs de Madame Rose sur les tables');
+  if (causes.length) lignes.push('Pourquoi l’étoile bouge : ' + causes.join(' ; ') + '.');
+  const oui = typeof ouiNino === 'function' ? ouiNino() : 0;
+  if (S.histoireMarco && S.histoireMarco.scene !== 'fin') lignes.push(oui ? `Nino : ${oui} fois, Marco a dit oui. La Mamma, elle, ne sait pas encore tout.` : 'Nino attend toujours. Dire non a un prix, mais les gens, eux, s’en souviennent.');
+  if ((S.giulia?.pas || 0) >= 3 && equipe.some(a => a.nom === 'giulia')) lignes.push((S.giulia.pas >= 5) ? 'Giulia tutoie Marco, maintenant. Quelque chose a changé, rue des Lilas.' : 'Giulia dit encore « vous ». Mais elle reste après le service, des fois.');
+  const envie = typeof envieDeMarco === 'function' ? envieDeMarco() : null;
+  if (envie?.txt) lignes.push('Objectif de demain : ' + envie.txt.replace(' ›', '') + '.');
   lignes.push(...filDuSoir(), 'Demain : ' + promesseDuSoir());   // le fil de Naples et la promesse du soir (js/fil.js, js/envie.js)
   // faillite : loyer d'une maison impayé deux samedis, ou son équipe impayée trois soirs, caisse vide et plus de crédit
   for (const m of maisons) if ((m.s.impayes || 0) >= 3 && S.argent < 1 && !creditPossible() && !faillites.includes(m.id)) faillites.push(m.id);
   S.failliteAVenir = faillites.length ? faillites : false;
   for (const m of maisons) m.s.hier = { ...maisonDuJour(m.id).conso };
   if (autre) { partageCommuns(S, autre.s); sauveAutre(autre); }
-  CARTES.bilan = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau`, titre: 'Le cahier de comptes', texte: lignes.join('\n') };
-  carte('bilan', [{ txt: impaye ? 'Fermer sans tout payer' : 'Payer et fermer', act: payeEtFerme }], true);
+  CARTES.bilan = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau`, titre: 'Le cahier de comptes', texte: '— La récolte —\n' + lignes.join('\n') };
+  carte('bilan', [{ txt: impaye ? 'Fermer sans tout payer' : 'Payer et fermer', act: () => { payeEtFerme(); if (typeof proposeMajEntreJournees === 'function') setTimeout(proposeMajEntreJournees, 800); } }], true);
   sauve();
 }
 

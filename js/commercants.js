@@ -23,7 +23,14 @@ function rueMemoire() { return S.rue ||= { choix: {}, attente: null, derniere: 0
 const choixRue = id => rueMemoire().choix[id];
 const dansRueA = () => rueFaceActive() && heros.y >= SEUIL_RUE && !dansPiece;
 const commercantOuvert = c => !nuitDehors() || (c.tard && heureService < 22 * 60 + 30);
-const commercantsVisibles = () => rueFaceActive() ? COMMERCANTS_A.filter(c => IMG[c.id] && commercantOuvert(c)) : [];
+const commercantsVisibles = () => {
+  if (!rueFaceActive()) return [];
+  const ouverts = COMMERCANTS_A.filter(c => IMG[c.id] && commercantOuvert(c));
+  // Décision Samuel : rotation, 1-2 visibles à la fois, personne n'est supprimé.
+  const tranche = Math.floor(heureService / 180) + (S.jour || 1);
+  return ouverts.filter((c, i) => (i + tranche) % Math.max(2, ouverts.length - 1) < 2 || commercantProcheBrut(c));
+};
+const commercantProcheBrut = c => Math.abs(heros.x - c.x) < 200;   // celui devant qui Marco se tient ne disparaît jamais
 function commercantProche() {
   if (!dansRueA() || virage) return null;
   return commercantsVisibles().find(c => Math.abs(heros.x - c.x) < 110 && Math.abs(heros.y - c.y) < 120) || null;

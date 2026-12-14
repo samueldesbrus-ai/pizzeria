@@ -9,7 +9,7 @@
 // Quand Marco passe la porte, la caméra bascule : les étages se replient vers le sol et dévoilent la salle vue de dessus,
 // sans coupure, Marco toujours à l'image.
 
-const RUE_FACE = !P.has('rue-dessus');
+const RUE_FACE = !paramDev('rue-dessus');
 const TRANCHE = { l: 1672, h: 941, sol: 800, rdc: 470 };   // sol : pied de la façade ; rdc : haut du rez-de-chaussée (dans l'image)
 const RUE_A = ['Café des Acacias', 'Épicerie italienne', 'Garage vélos', 'La Fornace', 'Bistrot du marché', 'Épicerie'];
 const FORNACE = 3, CALAGE = 235;                   // la salle commence à 235 px dans la tranche : sa porte (x 470) tombe sur celle de La Fornace

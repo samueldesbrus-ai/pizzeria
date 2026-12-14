@@ -29,7 +29,7 @@ function visiteMarco() {
       ['Garder la caisse · 25 F', () => { S.argent += 25; suite('dette'); }],
     ]],
     dette: ['Le couvert du fond', 'Un homme au pardessus réclame la place du fond. « Le patron a apprécié ton petit service. Il aimerait reprendre ses habitudes du jeudi. » Nino baisse les yeux. Marco comprend enfin qui l’a retrouvé.', [
-      ['Rendre l’avance disponible et refuser', () => { const reprise = Math.min(25, S.argent); S.argent -= reprise; h.issue = 'rupture'; suite('rupture', 3); }],
+      ['Rendre l’avance disponible et refuser', () => { const reprise = Math.min(25, S.argent); S.argent -= reprise; h.issue = 'rupture'; S.bonusRep = (S.bonusRep || 0) + .15; annonce('Le quartier a vu Marco tenir tête. ★ +0,15 — dire non rapporte des gens.'); suite('rupture', 3); }],
       ['Accepter la table du jeudi', () => { h.issue = 'pacte'; suite('pacte', 3); }],
     ]],
     lettre: ['Une lettre de sa sœur', 'Entre deux tickets, Marco déplie une lettre. Sa sœur lui écrit que les hommes qui le cherchaient à Naples ont demandé son adresse. Il dit enfin à Nino la nuit où il a refusé de cacher leurs paquets dans le four de son père, et le train qu’il a pris le lendemain. Les livraisons auront une facture.', [

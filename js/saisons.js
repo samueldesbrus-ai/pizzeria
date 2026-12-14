@@ -29,7 +29,7 @@ const NUMERO_PARTIE = ['', 'Première', 'Deuxième', 'Troisième', 'Quatrième',
 function saison() {
   if (!S.saison) {
     // une partie d'essai (?essai-quartier, ?tout) se place sans carte là où elle en est, sauf avec ?saisons
-    const essai = (typeof ESSAI_QUARTIER !== 'undefined' && ESSAI_QUARTIER || P.has('tout')) && !P.has('saisons');
+    const essai = (typeof ESSAI_QUARTIER !== 'undefined' && ESSAI_QUARTIER || paramDev('tout')) && !P.has('saisons');
     S.saison = { partie: essai ? partieAtteinte(1) : 1, decalage: 0, depuis: S.jour || 1 };
   }
   return S.saison;

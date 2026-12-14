@@ -68,9 +68,11 @@ const rechargeSiManque = n => { if (!IMG[n] && META && (META.objets[n] || META.p
 const SONS_LISTE = ['construit', 'niveau', 'carte', 'decouverte', 'bourse', 'clochette', 'porte', 'ding', 'caisse', 'petrir', 'brule', 'salle-calme', 'salle-pleine'];
 let AC = null, MAITRE = null; const BUF = {}, BOUCLES = {};
 /* Réglages du joueur (bilan du 13 déc.) : le son et les vibrations, communs aux trois parties, réglés depuis l'accueil. */
-const REGLAGES = (() => { const d = { son: true, vibre: true }; try { return { ...d, ...JSON.parse(localStorage.getItem('pizzeria.reglages') || '{}') }; } catch (e) { return d; } })();
+const REGLAGES = (() => { const d = { son: true, vibre: true, musique: true, grosTexte: false, mouvements: true, assistance: false, gaucher: false }; try { return { ...d, ...JSON.parse(localStorage.getItem('pizzeria.reglages') || '{}') }; } catch (e) { return d; } })();
 function regle(k, v) {
-  REGLAGES[k] = v; try { localStorage.setItem('pizzeria.reglages', JSON.stringify(REGLAGES)); } catch (e) {}
+  REGLAGES[k] = v;
+  if (k === 'grosTexte') document.documentElement.style.fontSize = v ? '125%' : '';
+  if (k === 'gaucher') document.body.classList.toggle('gaucher', v); try { localStorage.setItem('pizzeria.reglages', JSON.stringify(REGLAGES)); } catch (e) {}
   if (k === 'son' && MAITRE) MAITRE.gain.value = v ? 1 : 0;
 }
 const sortieSon = () => MAITRE || AC.destination;   // tout le son passe par le volume général (coupé = 0)
@@ -92,3 +94,8 @@ function boucleSon(n, vol) {
   b.g.gain.setTargetAtTime(vol, AC.currentTime, n === 'petrir' ? .15 : 1.5);
 }
 addEventListener('visibilitychange', () => { if (document.hidden) sauve(); if (!AC) return; document.hidden ? AC.suspend() : AC.resume(); });
+
+// Réglages appliqués au chargement + prefers-reduced-motion respecté (sprint 3)
+if (REGLAGES.grosTexte) document.documentElement.style.fontSize = '125%';
+if (REGLAGES.gaucher) document.body.classList.add('gaucher');
+const MOUVEMENTS_REDUITS = () => !REGLAGES.mouvements || matchMedia('(prefers-reduced-motion: reduce)').matches;

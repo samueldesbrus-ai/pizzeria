@@ -85,7 +85,7 @@ function maj(dt) {
   majReserve(dt);
   S.heureService = heureService;
   pauseGroupe -= dt; pauseMagicien -= dt;
-  if (P.has('magicien') && !S.vus.magicienEssai && !clients.some(c => c.nom === 'magicien')) pauseMagicien = 0;
+  if (paramDev('magicien') && !S.vus.magicienEssai && !clients.some(c => c.nom === 'magicien')) pauseMagicien = 0;
   prochaineArrivee -= dt;
   if (prochaineArrivee <= 0 && restaurantOuvert()) {
     nouveauClient();
@@ -103,13 +103,13 @@ function maj(dt) {
         }
       }
     }
-    else if (c.etat === 'attend') { c.attente += dt * (c.accueilli ? .8 : 1) / (MOD.patience * (equipe.some(e => e.nom === 'paulette') ? 1.2 : 1) * spectacleFour()); if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
+    else if (c.etat === 'attend') { c.attente += dt * (c.accueilli ? .8 : 1) / (MOD.patience * (equipe.some(e => e.nom === 'paulette') ? 1.2 : 1) * spectacleFour() * (typeof REGLAGES !== 'undefined' && REGLAGES.assistance ? 1.25 : 1)); if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
     else if (c.etat === 'mange') {
       if (c.nom === 'magicien' && c.t >= 1.8 && !c.tourMagie) {
         c.tourMagie = Math.random() < .5 ? 'lapin' : 'disparue';
         const { table, siege } = c.place, [dx, dy] = siege.plat;
         effets.push({ type: 'eclat', x: table.x + dx, y: table.y + dy - 7, t: 0 });
-        if (P.has('magicien')) S.vus.magicienEssai = 1;
+        if (paramDev('magicien')) S.vus.magicienEssai = 1;
       }
       if (c.t > (c.premier ? OUVERTURE.repas : R.repas) + (c.tourMagie ? 2.4 : 0)) versCaisse(c);
     }

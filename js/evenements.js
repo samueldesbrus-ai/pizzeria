@@ -16,8 +16,8 @@ function annonce(txt) {
 const EVENEMENTS = {
   critique: { poids: 1, ok: () => TABLES.length >= 1,
     debut(e) { e.dur = 240; annonce('Rumeur : un critique gastronomique mange incognito dans le quartier…'); } },
-  touristes: { poids: 1, ok: () => true,
-    debut(e) { e.dur = 40; e.vagues = 0; prochaineArrivee = .5; annonce('Un car de touristes s’arrête devant ta pizzeria !'); } },
+  touristes: { poids: 1, ok: () => { const h = heureService / 60; return (h >= 11 && h < 14.5) || (h >= 18 && h < 21.5); },   // jamais à 22 h : un car déjeune ou dîne
+    debut(e) { e.dur = 55; e.vagues = 0; prochaineArrivee = .3; annonce('Un car de touristes s’arrête devant ta pizzeria ! Ils ont faim, et l’appareil photo prêt.'); } },
   chat: { poids: 1.2, ok: () => true,
     debut(e) { e.dur = 60; chat = { x: bordDeRue(quartierPret() && versBordProche()), y: 1885, etat: 'entre', t: 0, pas: 0, vole: null }; chat.chemin = [{ x: PORTE.x, y: 1885 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 353, y: 662 })]; annonce('Un chat de gouttière s’est faufilé… surveille la passe !'); },
     fin() { chat = null; } },
@@ -56,7 +56,7 @@ function majEvt(dt) {
   }
   const e = EVT; e.t += dt;
   if (e.id === 'touristes') {
-    if (prochaineArrivee > 2.5) prochaineArrivee = 1.2 + Math.random() * 1.5;
+    if (prochaineArrivee > 1.6) prochaineArrivee = .7 + Math.random() * .9;   // vague marquée, pas un filet
     for (const c of clients) if (c.touriste && c.etat !== 'sort' && Math.random() < dt * .25) effets.push({ type: 'flash', x: c.x || 0, y: (c.place ? c.place.table.y - 150 : c.y - 120), t: 0 });
   }
   if (e.id === 'chat' && chat) majChat(dt);
@@ -198,7 +198,7 @@ function pluieSon(on) {
   s.connect(f); f.connect(g); g.connect(sortieSon()); s.start(); PLUIE = { s, g };
 }
 function dessinePluie(ms) {   // en coordonnées d'écran
-  let e = EVT && EVT.id === 'pluie' ? Math.min(1, EVT.t / 3, (EVT.dur - EVT.t) / 3) : 0; if (e <= 0) return;
+  let e = EVT && EVT.id === 'pluie' ? Math.min(1, EVT.t / 3, (EVT.dur - EVT.t) / 3) : (typeof meteoVisible === 'function' && meteoVisible() === 'pluie' ? .55 : 0); if (e <= 0) return;   // la pluie du jour se voit, sinon on n'en parle pas
   // Rue de face : tout l'écran est dehors (ciel compris) tant que la façade n'est pas repliée ; le ciel bleu se couvre.
   const rueFace = typeof rueFaceActive === 'function' && rueFaceActive();
   const face = rueFace || (typeof quartierPret === 'function' && quartierPret() && heros.y >= SEUIL_RUE);   // dans la rue des Lilas aussi, quand Marco est dehors

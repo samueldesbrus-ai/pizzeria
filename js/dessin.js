@@ -119,6 +119,7 @@ function perso(nom, x, y, ligne, col, echelle = 1) {
   const m = META.persos[nom], i = IMG[nom];
   if (!i || !m) return;
   const s = echelle / m.d;
+  ombre(x, y, 34 * s);   // ombre de contact : le personnage touche le sol
   cx.drawImage(i, col * m.w, ligne * m.h, m.w, m.h, x - m.ax * s, y - m.ay * s, m.w * s, m.h * s);
 }
 const clientEnMagie = () => clients.find(c => c.etat === 'mange' && c.tourMagie && c.t < 7.5 && dist(heros, c.place) < 510);
@@ -721,8 +722,10 @@ function calqueSalle(temps, lh, principale, jointure) {
       const f = RECETTES[q.r].four, bx = four.x - (grand ? 65 : 40) + (grand ? i % 2 * 80 : 0);
       const by = four.y + 14 + (grand ? Math.floor(i / 2) : i) * 14, w = grand ? 56 : 90;
       cx.fillStyle = 'rgba(74,42,24,.55)'; cx.fillRect(bx, by, w, 9);
-      if (q.t < f) { cx.fillStyle = '#f0a33a'; cx.fillRect(bx, by, w * q.t / f, 9); }
-      else { const u = (q.t - f) / R.brule, cl = u > .5 && Math.floor(temps / 150) % 2; cx.fillStyle = cl ? '#fff' : u > .5 ? '#b8362a' : '#3f9b35'; cx.fillRect(bx, by, w * (1 - u), 9); }
+      if (q.t < f) { cx.fillStyle = '#f0a33a'; cx.fillRect(bx, by, w * Math.min(1, q.t / f), 9); }
+      else { const u = Math.min(1, Math.max(0, (q.t - f) / R.brule)), parfaite = q.t >= f + 4 && q.t <= f + 6, cl = u > .65 && Math.floor(temps / 150) % 2;
+        cx.fillStyle = parfaite ? '#e8b91c' : cl ? '#fff' : u > .65 ? '#b8362a' : '#3f9b35'; cx.fillRect(bx, by, w * (1 - u), 9);
+        if (parfaite) { cx.strokeStyle = '#8a5f08'; cx.lineWidth = 2; cx.strokeRect(bx, by, w, 9); } }   // fenêtre parfaite 10–12 s (Margherita)
       pizzaIcone(cx, bx - 14, by + 4, 10, q.r);
     });
     const pret = four.dedans.find(q => q.t >= RECETTES[q.r].four); if (pret) bulle(four.x, four.y - 224, undefined, pret.r);
@@ -977,6 +980,8 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
   }
   if (dansPiece) { const p = parolePiece(); if (p) bulleDialogue(p.phrase, p.x, p.y); return; }   // dans une pièce : seul celui qui y attend parle
   dessinePluie(temps);
+  if (typeof dessineNeige === 'function') dessineNeige(temps);
+  dessineIndicateursBord(temps);
   if (virage) return;   // au coin de rue, les bulles attendent que la nouvelle rue soit en place
   const paroleRue = jointure && heros.y >= SEUIL_RUE ? quartier.parole(positionRue()) : null;
   if (paroleRue) bulleDialogue(paroleRue.phrase, paroleRue.x - offset, paroleRue.y);
@@ -995,5 +1000,38 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
   if (doigt.id !== null && !pose) {
     cx.fillStyle = 'rgba(251,241,222,.25)'; cx.strokeStyle = 'rgba(74,42,24,.5)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(doigt.ox, doigt.oy, 55, 0, Math.PI * 2); cx.fill(); cx.stroke();
     cx.fillStyle = 'rgba(251,241,222,.85)'; cx.beginPath(); cx.arc(doigt.ox + IN.x * 55, doigt.oy + IN.y * 55, 24, 0, Math.PI * 2); cx.fill(); cx.stroke();
+  }
+}
+
+// Indicateurs de bord (sprint 1) : four prêt/brûlant, client impatient, file —
+// visibles même hors champ, en coordonnées d'écran, forme + couleur (jamais la couleur seule).
+function dessineIndicateursBord(temps) {
+  if (enPause || !S.vus.encaisse) return;
+  const cibles = [];
+  for (const k of foursActifs()) for (const q of FOURS[k].dedans) {
+    const f = RECETTES[q.r].four;
+    if (q.t >= f) cibles.push({ x: FOURS[k].x, y: FOURS[k].y - 200, icone: '🔥', urgent: q.t > f + R.brule * .6, cle: 'four' + k });
+  }
+  const impatient = clients.find(c => c.etat === 'attend' && (c.attente || 0) > R.patienceTable * .65);
+  if (impatient) cibles.push({ x: impatient.place.table.x, y: impatient.place.table.y - 170, icone: '!', urgent: true, cle: 'patience' });
+  if (FILE.some(c => c.etat === 'file')) cibles.push({ x: CAISSE.x, y: CAISSE.y - 180, icone: 'F', urgent: false, cle: 'file' });
+  const vues = new Set();
+  for (const c of cibles) {
+    if (vues.has(c.cle)) continue; vues.add(c.cle);
+    const sx = (c.x - cam.x) * zoom, sy = (c.y - cam.y) * zoom;
+    if (sx > 30 && sx < vw - 30 && sy > 70 && sy < vh - 30) continue;   // déjà visible
+    const ex = Math.max(26, Math.min(vw - 26, sx)), ey = Math.max(86, Math.min(vh - 40, sy));
+    const pulse = c.urgent && Math.floor(temps / 280) % 2;
+    cx.save();
+    cx.fillStyle = pulse ? '#b8362a' : '#fbf1de'; cx.strokeStyle = '#5a3a1a'; cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(ex, ey, 17, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = pulse ? '#fff' : '#5a3a1a'; cx.font = 'bold 16px Georgia'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(c.icone === '🔥' ? '♨' : c.icone, ex, ey + 1);
+    // flèche vers la cible
+    const ang = Math.atan2(sy - ey, sx - ex);
+    cx.beginPath(); cx.moveTo(ex + Math.cos(ang) * 20, ey + Math.sin(ang) * 20);
+    cx.lineTo(ex + Math.cos(ang + 2.6) * 13, ey + Math.sin(ang + 2.6) * 13);
+    cx.lineTo(ex + Math.cos(ang - 2.6) * 13, ey + Math.sin(ang - 2.6) * 13); cx.closePath(); cx.fill();
+    cx.restore();
   }
 }

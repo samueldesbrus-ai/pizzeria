@@ -29,7 +29,7 @@ function engage(id, nom) {
   if (id === 'commis2') a.preparation = 'annexe';
 }
 const acteur = (nom, x, y) => ({ nom, x, y, dir: 0, pas: 0, tient: null, bouge: false, chemin: null, travail: null, tTravail: 0, poste: null, pause: 0, t: 0 });
-const heros = ESSAI_QUARTIER && P.has('promenade') ? acteur('marco', 982, 1898) : ESSAI_QUARTIER && P.has('olive') && RESTAURANT === 'trattoria' ? acteur('marco', 990, 1170) : P.has('entree') ? acteur('marco', 470, 1445) : acteur('marco', 300, 760);
+const heros = ESSAI_QUARTIER && P.has('promenade') ? acteur('marco', 982, 1898) : ESSAI_QUARTIER && P.has('olive') && RESTAURANT === 'trattoria' ? acteur('marco', 990, 1170) : paramDev('entree') ? acteur('marco', 470, 1445) : acteur('marco', 300, 760);
 let equipe = [], clients = [], effets = [], TABLES = [];
 let prochaineArrivee = 2, pauseGroupe = 0, pauseMagicien = 24;
 let heureService = Number.isFinite(S.heureService) ? S.heureService : 11 * 60 + 35;
@@ -267,13 +267,13 @@ function nouveauClient() {
   dispo = dispo.filter(n => !presents.has(n) && !(COUPLE[n] && presents.has(COUPLE[n])));
   if (!dispo.length) return;
   const gauche = quartierPret() && !rueFaceActive() ? versBordProche() : Math.random() < .5;
-  if (!EVT && pauseGroupe <= 0 && (P.has('groupe') || Math.random() < (S.vus.encaisse && enServiceRepas() ? .22 : .12)) && arriveeGroupe(dispo, carte, gauche)) return;
+  if (!EVT && pauseGroupe <= 0 && (paramDev('groupe') || Math.random() < (S.vus.encaisse && enServiceRepas() ? .22 : .12)) && arriveeGroupe(dispo, carte, gauche)) return;
   const frequence = n => (FREQ[n] || FREQ_PARISIENS[n]) * (vuAujourdhui(n) ? .12 : 1);   // le moins possible deux fois le même jour
   let rr = Math.random() * dispo.reduce((a, n) => a + frequence(n), 0), nom = dispo[0];
   for (const n of dispo) { rr -= frequence(n); if (rr <= 0) { nom = n; break; } }
   if (EVT && EVT.id === 'touristes' && EVT.t < EVT.dur) nom = ['touriste', 'anglaise'].filter(n => dispo.includes(n))[Math.floor(Math.random() * 2)] || nom;
   if (EVT && EVT.id === 'critique' && !EVT.client && EVT.t > 8) nom = 'critique';
-  if (!EVT && PARISIENS.magicien && pauseMagicien <= 0 && (P.has('magicien') || S.vus.encaisse && Math.random() < .085)) nom = 'magicien';
+  if (!EVT && PARISIENS.magicien && pauseMagicien <= 0 && (paramDev('magicien') || S.vus.encaisse && Math.random() < .085)) nom = 'magicien';
   const libres = TABLES.filter(t => placesJeudi(t).length === t.places.length);
   const pl = COUPLE[nom] ? libres[Math.floor(Math.random() * libres.length)].places[0] : places[Math.floor(Math.random() * places.length)];
   const c = arrivee(nom, pl, gauche, commandeClient(nom, carte), 0, !COUPLE[nom]);

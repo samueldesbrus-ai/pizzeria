@@ -39,12 +39,26 @@ const lache = e => {
   if (pose && e.type === 'pointerup' && Math.hypot(e.clientX - doigt.ox, e.clientY - doigt.oy) < 7) {
     pose.x = cam.x + e.clientX / zoom; pose.y = cam.y + e.clientY / zoom;
   }
+  // Tap court (sprint 1A) : toucher un employé ouvre son encart, toucher un meuble dit ce qu'il fait.
+  if (!pose && e.type === 'pointerup' && Math.hypot(e.clientX - doigt.ox, e.clientY - doigt.oy) < 9 && typeof ouvreEncartEmploye === 'function') {
+    const x = cam.x + e.clientX / zoom, y = cam.y + e.clientY / zoom;
+    const a = equipe.find(a => Math.abs(a.x - x) < 80 && y > a.y - 190 && y < a.y + 30);
+    if (a && ouvreEncartEmploye(a)) { doigt.id = null; return; }
+    const t = typeof TABLES !== 'undefined' && TABLES.find(t => Math.abs(t.x - x) < 110 && Math.abs(t.y - y) < 90);
+    if (t) {
+      const cs = t.places.map(p => p.client).filter(Boolean);
+      annonce(cs.length ? `Table ${TABLES.indexOf(t) + 1} : ${cs.map(c => RECETTES[c.commande]?.nom || '').join(', ')}${cs.some(c => c.etat === 'attend') ? ' — en attente' : ' — ils mangent'}.` : `Table ${TABLES.indexOf(t) + 1} : libre.`);
+    }
+  }
   doigt.id = null;
 };
 cv.addEventListener('pointerup', lache); cv.addEventListener('pointercancel', lache);
 addEventListener('keydown', e => { touches[e.key.toLowerCase()] = 1; initSon(); });
 addEventListener('keyup', e => { touches[e.key.toLowerCase()] = 0; });
+addEventListener('blur', () => { for (const k in touches) touches[k] = 0; doigt.id = null; });
+document.getElementById('btn-pause')?.addEventListener('click', () => { if (typeof pauseManuelle !== 'undefined') { pauseManuelle = !pauseManuelle; majPause(); } });
 addEventListener('keydown', e => {
+  if ((e.key.toLowerCase() === 'p' || e.key === ' ') && !e.repeat && typeof pauseManuelle !== 'undefined' && !carteEl.classList.contains('ouverte')) { pauseManuelle = !pauseManuelle; majPause(); }
   if (e.key.toLowerCase() === 'e' && !e.repeat && !actionQuartier.hidden) actionQuartier.click();
   if (e.key.toLowerCase() === 'v' && !e.repeat && !zoomQuartier.hidden) zoomQuartier.click();
 });

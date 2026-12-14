@@ -18,7 +18,8 @@ function objectif() {
   };
   // nouvelle partie (js/ouverture.js) : la pizza est déjà au four, on apprend à pétrir avec le 2e client
   const ordre = S.ouverture ? ['sortie', 'servi', 'encaisse', 'petri', 'enfourne'] : ['petri', 'enfourne', 'sortie', 'servi', 'encaisse'];
-  const etape = ordre.find(e => !S.vus[e]);
+  // l'objectif suit l'état réel, pas seulement les étapes vues (sprint 1)
+  const etape = ordre.find(e => !S.vus[e]) || (clients.some(c => c.etat === 'attend') && !heros.tient && !FOUR.passe.length && !FOUR.dedans.length && !PLAN.stock.length ? 'petri' : null);
   if (etape) { etapes[etape](); objEl.classList.remove('envie', 'pret'); } else txt = texteBut() || texteEnvie();   // l'envie de Marco (js/envie.js)
   if (objEl.textContent !== txt) objEl.textContent = txt;
   cibleFleche = cible;
@@ -80,7 +81,18 @@ function va(a, but, dt) {
     a.chemin = trajet(a, but, true);
   }
   if (!a.chemin) { a.bouge = false; return false; }
-  return suit(a, role(a).v * moralEquipe(), dt);
+  const arrive = suit(a, role(a).v * moralEquipe(), dt);
+  // Détecteur de blocage (sprint 1A) : bouge sans avancer 3 s -> nouveau trajet avec pas de côté.
+  if (!arrive && a.bouge) {
+    const d = Math.hypot(a.x - (a.bloqueX ?? a.x), a.y - (a.bloqueY ?? a.y));
+    if (d > 26) { a.bloqueX = a.x; a.bloqueY = a.y; a.bloqueT = 0; }
+    else if ((a.bloqueT = (a.bloqueT || 0) + dt) > 3) {
+      a.bloqueT = 0; a.cibleK = null;
+      const cote = { x: a.x + (Math.random() < .5 ? -70 : 70), y: a.y + (Math.random() < .5 ? -40 : 50) };
+      a.chemin = trajet(a, libre(cote.x, cote.y) ? cote : but, true) || a.chemin;
+    }
+  } else a.bloqueT = 0;
+  return arrive;
 }
 function ia(a, dt) {
   const r = role(a); a.t += dt;
@@ -129,11 +141,10 @@ function ia(a, dt) {
           a.butService = cheminTable(a, c.place.table)?.at(-1) || { x: t.x, y: t.y + 34 };
         }
         but = a.butService;
-      } else {
-        // La commande est partie. On libère les mains immédiatement pour le prochain service.
-        if (clients.some(c => c.etat === 'entre' && c.commande === a.tient.r) && FOUR.passe.length < R.passe) FOUR.passe.push({ r: a.tient.r, t: 0 });
-        a.tient = null;
-      }
+      } else if (FOUR.passe.length < R.passe) {
+        // Conservation (sprint 1A) : une pizza en main retourne toujours à la passe, elle ne s'évapore jamais.
+        FOUR.passe.push({ r: a.tient.r, t: 0 }); a.tient = null;
+      } else { but = { x: 470, y: 800 }; }   // passe pleine : elle attend, pizza en main, visible
     }
     if (!but) {
       if (commandePour(a, k => FOUR.passe.some(p => p.r === k))) poste = 'passe';

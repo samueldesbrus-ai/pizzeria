@@ -65,7 +65,9 @@ function majSoir(dt) {
       const n = presents.length, ang = Math.PI * (.15 + .7 * (n > 1 ? i / (n - 1) : .5));
       return [a, { x: centre.x + Math.cos(ang) * 150, y: centre.y + 25 + Math.sin(ang) * 75 }];
     }));
+    const restantes = typeof pizzasRestantesDuSoir === 'function' ? pizzasRestantesDuSoir() : 0;
     for (const a of equipe) { a.tient = null; a.travail = null; a.poste = null; a.chemin = null; a.pause = 0; }
+    if (restantes && presents.length) { S.moralJour = (S.moralJour || 0) + restantes; setTimeout(() => annonce(restantes === 1 ? 'La dernière pizza est pour l’équipe. Ils repartent le sourire aux lèvres.' : `Les ${restantes} pizzas restantes sont pour l’équipe. Personne ne repart le ventre vide.`), 1200); }
     soir = { etape: 'rassemble', t: 0, centre, places };
     annonce('22 h · On baisse le rideau. L’équipe se rassemble autour du patron.');
     giuliaSurLaVente();   // le soir de la vente (js/personnel.js)
@@ -192,7 +194,7 @@ function changeMoment(suivant) {
   if (!suivant) { annonce('22 h · Dernières pizzas : on ferme quand les derniers clients sont partis.'); return; }
   const pietro = suivant.id === 'apresmidi' ? livraisonPietro() : '';   // chapitre 1 : Pietro refait la réserve (js/paliers.js)
   annonce(ANNONCES[suivant.id] + (pietro ? ' ' + pietro : ''));
-  if (suivant.ouvert) { son('clochette', .4); prochaineArrivee = Math.min(prochaineArrivee, 1.5); }
+  if (suivant.ouvert) { son('clochette', .4); prochaineArrivee = Math.min(prochaineArrivee, 1.5); } else if (typeof libereCartesDifferees === 'function') libereCartesDifferees();
   sauve();
 }
 function ouvreTot() {   // le bouton « Ouvrir le restaurant » : le temps libre s'arrête là
@@ -220,13 +222,19 @@ function nouveauJour() {
   sauve();
   systemeDuMatin();   // un système nouveau, si le chapitre est atteint (js/paliers.js)
   const courses = [livraisonPietro(), coursesDuMatin()].filter(Boolean).join(' ') || null, rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
-  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : '') + (fornace ? ' ' + fornace : '') + (filMatin ? ' ' + filMatin : '') + (suiteMatin ? ' ' + suiteMatin : ''));
+  const rappelCode = S.jour === 3 && !S.vus.rappelCode ? (S.vus.rappelCode = 1, ' Pense à garder ton code de partie (accueil › Code) : il protège ta partie si le téléphone efface le site.') : '';
+  if (typeof epilogueSofia === 'function') setTimeout(epilogueSofia, 1500);
+  annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : '') + (fornace ? ' ' + fornace : '') + (filMatin ? ' ' + filMatin : '') + (suiteMatin ? ' ' + suiteMatin : '') + rappelCode);
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';
   const visible = !!(S.vus.encaisse && (nuit || (m && !m.ouvert && !(RESTAURANT === 'pizzeria' && S.bouibouiVendu))) && !enPause && !pose);
   if (btnOuvrir.hidden === visible) btnOuvrir.hidden = !visible;
-  const txt = nuit ? `Aller au lit · jour ${(S.jour || 1) + 1}` : 'Ouvrir le restaurant';
+  const m2 = momentDuJour();
+  const txt = nuit ? `Aller au lit · jour ${(S.jour || 1) + 1}`
+    : m2?.id === 'matin' ? 'Ouvrir · (on saute les courses et les voisins)'
+    : m2?.id === 'apresmidi' ? 'Ouvrir le soir · (on saute la rue et les affaires)'
+    : 'Ouvrir le restaurant';
   if (btnOuvrir.textContent !== txt) btnOuvrir.textContent = txt;
 }
 btnOuvrir.onclick = () => { initSon(); if (soir?.etape === 'nuit') nouveauJour(); else ouvreTot(); };

@@ -38,6 +38,7 @@ function reserveCommande(c, a) {
 const occupe = (sp, a) => [heros, ...equipe].some(b => b !== a && dist(b, sp) < 24);
 function posteLibre(nom, a) { return POSTES[nom].find(sp => !occupe(sp, a)) || POSTES[nom][0]; }
 function travaille(a, dt) {
+  if (RESTAURANT === 'trattoria' && typeof etapeFornace === 'function' && etapeFornace() !== 'ouverte') return;   // visite/travaux : on ne pétrit pas avant l'inauguration
   const r = role(a);
   if (a.travail === 'enfourne') { a.tTravail += dt; if (a.tTravail > R.enfourner) a.travail = null; return; }
   a.travail = null;
@@ -83,8 +84,8 @@ function travaille(a, dt) {
         const q = four.dedans.splice(i, 1)[0];
         if (r.prendPate && (p === 'four' || RESTAURANT === 'trattoria') && FOUR.passe.length < R.passe) FOUR.passe.push({ r: q.r, t: 0 });
         else {
-          a.tient = { k: 'pizza', r: q.r };
-          if (c) reserveCommande(c, a);
+          a.tient = { k: 'pizza', r: q.r, parfaite: q.t >= RECETTES[q.r].four + 4 && q.t <= RECETTES[q.r].four + 6 };
+          if (c || demande) reserveCommande(c || demande, a);
           marque('sortie');
         }
       }
@@ -98,7 +99,7 @@ function travaille(a, dt) {
       if (c) {
         const i = FOUR.passe.findIndex(p => p.r === c.commande);
         a.tient = { k: 'pizza', r: FOUR.passe.splice(i, 1)[0].r };
-        if (a !== heros) reserveCommande(c, a);
+        reserveCommande(c, a);   // y compris Marco : la serveuse ne prend plus le même client
       }
     }
   }
@@ -115,7 +116,7 @@ function clientAServir(a) {
   if (a.tient?.k !== 'pizza' || !role(a).sert) return null;
   let choix = null, distance = Infinity;
   for (const c of a.client ? [a.client] : clients) {
-    if (c.etat !== 'attend' || c.commande !== a.tient.r || (a !== heros && c.reserve && c.reserve !== a)) continue;
+    if (c.etat !== 'attend' || c.commande !== a.tient.r || (c.reserve && c.reserve !== a)) continue;   // Marco réserve comme les autres (sprint 1A)
     const t = c.place.table;
     const atteint = RESTAURANT === 'trattoria' ? distanceTable(a, t) <= 64 &&
       !COMPTOIRS_LILAS.some(o => {
@@ -147,6 +148,7 @@ function serviceTrattoria() {
       if (demande) {
         const i = FOUR.passe.findIndex(p => p.r === demande.commande);
         heros.tient = { k: 'pizza', r: FOUR.passe.splice(i, 1)[0].r };
+        reserveCommande(demande, heros);
       }
     }
   }
@@ -157,9 +159,14 @@ function serviceTrattoria() {
     marque('pate');
   }
 }
-const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); if (e === 'encaisse') annonce(`${meteoAnnonce()[0].toUpperCase()}${meteoAnnonce().slice(1)}. La journée commence.`); } };
+const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); if (e === 'encaisse') { try { navigator.storage?.persist?.(); } catch (err) {} annonce(`${meteoAnnonce()[0].toUpperCase()}${meteoAnnonce().slice(1)}. La journée commence.`); } } };
 function sert(c, a) {
   c.servi = a?.nom; c.etat = 'mange'; c.t = 0;
+  if (a?.tient?.parfaite) {   // cuisson parfaite : série visible, petit pourboire garanti
+    S.serieParfaites = (S.serieParfaites || 0) + 1; c.parfaite = true;
+    effets.push({ type: 'texte', txt: S.serieParfaites > 1 ? `Parfaite ! ×${S.serieParfaites}` : 'Parfaite !', x: c.place.x, y: c.place.y - 150, t: 0 });
+    son('ding', .35);
+  } else if (a === heros) S.serieParfaites = 0;
   libereCommande(c); marque('servi');
   servicePremierClient(c);
   if (a === heros && (!conversation || conversation.client === c)) parleTable(c, true, MOTS_CUISSON);
@@ -170,7 +177,7 @@ function paye(c) {
   const rec = RECETTES[c.commande], gout = (GOUTS[c.nom] || []).includes(c.commande) ? .5 : 0;
   const n = arrondiF(prixDe(c.commande) + facteurPourboire() * (gout + R.pourboireMax * Math.max(0, 1 - c.attente / R.patienceTable) * reputation() + MOD.pourboire + (c.accueilli ? .5 : 0) + (c.touriste ? 1 : 0) + (c.servi === 'lucia' ? .5 : 0) + (equipe.some(e => e.nom === 'josette') ? .25 : 0) + bonusQualite(c)));   // Vito +10 %, Mireille −10 % (js/candidats.js)
   bilanClient(c, false);
-  S.argent += n; noteServi(n); son('caisse', .45); vibre(12);   // le geste réussi « claque » (Android) voleePieces(CAISSE.x, CAISSE.y - 100, n >= 4 ? 4 : 3);
+  S.argent += n; noteServi(n); (S.compteurs ||= {}).encaissements = (S.compteurs.encaissements || 0) + 1; son('caisse', .45); vibre(12);   // le geste réussi « claque » (Android) voleePieces(CAISSE.x, CAISSE.y - 100, n >= 4 ? 4 : 3);
   if (RESTAURANT === 'trattoria') {
     const histoire = histoireMarco();
     histoire.repas++;
@@ -229,7 +236,22 @@ const CARTES = {
     texte: 'Madame Rose, la fleuriste d’en face : « Alors c’est vous, le Napolitain ? Toute la rue des Lilas parle de votre four. Giuseppe a des tomates qui sentent le soleil. » Sors par la porte : la rue t’attend.' },
 };
 const carteEl = document.getElementById('carte'); let enPause = false; const fileCartes = [];
-function carte(id, choix, force) { if (S.vus['c_' + id] && !force) return; S.vus['c_' + id] = 1; sauve(); fileCartes.push({ id, choix }); if (!carteEl.classList.contains('ouverte')) montreCarte(); }
+const CARTES_URGENTES = new Set(['bilan', 'choixPaye', 'confirmAchat', 'encart', 'fleuriste']);
+const fileCartesDifferees = [];
+function carte(id, choix, force) {
+  if (S.vus['c_' + id] && !force) return;
+  S.vus['c_' + id] = 1; sauve();
+  // Sprint 2 : aucune carte narrative en plein service ; elle attend la fin du coup de feu.
+  if (!CARTES_URGENTES.has(id) && typeof enServiceRepas === 'function' && enServiceRepas() && clients.some(c => c.etat === 'attend' || c.etat === 'entre')) {
+    if (fileCartesDifferees.length < 3) fileCartesDifferees.push({ id, choix });
+    return;
+  }
+  fileCartes.push({ id, choix }); if (!carteEl.classList.contains('ouverte')) montreCarte();
+}
+function libereCartesDifferees() {
+  if (!fileCartesDifferees.length || carteEl.classList.contains('ouverte')) return;
+  fileCartes.push(...fileCartesDifferees.splice(0)); montreCarte();
+}
 function dessinePerso(pc, nom) {
   const g = pc.getContext('2d'), m = META.persos[nom]; g.clearRect(0, 0, pc.width, pc.height);
   if (PARISIENS[nom]) {
@@ -241,7 +263,11 @@ function dessinePerso(pc, nom) {
   if (!m || !IMG[nom]) return;
   const s = Math.min(pc.width / m.w, pc.height / m.h); g.drawImage(IMG[nom], 0, 0, m.w, m.h, (pc.width - m.w * s) / 2, pc.height - m.h * s, m.w * s, m.h * s);
 }
-function majPause() { enPause = carteEl.classList.contains('ouverte') || carnetOuvert || !!pose; }
+let pauseManuelle = false;
+function majPause() {
+  enPause = pauseManuelle || carteEl.classList.contains('ouverte') || carnetOuvert || !!pose;
+  const b = document.getElementById('pause-badge'); if (b) b.hidden = !enPause;
+}
 function montreCarte() {
   const f = fileCartes.shift(); if (!f) { majPause(); return; }
   const c = CARTES[f.id];

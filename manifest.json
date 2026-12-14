@@ -7,7 +7,25 @@
   "background_color": "#2b1a10",
   "theme_color": "#7a2e1f",
   "icons": [
-    { "src": "a/icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "a/icone-512.png", "sizes": "512x512", "type": "image/png" }
-  ]
+    {
+      "src": "a/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "a/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "a/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "scope": "./",
+  "lang": "fr",
+  "description": "Marco, Napolitain à Paris en 1964, tient sa pizzeria : pétrir, enfourner, servir, et connaître la suite de l'histoire."
 }

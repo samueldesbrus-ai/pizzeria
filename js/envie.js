@@ -8,7 +8,7 @@
 const ENVIES = [
   { id: 'pizzaiolo', nom: 'un pizzaiolo' },
   { id: 'giulia', nom: 'une serveuse' },
-  { id: 'table', nom: 'une 3e table', si: () => RESTAURANT === 'pizzeria' && nb('table') < 3 },
+  { id: 'table', nom: () => `une ${nb('table') + 1}e table`, si: () => RESTAURANT === 'pizzeria' && nb('table') < 3 },
   { chapitre: 1 },
   { id: 'four2', nom: 'un four de 2 pizzas' },
   { fornace: true, siPret: true },   // le bail ou un chantier à portée de main passe avant l'étoile
@@ -25,7 +25,8 @@ function envieAchat(e) {
   if (e.si ? !e.si() : (it.place === 'sol' || it.place === 'rue' ? nb(it.id) : a_(it.id))) return null;
   const [prix, refus] = etatAchat(it);
   if (refus && !refus.startsWith('Il manque')) return null;
-  return { txt: S.argent >= prix ? `${e.nom} · c’est possible ›` : `${e.nom} · ${enFrancs(S.argent)} / ${francs(prix)}`, onglet: it.cat, pret: S.argent >= prix, quoi: e.quoi || e.nom };
+  const nom = typeof e.nom === 'function' ? e.nom() : e.nom;
+  return { txt: S.argent >= prix ? `${nom} · c’est possible ›` : `${nom} · ${enFrancs(S.argent)} / ${francs(prix)}`, onglet: it.cat, pret: S.argent >= prix, quoi: e.quoi || nom };
 }
 function envieFornace(siPret) {
   if (typeof etapeFornace !== 'function') return null;

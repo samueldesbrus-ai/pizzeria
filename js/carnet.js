@@ -103,8 +103,14 @@ function rendCarnet() {
       } else {
         const actif = !!S.carte[k]; b.textContent = actif ? 'À la carte' : 'Retirée'; b.className = actif ? 'on' : 'off';
         b.onclick = () => { if (actif && carteActive().length <= 1) return; S.carte[k] = actif ? 0 : 1; sauve(); rendCarnet(); };
-        // le prix : 50 centimes de moins ou de plus, à 20 % au plus du prix conseillé
-        if (systeme('prix')) {   // les prix se règlent à partir du chapitre 2 (js/paliers.js)
+        // le prix, dit en francs et en conséquences (sprint 1A) : jamais un pourcentage abstrait
+        if (systeme('prix')) {
+          const ecart = prixDe(k) - rec.prix;
+          const note = document.createElement('small');
+          note.textContent = ecart === 0 ? `Prix conseillé : ${francs(rec.prix)}. À ce prix, la salle se remplit normalement.`
+            : ecart > 0 ? `${francs(ecart)} de plus par pizza : plus de marge, mais moins de monde et cette pizza se choisit moins.`
+            : `${francs(-ecart)} de moins par pizza : la salle se remplit, la marge fond.`;
+          t.appendChild(document.createElement('br')); t.appendChild(note);   // les prix se règlent à partir du chapitre 2 (js/paliers.js)
         const r = document.createElement('div'); r.className = 'reglage-prix';
         const pas = S.prix?.[k] || 0;
         r.append(boutonCarnet('− 50 c', () => { changePrix(k, -1); rendCarnet(); }, pas <= -ecartMax(k)), boutonCarnet('+ 50 c', () => { changePrix(k, 1); rendCarnet(); }, pas >= ecartMax(k)));
@@ -250,6 +256,14 @@ function rendEnseigne(liste) {
 }
 function achete(it, ou) {
   const [prix, refus] = etatAchat(it);
+  // Décision Samuel : confirmation au-delà de 25 % de la caisse.
+  if (!refus && prix > Math.max(0, S.argent) * .25 && prix >= 20 && !achete.confirme) {
+    achete.confirme = it.id;
+    CARTES.confirmAchat = { sur: 'Carnet', titre: it.nom, texte: `${francs(prix)}, c’est plus du quart de ta caisse (${francs(Math.floor(S.argent))}). Après cet achat il restera ${francs(Math.max(0, Math.floor(S.argent - prix)))}${salairesDuSoir() ? `, et les salaires du soir font ${francs(salairesDuSoir())}` : ''}. On y va ?` };
+    carte('confirmAchat', [{ txt: `Acheter · ${francs(prix)}`, act: () => { achete(it, ou); achete.confirme = null; } }, { txt: 'Pas encore', act: () => { achete.confirme = null; } }], true);
+    return;
+  }
+  achete.confirme = null;
   if (it.place === 'mur' && (a_(it.id) || !refus)) { fermeCarnet(); commencePose(it, ou); return; }
   if (refus) return;
   if (it.id === 'fourAnnexe') {

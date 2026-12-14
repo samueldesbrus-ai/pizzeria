@@ -18,7 +18,7 @@ const COMMERCES = [
     ['Bonjour, Marcel ! Ça sent bon, par ici.', 'La première fournée est sortie !'],
     ['Comment va le quartier ce matin ?', 'Tout le monde est passé pour une baguette.'],
   ] },
-  { x: 2600, nom: 'Giuseppe', perso: 'moustachu', boutique: true, bonjour: [   // l'épicier et sa charrette : on y fait les courses
+  { x: 2600, nom: 'Giuseppe', perso: 'giuseppe', boutique: true, bonjour: [   // planche validée par Samuel (casquette, texture) ; l'épicier et sa charrette
     ['Bonjour, Giuseppe !', 'Marco ! Tout est arrivé de Naples ce matin.'],
   ] },
   { x: 2345, nom: 'La couturière', perso: 'jeunefemme', bonjour: [
@@ -80,7 +80,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     }
     prochainChien -= dt;
     if (prochainChien < 0 && !nuitDehors() && Math.hypot(marco.x - chien.x, marco.y - chien.y) < 200 && !dialogue) {
-      dialogue = { lignes: ['Il livre les pizzas, lui aussi ?'], duree: 2.7, t: 0 };
+      dialogue = { lignes: ['Le chien du quartier suit Marco partout. Il a compris où ça sent bon.'], duree: 2.7, t: 0 };   // plus de réplique sans locuteur
       prochainChien = 21;
     }
     const finChien = (RUE_FACE ? COIN_LILAS : LARGEUR_QUARTIER) - 140;   // avec la rue de face, la rue des Lilas s'arrête à l'angle

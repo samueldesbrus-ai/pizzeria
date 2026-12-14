@@ -78,7 +78,7 @@ function signaleReserveVide() {
 const enUrgence = () => S.vus.encaisse && restaurantOuvert();
 const remiseActive = lot => S.credit?.du > 0 ? 0 : lot.remise;   // pas de remise tant qu'on doit de l'argent à l'épicier
 function prixLot(k, lot, gamme = S.gamme, urgence = false) {
-  return arrondiF(INGREDIENTS[k].prix * coefMarche(k) * coefGamme(k, gamme) * lot.n * (1 - (urgence ? 0 : remiseActive(lot))) * (urgence ? MAJORATION_URGENCE : 1));
+  return arrondiF(INGREDIENTS[k].prix * (S.fleuristeChoix === 'basilic' && (k === 'legumes') ? .5 : 1) * coefMarche(k) * coefGamme(k, gamme) * lot.n * (1 - (urgence ? 0 : remiseActive(lot))) * (urgence ? MAJORATION_URGENCE : 1));
 }
 const coefGamme = (k, gamme) => typeof coefGammeRue === 'function' ? coefGammeRue(k, gamme) : GAMMES[gamme].coef;   // la mozzarella de Carmela (js/commercants.js)
 const creditPossible = () => (S.credit?.fois || 0) < CREDITS_MAX && !(typeof mozzaCarmela === 'function' && mozzaCarmela());   // Giuseppe ne fait plus crédit à qui achète chez la Sicilienne

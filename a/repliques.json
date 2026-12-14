@@ -1,0 +1,6544 @@
+{
+ "version": 1,
+ "jeu": "Mamma Mia Calzone",
+ "principe": "Aucune réplique ne cite une table, un client, une zone, une météo ou un genre non garantis par ses conditions.",
+ "comptes": {
+  "service": 139,
+  "clients": 157,
+  "equipe": 150,
+  "rue": 86,
+  "soir": 52
+ },
+ "total": 584,
+ "repliques": [
+  {
+   "id": "service-001",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} s’impatiente, Marco."
+  },
+  {
+   "id": "service-002",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} regarde sa montre."
+  },
+  {
+   "id": "service-003",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} a déjà fini le pain."
+  },
+  {
+   "id": "service-004",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} attend depuis un moment."
+  },
+  {
+   "id": "service-005",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "On se dépêche pour la {table} ?"
+  },
+  {
+   "id": "service-006",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} commence à soupirer."
+  },
+  {
+   "id": "service-007",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} me fait des signes."
+  },
+  {
+   "id": "service-008",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Vite, la {table} perd patience."
+  },
+  {
+   "id": "service-009",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} n’a encore rien eu."
+  },
+  {
+   "id": "service-010",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} demande où ça en est."
+  },
+  {
+   "id": "service-011",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} tambourine sur la nappe."
+  },
+  {
+   "id": "service-012",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Encore deux minutes pour la {table} ?"
+  },
+  {
+   "id": "service-013",
+   "categorie": "service",
+   "qui": "giulia",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Marco, la {table} attend toujours."
+  },
+  {
+   "id": "service-014",
+   "categorie": "service",
+   "qui": "giulia",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} vous cherche des yeux."
+  },
+  {
+   "id": "service-015",
+   "categorie": "service",
+   "qui": "giulia",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} a l’air pressée, ce soir."
+  },
+  {
+   "id": "service-016",
+   "categorie": "service",
+   "qui": "giulia",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Je rassure la {table}, dépêchez-vous."
+  },
+  {
+   "id": "service-017",
+   "categorie": "service",
+   "qui": "giulia",
+   "contexte": "table_attend_impatiente",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La {table} voudrait savoir si ça vient."
+  },
+  {
+   "id": "service-018",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_calme",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "La {table} vient de commander."
+  },
+  {
+   "id": "service-019",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_calme",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "Je prends la commande de la {table}."
+  },
+  {
+   "id": "service-020",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_calme",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "La {table} lit la carte, tranquille."
+  },
+  {
+   "id": "service-021",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_calme",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "La {table} hésite encore."
+  },
+  {
+   "id": "service-022",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_calme",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "J’apporte l’eau à la {table}."
+  },
+  {
+   "id": "service-023",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_calme",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "La {table} est installée, ça roule."
+  },
+  {
+   "id": "service-024",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_calme",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "courte",
+    "moment": "service",
+    "commandeConnue": true
+   },
+   "texte": "La {table} attend sa {pizza}."
+  },
+  {
+   "id": "service-025",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_attend_calme",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "attend",
+    "attente": "courte",
+    "moment": "service",
+    "commandeConnue": true
+   },
+   "texte": "Commande notée pour la {table}."
+  },
+  {
+   "id": "service-026",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_mange",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "moment": "service"
+   },
+   "texte": "La {table} mange, tout va bien."
+  },
+  {
+   "id": "service-027",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_mange",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "moment": "service"
+   },
+   "texte": "La {table} a l’air contente."
+  },
+  {
+   "id": "service-028",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_mange",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "moment": "service"
+   },
+   "texte": "Je laisse la {table} tranquille."
+  },
+  {
+   "id": "service-029",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_mange",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "moment": "service"
+   },
+   "texte": "La {table} finit doucement."
+  },
+  {
+   "id": "service-030",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_mange",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "moment": "service"
+   },
+   "texte": "La {table} redemandera du pain, je parie."
+  },
+  {
+   "id": "service-031",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_mange",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "moment": "service"
+   },
+   "texte": "La {table} savoure, on ne dérange pas."
+  },
+  {
+   "id": "service-032",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_libre",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "libre",
+    "moment": "service"
+   },
+   "texte": "La {table} est libre, je dresse."
+  },
+  {
+   "id": "service-033",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_libre",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "libre",
+    "moment": "service"
+   },
+   "texte": "Je débarrasse la {table}."
+  },
+  {
+   "id": "service-034",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_libre",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "libre",
+    "moment": "service"
+   },
+   "texte": "La {table} est prête pour les suivants."
+  },
+  {
+   "id": "service-035",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_libre",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "libre",
+    "moment": "service"
+   },
+   "texte": "Un coup de chiffon sur la {table}."
+  },
+  {
+   "id": "service-036",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_libre",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "libre",
+    "moment": "service"
+   },
+   "texte": "La {table} attend du monde."
+  },
+  {
+   "id": "service-037",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "table_libre",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "libre",
+    "moment": "service"
+   },
+   "texte": "Nappe propre sur la {table}."
+  },
+  {
+   "id": "service-038",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_pain",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "pain",
+    "moment": "service"
+   },
+   "texte": "La {table} voudrait du pain."
+  },
+  {
+   "id": "service-039",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_pain",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "pain",
+    "moment": "service"
+   },
+   "texte": "Du pain pour la {table}, s’il te plaît."
+  },
+  {
+   "id": "service-040",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_pain",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "pain",
+    "moment": "service"
+   },
+   "texte": "La {table} réclame du pain."
+  },
+  {
+   "id": "service-041",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_pain",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "pain",
+    "moment": "service"
+   },
+   "texte": "Je rapporte du pain à la {table}."
+  },
+  {
+   "id": "service-042",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_pain",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "pain",
+    "moment": "service"
+   },
+   "texte": "La {table} a fini sa corbeille."
+  },
+  {
+   "id": "service-043",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_eau",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "eau",
+    "moment": "service"
+   },
+   "texte": "La {table} voudrait de l’eau."
+  },
+  {
+   "id": "service-044",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_eau",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "eau",
+    "moment": "service"
+   },
+   "texte": "Une carafe pour la {table}."
+  },
+  {
+   "id": "service-045",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_eau",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "eau",
+    "moment": "service"
+   },
+   "texte": "La {table} a soif, j’y vais."
+  },
+  {
+   "id": "service-046",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_addition",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "addition",
+    "moment": "service"
+   },
+   "texte": "La {table} demande l’addition."
+  },
+  {
+   "id": "service-047",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_addition",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "addition",
+    "moment": "service"
+   },
+   "texte": "La {table} veut payer."
+  },
+  {
+   "id": "service-048",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_addition",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "addition",
+    "moment": "service"
+   },
+   "texte": "Je prépare la note de la {table}."
+  },
+  {
+   "id": "service-049",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "demande_addition",
+   "conditions": {
+    "tablePresente": true,
+    "etatTable": "mange",
+    "demande": "addition",
+    "moment": "service"
+   },
+   "texte": "La {table} a fini, elle règle."
+  },
+  {
+   "id": "service-050",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fenetre",
+   "conditions": {
+    "zone": "fenetre",
+    "moment": "service"
+   },
+   "texte": "La fenêtre veut du pain."
+  },
+  {
+   "id": "service-051",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fenetre",
+   "conditions": {
+    "zone": "fenetre",
+    "moment": "service"
+   },
+   "texte": "Près de la fenêtre, ça s’impatiente."
+  },
+  {
+   "id": "service-052",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fenetre",
+   "conditions": {
+    "zone": "fenetre",
+    "moment": "service"
+   },
+   "texte": "La table de la fenêtre attend sa pizza."
+  },
+  {
+   "id": "service-053",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fenetre",
+   "conditions": {
+    "zone": "fenetre",
+    "moment": "service"
+   },
+   "texte": "À la fenêtre, ils regardent la rue."
+  },
+  {
+   "id": "service-054",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fenetre",
+   "conditions": {
+    "zone": "fenetre",
+    "moment": "service"
+   },
+   "texte": "La fenêtre a fini, je débarrasse."
+  },
+  {
+   "id": "service-055",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fenetre",
+   "conditions": {
+    "zone": "fenetre",
+    "moment": "service"
+   },
+   "texte": "La fenêtre regarde passer la rue."
+  },
+  {
+   "id": "service-056",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fenetre",
+   "conditions": {
+    "zone": "fenetre",
+    "moment": "service"
+   },
+   "texte": "La fenêtre redemande de l’eau."
+  },
+  {
+   "id": "service-057",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fenetre",
+   "conditions": {
+    "zone": "fenetre",
+    "moment": "service"
+   },
+   "texte": "Près de la fenêtre, on est bien installés."
+  },
+  {
+   "id": "service-058",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fond",
+   "conditions": {
+    "zone": "fond",
+    "moment": "service"
+   },
+   "texte": "La table du fond s’impatiente."
+  },
+  {
+   "id": "service-059",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fond",
+   "conditions": {
+    "zone": "fond",
+    "moment": "service"
+   },
+   "texte": "Au fond, ils attendent toujours."
+  },
+  {
+   "id": "service-060",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fond",
+   "conditions": {
+    "zone": "fond",
+    "moment": "service"
+   },
+   "texte": "Le fond veut l’addition."
+  },
+  {
+   "id": "service-061",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fond",
+   "conditions": {
+    "zone": "fond",
+    "moment": "service"
+   },
+   "texte": "Au fond, c’est calme, ils mangent."
+  },
+  {
+   "id": "service-062",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fond",
+   "conditions": {
+    "zone": "fond",
+    "moment": "service"
+   },
+   "texte": "La table du fond redemande du pain."
+  },
+  {
+   "id": "service-063",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fond",
+   "conditions": {
+    "zone": "fond",
+    "moment": "service"
+   },
+   "texte": "Au fond, ils parlent bas, je ne dérange pas."
+  },
+  {
+   "id": "service-064",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fond",
+   "conditions": {
+    "zone": "fond",
+    "moment": "service"
+   },
+   "texte": "Le fond a fini, je vais encaisser."
+  },
+  {
+   "id": "service-065",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_fond",
+   "conditions": {
+    "zone": "fond",
+    "moment": "service"
+   },
+   "texte": "Au fond, ils ont l’air pressés."
+  },
+  {
+   "id": "service-066",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_terrasse",
+   "conditions": {
+    "zone": "terrasse",
+    "moment": "service",
+    "terrasseOuverte": true
+   },
+   "texte": "En terrasse, ça attend."
+  },
+  {
+   "id": "service-067",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_terrasse",
+   "conditions": {
+    "zone": "terrasse",
+    "moment": "service",
+    "terrasseOuverte": true
+   },
+   "texte": "La terrasse veut de l’eau."
+  },
+  {
+   "id": "service-068",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_terrasse",
+   "conditions": {
+    "zone": "terrasse",
+    "moment": "service",
+    "terrasseOuverte": true
+   },
+   "texte": "Dehors, ils sont bien installés."
+  },
+  {
+   "id": "service-069",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_terrasse",
+   "conditions": {
+    "zone": "terrasse",
+    "moment": "service",
+    "terrasseOuverte": true
+   },
+   "texte": "En terrasse, l’addition, s’il te plaît."
+  },
+  {
+   "id": "service-070",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_terrasse",
+   "conditions": {
+    "zone": "terrasse",
+    "moment": "service",
+    "terrasseOuverte": true
+   },
+   "texte": "La terrasse se remplit vite."
+  },
+  {
+   "id": "service-071",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_terrasse",
+   "conditions": {
+    "zone": "terrasse",
+    "moment": "service",
+    "terrasseOuverte": true
+   },
+   "texte": "Dehors, ils ont fini, je débarrasse."
+  },
+  {
+   "id": "service-072",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_comptoir",
+   "conditions": {
+    "zone": "comptoir",
+    "moment": "service"
+   },
+   "texte": "Au comptoir, on attend debout."
+  },
+  {
+   "id": "service-073",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_comptoir",
+   "conditions": {
+    "zone": "comptoir",
+    "moment": "service"
+   },
+   "texte": "Le comptoir veut payer."
+  },
+  {
+   "id": "service-074",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_comptoir",
+   "conditions": {
+    "zone": "comptoir",
+    "moment": "service"
+   },
+   "texte": "Au comptoir, ça mange vite."
+  },
+  {
+   "id": "service-075",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_comptoir",
+   "conditions": {
+    "zone": "comptoir",
+    "moment": "service"
+   },
+   "texte": "Quelqu’un au comptoir, Marco."
+  },
+  {
+   "id": "service-076",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_comptoir",
+   "conditions": {
+    "zone": "comptoir",
+    "moment": "service"
+   },
+   "texte": "Le comptoir redemande un verre d’eau."
+  },
+  {
+   "id": "service-077",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_porte",
+   "conditions": {
+    "zone": "porte",
+    "moment": "service"
+   },
+   "texte": "Près de la porte, ils hésitent à entrer."
+  },
+  {
+   "id": "service-078",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_porte",
+   "conditions": {
+    "zone": "porte",
+    "moment": "service"
+   },
+   "texte": "À la porte, ça attend une table."
+  },
+  {
+   "id": "service-079",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "zone_porte",
+   "conditions": {
+    "zone": "porte",
+    "moment": "service"
+   },
+   "texte": "La porte bat, je la referme."
+  },
+  {
+   "id": "service-080",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_couple",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "couple",
+    "moment": "service"
+   },
+   "texte": "Le couple de la {table} attend."
+  },
+  {
+   "id": "service-081",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_couple",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "couple",
+    "moment": "service"
+   },
+   "texte": "Les amoureux de la {table} se regardent, pas pressés."
+  },
+  {
+   "id": "service-082",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_couple",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "couple",
+    "moment": "service"
+   },
+   "texte": "Le couple de la {table} veut partager."
+  },
+  {
+   "id": "service-083",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_couple",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "couple",
+    "moment": "service"
+   },
+   "texte": "À la {table}, monsieur a commandé pour deux."
+  },
+  {
+   "id": "service-084",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_couple",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "couple",
+    "moment": "service"
+   },
+   "texte": "Le couple de la {table} finit doucement."
+  },
+  {
+   "id": "service-085",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_couple",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "couple",
+    "moment": "service"
+   },
+   "texte": "À la {table}, ils se tiennent la main entre deux bouchées."
+  },
+  {
+   "id": "service-086",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_dames",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_dames",
+    "moment": "service"
+   },
+   "texte": "Les deux dames de la {table} attendent."
+  },
+  {
+   "id": "service-087",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_dames",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_dames",
+    "moment": "service"
+   },
+   "texte": "Les dames de la {table} veulent du pain."
+  },
+  {
+   "id": "service-088",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_dames",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_dames",
+    "moment": "service"
+   },
+   "texte": "Les deux dames de la {table} comparent les cartes."
+  },
+  {
+   "id": "service-089",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_dames",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_dames",
+    "moment": "service"
+   },
+   "texte": "À la {table}, ces dames ont l’air ravies."
+  },
+  {
+   "id": "service-090",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_dames",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_dames",
+    "moment": "service"
+   },
+   "texte": "Les dames de la {table} demandent l’addition."
+  },
+  {
+   "id": "service-091",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_dames",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_dames",
+    "moment": "service"
+   },
+   "texte": "Les deux dames de la {table} parlent de leurs petits-enfants."
+  },
+  {
+   "id": "service-092",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_messieurs",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_messieurs",
+    "moment": "service"
+   },
+   "texte": "Les deux messieurs de la {table} attendent."
+  },
+  {
+   "id": "service-093",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_messieurs",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_messieurs",
+    "moment": "service"
+   },
+   "texte": "À la {table}, ces messieurs sont pressés."
+  },
+  {
+   "id": "service-094",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_messieurs",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_messieurs",
+    "moment": "service"
+   },
+   "texte": "Les messieurs de la {table} veulent payer séparément."
+  },
+  {
+   "id": "service-095",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_deux_messieurs",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "deux_messieurs",
+    "moment": "service"
+   },
+   "texte": "Les deux messieurs de la {table} parlent affaires."
+  },
+  {
+   "id": "service-096",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_famille",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "famille",
+    "moment": "service"
+   },
+   "texte": "La famille de la {table} attend."
+  },
+  {
+   "id": "service-097",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_famille",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "famille",
+    "moment": "service"
+   },
+   "texte": "Les enfants de la {table} ont faim, vite !"
+  },
+  {
+   "id": "service-098",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_famille",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "famille",
+    "moment": "service"
+   },
+   "texte": "À la {table}, les petits regardent le four."
+  },
+  {
+   "id": "service-099",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_famille",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "famille",
+    "moment": "service"
+   },
+   "texte": "La famille de la {table} veut du pain, beaucoup de pain."
+  },
+  {
+   "id": "service-100",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_famille",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "famille",
+    "moment": "service"
+   },
+   "texte": "À la {table}, maman coupe les parts des enfants."
+  },
+  {
+   "id": "service-101",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_seul_homme",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "seul_homme",
+    "moment": "service"
+   },
+   "texte": "Le monsieur seul de la {table} attend."
+  },
+  {
+   "id": "service-102",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_seul_homme",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "seul_homme",
+    "moment": "service"
+   },
+   "texte": "À la {table}, il mange en lisant son journal."
+  },
+  {
+   "id": "service-103",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_seul_homme",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "seul_homme",
+    "moment": "service"
+   },
+   "texte": "Le monsieur de la {table} veut l’addition."
+  },
+  {
+   "id": "service-104",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_seul_homme",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "seul_homme",
+    "moment": "service"
+   },
+   "texte": "À la {table}, il a l’air pressé, ce monsieur."
+  },
+  {
+   "id": "service-105",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_seule_femme",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "seule_femme",
+    "moment": "service"
+   },
+   "texte": "La dame seule de la {table} attend."
+  },
+  {
+   "id": "service-106",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_seule_femme",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "seule_femme",
+    "moment": "service"
+   },
+   "texte": "À la {table}, elle lit en mangeant, tranquille."
+  },
+  {
+   "id": "service-107",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_seule_femme",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "seule_femme",
+    "moment": "service"
+   },
+   "texte": "La dame de la {table} demande l’addition."
+  },
+  {
+   "id": "service-108",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_seule_femme",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "seule_femme",
+    "moment": "service"
+   },
+   "texte": "À la {table}, elle savoure, ne la pressons pas."
+  },
+  {
+   "id": "service-109",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_vieux_monsieur",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "vieux_monsieur",
+    "moment": "service"
+   },
+   "texte": "Le vieux monsieur de la {table} attend."
+  },
+  {
+   "id": "service-110",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_vieux_monsieur",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "vieux_monsieur",
+    "moment": "service"
+   },
+   "texte": "À la {table}, il prend son temps, comme toujours."
+  },
+  {
+   "id": "service-111",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_vieux_monsieur",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "vieux_monsieur",
+    "moment": "service"
+   },
+   "texte": "Le vieux monsieur de la {table} veut du pain."
+  },
+  {
+   "id": "service-112",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "occupants_vieux_monsieur",
+   "conditions": {
+    "tablePresente": true,
+    "occupants": "vieux_monsieur",
+    "moment": "service"
+   },
+   "texte": "À la {table}, il raconte Naples à qui veut l’entendre."
+  },
+  {
+   "id": "service-113",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "Une pizza prête sur la passe !"
+  },
+  {
+   "id": "service-114",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "Ça vient de sortir du four, je prends."
+  },
+  {
+   "id": "service-115",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "Chaud devant, la passe est pleine !"
+  },
+  {
+   "id": "service-116",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true,
+    "commandeConnue": true
+   },
+   "texte": "Qui attend une {pizza} ? Elle est prête."
+  },
+  {
+   "id": "service-117",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "La passe déborde, Marco !"
+  },
+  {
+   "id": "service-118",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "Je sers celle qui vient de sortir."
+  },
+  {
+   "id": "service-119",
+   "categorie": "service",
+   "qui": "pizzaiolo",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "Pizza prête, à la passe !"
+  },
+  {
+   "id": "service-120",
+   "categorie": "service",
+   "qui": "pizzaiolo",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "Sortez-la vite, elle dore."
+  },
+  {
+   "id": "service-121",
+   "categorie": "service",
+   "qui": "pizzaiolo",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "Au four, ça chante !"
+  },
+  {
+   "id": "service-122",
+   "categorie": "service",
+   "qui": "pizzaiolo",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "Encore une de prête !"
+  },
+  {
+   "id": "service-123",
+   "categorie": "service",
+   "qui": "pizzaiolo",
+   "contexte": "passe_four",
+   "conditions": {
+    "moment": "service",
+    "pizzaPrete": true
+   },
+   "texte": "La prochaine entre, attention."
+  },
+  {
+   "id": "service-124",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "moment": "service",
+    "salle": "pleine"
+   },
+   "texte": "La salle est pleine, Marco !"
+  },
+  {
+   "id": "service-125",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "moment": "service",
+    "salle": "pleine"
+   },
+   "texte": "On refuse du monde, ce soir."
+  },
+  {
+   "id": "service-126",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "moment": "service",
+    "salle": "pleine"
+   },
+   "texte": "Toutes les tables sont prises."
+  },
+  {
+   "id": "service-127",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "moment": "service",
+    "salle": "pleine"
+   },
+   "texte": "Quel coup de feu !"
+  },
+  {
+   "id": "service-128",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "moment": "service",
+    "salle": "pleine"
+   },
+   "texte": "Je cours, je cours…"
+  },
+  {
+   "id": "service-129",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "moment": "service",
+    "salle": "pleine"
+   },
+   "texte": "On ne sait plus où donner de la tête."
+  },
+  {
+   "id": "service-130",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_calme",
+   "conditions": {
+    "moment": "service",
+    "salle": "calme"
+   },
+   "texte": "C’est calme, on respire."
+  },
+  {
+   "id": "service-131",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_calme",
+   "conditions": {
+    "moment": "service",
+    "salle": "calme"
+   },
+   "texte": "Peu de monde, ce service."
+  },
+  {
+   "id": "service-132",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_calme",
+   "conditions": {
+    "moment": "service",
+    "salle": "calme"
+   },
+   "texte": "On a le temps de bien faire."
+  },
+  {
+   "id": "service-133",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_calme",
+   "conditions": {
+    "moment": "service",
+    "salle": "calme"
+   },
+   "texte": "La salle est tranquille."
+  },
+  {
+   "id": "service-134",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "salle_calme",
+   "conditions": {
+    "moment": "service",
+    "salle": "calme"
+   },
+   "texte": "Je range un peu, en attendant."
+  },
+  {
+   "id": "service-135",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "file_attente",
+   "conditions": {
+    "moment": "service",
+    "file": true
+   },
+   "texte": "Il y a du monde qui attend à la porte."
+  },
+  {
+   "id": "service-136",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "file_attente",
+   "conditions": {
+    "moment": "service",
+    "file": true
+   },
+   "texte": "La file s’allonge, Marco."
+  },
+  {
+   "id": "service-137",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "file_attente",
+   "conditions": {
+    "moment": "service",
+    "file": true
+   },
+   "texte": "On fait patienter à l’entrée."
+  },
+  {
+   "id": "service-138",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "file_attente",
+   "conditions": {
+    "moment": "service",
+    "file": true
+   },
+   "texte": "Deux personnes attendent une table."
+  },
+  {
+   "id": "service-139",
+   "categorie": "service",
+   "qui": "serveuse",
+   "contexte": "file_attente",
+   "conditions": {
+    "moment": "service",
+    "file": true
+   },
+   "texte": "La file regarde les assiettes passer."
+  },
+  {
+   "id": "clients-001",
+   "categorie": "clients",
+   "qui": "client:ouvrier",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "ouvrier",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Marinara, patron, et vite fait."
+  },
+  {
+   "id": "clients-002",
+   "categorie": "clients",
+   "qui": "client:ouvrier",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "ouvrier",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Après le chantier, ça fait du bien."
+  },
+  {
+   "id": "clients-003",
+   "categorie": "clients",
+   "qui": "client:ouvrier",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "ouvrier",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "On a une demi-heure pour manger, pas plus."
+  },
+  {
+   "id": "clients-004",
+   "categorie": "clients",
+   "qui": "client:ouvrier",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "ouvrier",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "La pâte est bonne, ça tient au corps."
+  },
+  {
+   "id": "clients-005",
+   "categorie": "clients",
+   "qui": "client:dame",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "dame",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Quattro, s’il vous plaît, monsieur."
+  },
+  {
+   "id": "clients-006",
+   "categorie": "clients",
+   "qui": "client:dame",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "dame",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "C’est charmant, chez vous."
+  },
+  {
+   "id": "clients-007",
+   "categorie": "clients",
+   "qui": "client:dame",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "dame",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Je prendrai la même que la dernière fois."
+  },
+  {
+   "id": "clients-008",
+   "categorie": "clients",
+   "qui": "client:dame",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "dame",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "On m’avait dit beaucoup de bien de votre four."
+  },
+  {
+   "id": "clients-009",
+   "categorie": "clients",
+   "qui": "client:etudiant",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "etudiant",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Margherita, la moins chère possible."
+  },
+  {
+   "id": "clients-010",
+   "categorie": "clients",
+   "qui": "client:etudiant",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "etudiant",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "On partage à deux, on est étudiants."
+  },
+  {
+   "id": "clients-011",
+   "categorie": "clients",
+   "qui": "client:etudiant",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "etudiant",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Avec un peu de pain, ça fera le repas."
+  },
+  {
+   "id": "clients-012",
+   "categorie": "clients",
+   "qui": "client:etudiant",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "etudiant",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "C’est meilleur qu’au restaurant universitaire."
+  },
+  {
+   "id": "clients-013",
+   "categorie": "clients",
+   "qui": "client:monsieur",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "monsieur",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Napoletana, comme à Naples, j’espère."
+  },
+  {
+   "id": "clients-014",
+   "categorie": "clients",
+   "qui": "client:monsieur",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "monsieur",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "L’addition, quand vous aurez un moment."
+  },
+  {
+   "id": "clients-015",
+   "categorie": "clients",
+   "qui": "client:monsieur",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "monsieur",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Je lis mon journal en attendant, prenez votre temps."
+  },
+  {
+   "id": "clients-016",
+   "categorie": "clients",
+   "qui": "client:monsieur",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "monsieur",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "C’est propre, c’est net, j’apprécie."
+  },
+  {
+   "id": "clients-017",
+   "categorie": "clients",
+   "qui": "client:mamie",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "mamie",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une petite Marinara, mon petit."
+  },
+  {
+   "id": "clients-018",
+   "categorie": "clients",
+   "qui": "client:mamie",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "mamie",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "De mon temps, on ne connaissait pas ça."
+  },
+  {
+   "id": "clients-019",
+   "categorie": "clients",
+   "qui": "client:mamie",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "mamie",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Vous me couperez la part en deux ?"
+  },
+  {
+   "id": "clients-020",
+   "categorie": "clients",
+   "qui": "client:mamie",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "mamie",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "C’est bon, ça me rappelle le marché."
+  },
+  {
+   "id": "clients-021",
+   "categorie": "clients",
+   "qui": "client:jeunefemme",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "jeunefemme",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Margherita, s’il vous plaît."
+  },
+  {
+   "id": "clients-022",
+   "categorie": "clients",
+   "qui": "client:jeunefemme",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "jeunefemme",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "On m’a recommandé votre adresse."
+  },
+  {
+   "id": "clients-023",
+   "categorie": "clients",
+   "qui": "client:jeunefemme",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "jeunefemme",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "C’est joli, ces nappes."
+  },
+  {
+   "id": "clients-024",
+   "categorie": "clients",
+   "qui": "client:jeunefemme",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "jeunefemme",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Je reviendrai avec une amie."
+  },
+  {
+   "id": "clients-025",
+   "categorie": "clients",
+   "qui": "client:jeunehomme",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "jeunehomme",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Diavola, bien piquante !"
+  },
+  {
+   "id": "clients-026",
+   "categorie": "clients",
+   "qui": "client:jeunehomme",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "jeunehomme",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "On sort du cinéma, on a une faim de loup."
+  },
+  {
+   "id": "clients-027",
+   "categorie": "clients",
+   "qui": "client:jeunehomme",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "jeunehomme",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "La plus grande que vous ayez."
+  },
+  {
+   "id": "clients-028",
+   "categorie": "clients",
+   "qui": "client:jeunehomme",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "jeunehomme",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Ça sent bon jusque dans la rue."
+  },
+  {
+   "id": "clients-029",
+   "categorie": "clients",
+   "qui": "client:facteur",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "facteur",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Funghi, vite, la tournée m’attend."
+  },
+  {
+   "id": "clients-030",
+   "categorie": "clients",
+   "qui": "client:facteur",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "facteur",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Je connais toutes les portes du quartier, la vôtre sent le mieux."
+  },
+  {
+   "id": "clients-031",
+   "categorie": "clients",
+   "qui": "client:facteur",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "facteur",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Entre deux lettres, une part, c’est le bonheur."
+  },
+  {
+   "id": "clients-032",
+   "categorie": "clients",
+   "qui": "client:facteur",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "facteur",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Demain, je repasse à la même heure."
+  },
+  {
+   "id": "clients-033",
+   "categorie": "clients",
+   "qui": "client:religieuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "religieuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Margherita, simplement, merci."
+  },
+  {
+   "id": "clients-034",
+   "categorie": "clients",
+   "qui": "client:religieuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "religieuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "C’est un repas de fête pour nous."
+  },
+  {
+   "id": "clients-035",
+   "categorie": "clients",
+   "qui": "client:religieuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "religieuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Dieu vous bénisse, mon enfant, c’est délicieux."
+  },
+  {
+   "id": "clients-036",
+   "categorie": "clients",
+   "qui": "client:religieuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "religieuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Nous prierons pour votre commerce."
+  },
+  {
+   "id": "clients-037",
+   "categorie": "clients",
+   "qui": "client:touriste",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "touriste",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Margherita, la vraie, comme en Italie !"
+  },
+  {
+   "id": "clients-038",
+   "categorie": "clients",
+   "qui": "client:touriste",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "touriste",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "On nous a dit : la meilleure de Paris."
+  },
+  {
+   "id": "clients-039",
+   "categorie": "clients",
+   "qui": "client:touriste",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "touriste",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Je peux prendre une photo du four ?"
+  },
+  {
+   "id": "clients-040",
+   "categorie": "clients",
+   "qui": "client:touriste",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "touriste",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "À la maison, on ne fait pas ça."
+  },
+  {
+   "id": "clients-041",
+   "categorie": "clients",
+   "qui": "client:anglaise",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "anglaise",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Margherita, please… pardon, s’il vous plaît."
+  },
+  {
+   "id": "clients-042",
+   "categorie": "clients",
+   "qui": "client:anglaise",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "anglaise",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "C’est charmant, very charming."
+  },
+  {
+   "id": "clients-043",
+   "categorie": "clients",
+   "qui": "client:anglaise",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "anglaise",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "On m’avait donné votre adresse à Londres."
+  },
+  {
+   "id": "clients-044",
+   "categorie": "clients",
+   "qui": "client:anglaise",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "anglaise",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "La pâte est… délicieuse, oui."
+  },
+  {
+   "id": "clients-045",
+   "categorie": "clients",
+   "qui": "client:employe",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "employe",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Le menu du midi, vite, le bureau m’attend."
+  },
+  {
+   "id": "clients-046",
+   "categorie": "clients",
+   "qui": "client:employe",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "employe",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Napoletana et je repars."
+  },
+  {
+   "id": "clients-047",
+   "categorie": "clients",
+   "qui": "client:employe",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "employe",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Ici, au moins, on mange assis."
+  },
+  {
+   "id": "clients-048",
+   "categorie": "clients",
+   "qui": "client:employe",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "employe",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Le patron ne sait pas que je suis là."
+  },
+  {
+   "id": "clients-049",
+   "categorie": "clients",
+   "qui": "client:secretaire",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "secretaire",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Margherita, j’ai une heure, pas plus."
+  },
+  {
+   "id": "clients-050",
+   "categorie": "clients",
+   "qui": "client:secretaire",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "secretaire",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Entre deux dossiers, ça fait du bien."
+  },
+  {
+   "id": "clients-051",
+   "categorie": "clients",
+   "qui": "client:secretaire",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "secretaire",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "C’est calme, ici, ça change du bureau."
+  },
+  {
+   "id": "clients-052",
+   "categorie": "clients",
+   "qui": "client:secretaire",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "secretaire",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Je reviendrai avec les collègues."
+  },
+  {
+   "id": "clients-053",
+   "categorie": "clients",
+   "qui": "client:vendeuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "vendeuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Ortolana, après la boutique."
+  },
+  {
+   "id": "clients-054",
+   "categorie": "clients",
+   "qui": "client:vendeuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "vendeuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Debout toute la journée, assise enfin !"
+  },
+  {
+   "id": "clients-055",
+   "categorie": "clients",
+   "qui": "client:vendeuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "vendeuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "C’est frais, ça se sent."
+  },
+  {
+   "id": "clients-056",
+   "categorie": "clients",
+   "qui": "client:vendeuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "vendeuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "La patronne ne doit pas savoir."
+  },
+  {
+   "id": "clients-057",
+   "categorie": "clients",
+   "qui": "client:infirmiere",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "infirmiere",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Bianca, légère, après la garde."
+  },
+  {
+   "id": "clients-058",
+   "categorie": "clients",
+   "qui": "client:infirmiere",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "infirmiere",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "On mange à des heures impossibles, nous."
+  },
+  {
+   "id": "clients-059",
+   "categorie": "clients",
+   "qui": "client:infirmiere",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "infirmiere",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Ça requinque mieux qu’un café."
+  },
+  {
+   "id": "clients-060",
+   "categorie": "clients",
+   "qui": "client:infirmiere",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "infirmiere",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Merci pour le sourire, ça compte."
+  },
+  {
+   "id": "clients-061",
+   "categorie": "clients",
+   "qui": "client:yeye",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "yeye",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Diavola, et que ça pique !"
+  },
+  {
+   "id": "clients-062",
+   "categorie": "clients",
+   "qui": "client:yeye",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "yeye",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Salut les copains, on mange où ? Ici !"
+  },
+  {
+   "id": "clients-063",
+   "categorie": "clients",
+   "qui": "client:yeye",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "yeye",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "La guitare attendra, la pizza d’abord."
+  },
+  {
+   "id": "clients-064",
+   "categorie": "clients",
+   "qui": "client:yeye",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "yeye",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "C’est le nouveau truc, la pizza."
+  },
+  {
+   "id": "clients-065",
+   "categorie": "clients",
+   "qui": "client:supporter",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "supporter",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Diavola avant le match !"
+  },
+  {
+   "id": "clients-066",
+   "categorie": "clients",
+   "qui": "client:supporter",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "supporter",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Si on gagne, je reviens fêter ça ici."
+  },
+  {
+   "id": "clients-067",
+   "categorie": "clients",
+   "qui": "client:supporter",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "supporter",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Allez, vite, le coup d’envoi approche."
+  },
+  {
+   "id": "clients-068",
+   "categorie": "clients",
+   "qui": "client:supporter",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "supporter",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Ça, c’est du carburant de supporter."
+  },
+  {
+   "id": "clients-069",
+   "categorie": "clients",
+   "qui": "client:peintre",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "peintre",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Ortolana, les couleurs sont belles."
+  },
+  {
+   "id": "clients-070",
+   "categorie": "clients",
+   "qui": "client:peintre",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "peintre",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Votre four, c’est un tableau."
+  },
+  {
+   "id": "clients-071",
+   "categorie": "clients",
+   "qui": "client:peintre",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "peintre",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Je croque en mangeant, si ça ne dérange pas."
+  },
+  {
+   "id": "clients-072",
+   "categorie": "clients",
+   "qui": "client:peintre",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "peintre",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "La lumière, ici, est parfaite."
+  },
+  {
+   "id": "clients-073",
+   "categorie": "clients",
+   "qui": "client:chanteuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "chanteuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Quattro, avant le cabaret."
+  },
+  {
+   "id": "clients-074",
+   "categorie": "clients",
+   "qui": "client:chanteuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "chanteuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Il faut ménager la voix, mais la pizza, si."
+  },
+  {
+   "id": "clients-075",
+   "categorie": "clients",
+   "qui": "client:chanteuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "chanteuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "On chante mieux le ventre plein."
+  },
+  {
+   "id": "clients-076",
+   "categorie": "clients",
+   "qui": "client:chanteuse",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "chanteuse",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Gardez-moi la table du fond, demain."
+  },
+  {
+   "id": "clients-077",
+   "categorie": "clients",
+   "qui": "client:concierge",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "concierge",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une Marinara, entre deux escaliers."
+  },
+  {
+   "id": "clients-078",
+   "categorie": "clients",
+   "qui": "client:concierge",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "concierge",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Je sais tout sur tout le monde, ici."
+  },
+  {
+   "id": "clients-079",
+   "categorie": "clients",
+   "qui": "client:concierge",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "concierge",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "C’est moi qui envoie les locataires chez vous."
+  },
+  {
+   "id": "clients-080",
+   "categorie": "clients",
+   "qui": "client:concierge",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "concierge",
+    "genreQui": "f",
+    "moment": "service"
+   },
+   "texte": "Une part pour le chat de la cour aussi."
+  },
+  {
+   "id": "clients-081",
+   "categorie": "clients",
+   "qui": "client:critique",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "critique",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Une Napoletana. La cuisson, surtout, m’intéresse."
+  },
+  {
+   "id": "clients-082",
+   "categorie": "clients",
+   "qui": "client:critique",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "critique",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "Je note tout, sans en avoir l’air."
+  },
+  {
+   "id": "clients-083",
+   "categorie": "clients",
+   "qui": "client:critique",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "critique",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "La pâte… intéressante."
+  },
+  {
+   "id": "clients-084",
+   "categorie": "clients",
+   "qui": "client:critique",
+   "contexte": "archetype",
+   "conditions": {
+    "archetype": "critique",
+    "genreQui": "m",
+    "moment": "service"
+   },
+   "texte": "On verra ce que vaut la suite."
+  },
+  {
+   "id": "clients-085",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Elle arrive, ma pizza ?"
+  },
+  {
+   "id": "clients-086",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "J’ai le temps de lire tout le journal."
+  },
+  {
+   "id": "clients-087",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "On m’a oublié, je crois."
+  },
+  {
+   "id": "clients-088",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Ça fait un moment qu’on attend."
+  },
+  {
+   "id": "clients-089",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Monsieur, s’il vous plaît, notre commande ?"
+  },
+  {
+   "id": "clients-090",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "La faim n’attend pas, elle."
+  },
+  {
+   "id": "clients-091",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "On va finir par manger le menu."
+  },
+  {
+   "id": "clients-092",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Excusez-moi, c’est pour bientôt ?"
+  },
+  {
+   "id": "clients-093",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Je commence à regarder l’heure."
+  },
+  {
+   "id": "clients-094",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_longue",
+   "conditions": {
+    "etatClient": "attend",
+    "attente": "longue",
+    "moment": "service"
+   },
+   "texte": "Sans vouloir presser… on attend."
+  },
+  {
+   "id": "clients-095",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_courte_service_rapide",
+   "conditions": {
+    "etatClient": "mange",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "Déjà ? Ça, c’est du service !"
+  },
+  {
+   "id": "clients-096",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_courte_service_rapide",
+   "conditions": {
+    "etatClient": "mange",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "Rapide et chaude, parfait."
+  },
+  {
+   "id": "clients-097",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_courte_service_rapide",
+   "conditions": {
+    "etatClient": "mange",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "Vous ne traînez pas, ici."
+  },
+  {
+   "id": "clients-098",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_courte_service_rapide",
+   "conditions": {
+    "etatClient": "mange",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "À peine assis, déjà servi."
+  },
+  {
+   "id": "clients-099",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_courte_service_rapide",
+   "conditions": {
+    "etatClient": "mange",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "C’est pour ça qu’on revient."
+  },
+  {
+   "id": "clients-100",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "attente_courte_service_rapide",
+   "conditions": {
+    "etatClient": "mange",
+    "attente": "courte",
+    "moment": "service"
+   },
+   "texte": "Le four ne chôme pas, chez vous."
+  },
+  {
+   "id": "clients-101",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_parfaite",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "parfaite",
+    "moment": "service"
+   },
+   "texte": "Dorée comme il faut, bravo."
+  },
+  {
+   "id": "clients-102",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_parfaite",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "parfaite",
+    "moment": "service"
+   },
+   "texte": "La croûte chante sous la dent."
+  },
+  {
+   "id": "clients-103",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_parfaite",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "parfaite",
+    "moment": "service"
+   },
+   "texte": "C’est exactement ça, la cuisson."
+  },
+  {
+   "id": "clients-104",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_parfaite",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "parfaite",
+    "moment": "service"
+   },
+   "texte": "On sent le feu de bois."
+  },
+  {
+   "id": "clients-105",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_parfaite",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "parfaite",
+    "moment": "service"
+   },
+   "texte": "Ni trop, ni trop peu. Parfait."
+  },
+  {
+   "id": "clients-106",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_parfaite",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "parfaite",
+    "moment": "service"
+   },
+   "texte": "À Naples, on ne ferait pas mieux."
+  },
+  {
+   "id": "clients-107",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_brulee",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "brulee",
+    "moment": "service"
+   },
+   "texte": "Elle a un peu trop vu le four, non ?"
+  },
+  {
+   "id": "clients-108",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_brulee",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "brulee",
+    "moment": "service"
+   },
+   "texte": "Le bord est noir, monsieur."
+  },
+  {
+   "id": "clients-109",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_brulee",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "brulee",
+    "moment": "service"
+   },
+   "texte": "Ça sent le brûlé, quand même."
+  },
+  {
+   "id": "clients-110",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_brulee",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "brulee",
+    "moment": "service"
+   },
+   "texte": "La prochaine, moins cuite, s’il vous plaît."
+  },
+  {
+   "id": "clients-111",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_brulee",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "brulee",
+    "moment": "service"
+   },
+   "texte": "Je mangerai le milieu, tant pis."
+  },
+  {
+   "id": "clients-112",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_froide",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "froide",
+    "moment": "service"
+   },
+   "texte": "Elle est tiède, votre pizza."
+  },
+  {
+   "id": "clients-113",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_froide",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "froide",
+    "moment": "service"
+   },
+   "texte": "Elle a attendu sur le comptoir, on dirait."
+  },
+  {
+   "id": "clients-114",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_froide",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "froide",
+    "moment": "service"
+   },
+   "texte": "Chaude, ce serait meilleur."
+  },
+  {
+   "id": "clients-115",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "cuisson_froide",
+   "conditions": {
+    "etatClient": "mange",
+    "cuisson": "froide",
+    "moment": "service"
+   },
+   "texte": "Le fromage a figé, dommage."
+  },
+  {
+   "id": "clients-116",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_haut",
+   "conditions": {
+    "prix": "haut",
+    "moment": "service"
+   },
+   "texte": "Les prix ont monté, dites donc."
+  },
+  {
+   "id": "clients-117",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_haut",
+   "conditions": {
+    "prix": "haut",
+    "moment": "service"
+   },
+   "texte": "C’est devenu cher, chez vous."
+  },
+  {
+   "id": "clients-118",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_haut",
+   "conditions": {
+    "prix": "haut",
+    "moment": "service"
+   },
+   "texte": "À ce prix-là, elle a intérêt à être bonne."
+  },
+  {
+   "id": "clients-119",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_haut",
+   "conditions": {
+    "prix": "haut",
+    "moment": "service"
+   },
+   "texte": "Mon portefeuille s’en souviendra."
+  },
+  {
+   "id": "clients-120",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_haut",
+   "conditions": {
+    "prix": "haut",
+    "moment": "service"
+   },
+   "texte": "On paie le quartier, sans doute."
+  },
+  {
+   "id": "clients-121",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_bas",
+   "conditions": {
+    "prix": "bas",
+    "moment": "service"
+   },
+   "texte": "À ce prix-là, je reviens demain."
+  },
+  {
+   "id": "clients-122",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_bas",
+   "conditions": {
+    "prix": "bas",
+    "moment": "service"
+   },
+   "texte": "C’est donné, pour Paris."
+  },
+  {
+   "id": "clients-123",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_bas",
+   "conditions": {
+    "prix": "bas",
+    "moment": "service"
+   },
+   "texte": "On en a pour son argent, ici."
+  },
+  {
+   "id": "clients-124",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_bas",
+   "conditions": {
+    "prix": "bas",
+    "moment": "service"
+   },
+   "texte": "Moins cher qu’au bistrot, et meilleur."
+  },
+  {
+   "id": "clients-125",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "prix_bas",
+   "conditions": {
+    "prix": "bas",
+    "moment": "service"
+   },
+   "texte": "Je vais en parler aux collègues."
+  },
+  {
+   "id": "clients-126",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "habitue",
+   "conditions": {
+    "visitesMin": 3,
+    "moment": "service"
+   },
+   "texte": "Comme d’habitude, Marco !"
+  },
+  {
+   "id": "clients-127",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "habitue",
+   "conditions": {
+    "visitesMin": 3,
+    "moment": "service"
+   },
+   "texte": "Me revoilà, patron !"
+  },
+  {
+   "id": "clients-128",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "habitue",
+   "conditions": {
+    "visitesMin": 3,
+    "moment": "service"
+   },
+   "texte": "Ma table est libre ?"
+  },
+  {
+   "id": "clients-129",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "habitue",
+   "conditions": {
+    "visitesMin": 3,
+    "moment": "service"
+   },
+   "texte": "Vous savez ce que je prends."
+  },
+  {
+   "id": "clients-130",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "habitue",
+   "conditions": {
+    "visitesMin": 3,
+    "moment": "service"
+   },
+   "texte": "Toujours aussi bon, ici."
+  },
+  {
+   "id": "clients-131",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "habitue",
+   "conditions": {
+    "visitesMin": 3,
+    "moment": "service"
+   },
+   "texte": "Je ne vais plus ailleurs."
+  },
+  {
+   "id": "clients-132",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "habitue",
+   "conditions": {
+    "visitesMin": 3,
+    "moment": "service"
+   },
+   "texte": "On se connaît, maintenant."
+  },
+  {
+   "id": "clients-133",
+   "categorie": "clients",
+   "qui": "client:monsieur",
+   "contexte": "habitue_signature",
+   "conditions": {
+    "genreQui": "m",
+    "situation": "marie",
+    "visitesMin": 3,
+    "moment": "service"
+   },
+   "texte": "Troisième fois cette semaine. Ma femme va jaser."
+  },
+  {
+   "id": "clients-134",
+   "categorie": "clients",
+   "qui": "client:monsieur",
+   "contexte": "habitue_signature_suite",
+   "conditions": {
+    "genreQui": "m",
+    "situation": "marie",
+    "visitesMin": 10,
+    "occupants": "couple",
+    "moment": "service"
+   },
+   "texte": "Ma femme a fini par venir goûter. Elle comprend, maintenant."
+  },
+  {
+   "id": "clients-135",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "premiere_visite",
+   "conditions": {
+    "visitesMax": 1,
+    "moment": "service"
+   },
+   "texte": "C’est ma première fois, on m’a recommandé."
+  },
+  {
+   "id": "clients-136",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "premiere_visite",
+   "conditions": {
+    "visitesMax": 1,
+    "moment": "service"
+   },
+   "texte": "Je passais, l’odeur m’a arrêté."
+  },
+  {
+   "id": "clients-137",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "premiere_visite",
+   "conditions": {
+    "visitesMax": 1,
+    "moment": "service"
+   },
+   "texte": "Qu’est-ce que vous conseillez ?"
+  },
+  {
+   "id": "clients-138",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "premiere_visite",
+   "conditions": {
+    "visitesMax": 1,
+    "moment": "service"
+   },
+   "texte": "Je découvre, soyez indulgent."
+  },
+  {
+   "id": "clients-139",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "salle": "pleine",
+    "moment": "service"
+   },
+   "texte": "Quel monde aujourd’hui !"
+  },
+  {
+   "id": "clients-140",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "salle": "pleine",
+    "moment": "service"
+   },
+   "texte": "Vous allez devoir agrandir, Marco."
+  },
+  {
+   "id": "clients-141",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "salle": "pleine",
+    "moment": "service"
+   },
+   "texte": "Tout le quartier est là !"
+  },
+  {
+   "id": "clients-142",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "salle": "pleine",
+    "moment": "service"
+   },
+   "texte": "On se croirait un samedi soir."
+  },
+  {
+   "id": "clients-143",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "salle_pleine",
+   "conditions": {
+    "salle": "pleine",
+    "moment": "service"
+   },
+   "texte": "La rançon du succès, hein ?"
+  },
+  {
+   "id": "clients-144",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "sans_le_sou_homme",
+   "conditions": {
+    "genreQui": "m",
+    "evenement": "sans_le_sou",
+    "moment": "service"
+   },
+   "texte": "Je… je crois que j’ai oublié mon portefeuille."
+  },
+  {
+   "id": "clients-145",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "sans_le_sou_homme",
+   "conditions": {
+    "genreQui": "m",
+    "evenement": "sans_le_sou",
+    "moment": "service"
+   },
+   "texte": "Pardon, monsieur, je n’ai pas un sou sur moi."
+  },
+  {
+   "id": "clients-146",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "sans_le_sou_homme",
+   "conditions": {
+    "genreQui": "m",
+    "evenement": "sans_le_sou",
+    "moment": "service"
+   },
+   "texte": "Je peux faire la plonge, patron ?"
+  },
+  {
+   "id": "clients-147",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "sans_le_sou_femme",
+   "conditions": {
+    "genreQui": "f",
+    "evenement": "sans_le_sou",
+    "moment": "service"
+   },
+   "texte": "Oh non… mon porte-monnaie est resté à la maison."
+  },
+  {
+   "id": "clients-148",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "sans_le_sou_femme",
+   "conditions": {
+    "genreQui": "f",
+    "evenement": "sans_le_sou",
+    "moment": "service"
+   },
+   "texte": "Pardon, monsieur, je suis confuse, je n’ai rien sur moi."
+  },
+  {
+   "id": "clients-149",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "sans_le_sou_femme",
+   "conditions": {
+    "genreQui": "f",
+    "evenement": "sans_le_sou",
+    "moment": "service"
+   },
+   "texte": "Je peux vous aider au service, pour payer ?"
+  },
+  {
+   "id": "clients-150",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "couple_table",
+   "conditions": {
+    "occupants": "couple",
+    "etatClient": "mange",
+    "moment": "service"
+   },
+   "texte": "On partage, comme toujours."
+  },
+  {
+   "id": "clients-151",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "couple_table",
+   "conditions": {
+    "occupants": "couple",
+    "etatClient": "mange",
+    "moment": "service"
+   },
+   "texte": "Elle est bonne, hein ?"
+  },
+  {
+   "id": "clients-152",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "couple_table",
+   "conditions": {
+    "occupants": "couple",
+    "etatClient": "mange",
+    "moment": "service"
+   },
+   "texte": "Tu me passes le pain, chéri ?"
+  },
+  {
+   "id": "clients-153",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "couple_table",
+   "conditions": {
+    "occupants": "couple",
+    "etatClient": "mange",
+    "moment": "service"
+   },
+   "texte": "On reviendra pour notre anniversaire."
+  },
+  {
+   "id": "clients-154",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "famille_table",
+   "conditions": {
+    "occupants": "famille",
+    "etatClient": "mange",
+    "moment": "service"
+   },
+   "texte": "Les enfants adorent, regardez-les."
+  },
+  {
+   "id": "clients-155",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "famille_table",
+   "conditions": {
+    "occupants": "famille",
+    "etatClient": "mange",
+    "moment": "service"
+   },
+   "texte": "Une part pour chacun, pas de dispute."
+  },
+  {
+   "id": "clients-156",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "famille_table",
+   "conditions": {
+    "occupants": "famille",
+    "etatClient": "mange",
+    "moment": "service"
+   },
+   "texte": "C’est notre sortie du dimanche."
+  },
+  {
+   "id": "clients-157",
+   "categorie": "clients",
+   "qui": "client",
+   "contexte": "famille_table",
+   "conditions": {
+    "occupants": "famille",
+    "etatClient": "mange",
+    "moment": "service"
+   },
+   "texte": "Papa, je peux regarder le four ?"
+  },
+  {
+   "id": "equipe-001",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin",
+    "relationGiulia": "debut"
+   },
+   "texte": "Bonjour, Marco. J’ai ciré les tables."
+  },
+  {
+   "id": "equipe-002",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin",
+    "relationGiulia": "debut"
+   },
+   "texte": "Bonjour ! On aura du monde, vous croyez ?"
+  },
+  {
+   "id": "equipe-003",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin",
+    "relationGiulia": "debut"
+   },
+   "texte": "Le carrelage brille, vous avez vu ?"
+  },
+  {
+   "id": "equipe-004",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service",
+    "relationGiulia": "debut"
+   },
+   "texte": "J’y vais, Marco !"
+  },
+  {
+   "id": "equipe-005",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service",
+    "relationGiulia": "debut"
+   },
+   "texte": "Je m’en occupe, ne vous inquiétez pas."
+  },
+  {
+   "id": "equipe-006",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service",
+    "relationGiulia": "debut"
+   },
+   "texte": "La salle est à moi, la cuisine à vous."
+  },
+  {
+   "id": "equipe-007",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme",
+    "relationGiulia": "debut"
+   },
+   "texte": "On respire un peu, hein ?"
+  },
+  {
+   "id": "equipe-008",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme",
+    "relationGiulia": "debut"
+   },
+   "texte": "J’ai mal aux pieds, mais ça va."
+  },
+  {
+   "id": "equipe-009",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme",
+    "relationGiulia": "debut"
+   },
+   "texte": "Vous mangez, vous, au moins ?"
+  },
+  {
+   "id": "equipe-010",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme",
+    "relationGiulia": "proche"
+   },
+   "texte": "Tu as l’air fatigué, Marco."
+  },
+  {
+   "id": "equipe-011",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme",
+    "relationGiulia": "proche"
+   },
+   "texte": "On a bien travaillé, aujourd’hui."
+  },
+  {
+   "id": "equipe-012",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme",
+    "relationGiulia": "proche"
+   },
+   "texte": "Reste un peu, la salle est calme."
+  },
+  {
+   "id": "equipe-013",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "soir",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "proche"
+   },
+   "texte": "Bonne nuit, Marco. À demain."
+  },
+  {
+   "id": "equipe-014",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "soir",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "proche"
+   },
+   "texte": "Tu fermes ? Je t’attends à la porte."
+  },
+  {
+   "id": "equipe-015",
+   "categorie": "equipe",
+   "qui": "equipe:giulia",
+   "contexte": "soir",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "proche"
+   },
+   "texte": "C’était une belle journée, non ?"
+  },
+  {
+   "id": "equipe-016",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Le four chauffe, patron !"
+  },
+  {
+   "id": "equipe-017",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "À Naples, on chante en cuisine. Ici, on sue."
+  },
+  {
+   "id": "equipe-018",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour ! La pâte a bien levé."
+  },
+  {
+   "id": "equipe-019",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Deux Margherita, ça vient !"
+  },
+  {
+   "id": "equipe-020",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Chaud devant !"
+  },
+  {
+   "id": "equipe-021",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Il tire bien, le four, aujourd’hui."
+  },
+  {
+   "id": "equipe-022",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Tu sais pourquoi la pizza est ronde ? Moi non plus."
+  },
+  {
+   "id": "equipe-023",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Un jour, je chanterai au cabaret."
+  },
+  {
+   "id": "equipe-024",
+   "categorie": "equipe",
+   "qui": "equipe:enzo",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "La pâte lève, moi je rêve."
+  },
+  {
+   "id": "equipe-025",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Mon Marco, tu as dormi ?"
+  },
+  {
+   "id": "equipe-026",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Le four est prêt, comme toujours."
+  },
+  {
+   "id": "equipe-027",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, mon petit."
+  },
+  {
+   "id": "equipe-028",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Rien ne brûlera avec moi."
+  },
+  {
+   "id": "equipe-029",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Doucement, mais sûrement."
+  },
+  {
+   "id": "equipe-030",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "La pâte, ça se respecte."
+  },
+  {
+   "id": "equipe-031",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Tu manges, au moins ?"
+  },
+  {
+   "id": "equipe-032",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Ma mère faisait la pâte à la main, sans balance."
+  },
+  {
+   "id": "equipe-033",
+   "categorie": "equipe",
+   "qui": "equipe:rosa",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Assieds-toi deux minutes, va."
+  },
+  {
+   "id": "equipe-034",
+   "categorie": "equipe",
+   "qui": "equipe:lino",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Mon four, je lui parle. Il m’écoute mieux que ma femme."
+  },
+  {
+   "id": "equipe-035",
+   "categorie": "equipe",
+   "qui": "equipe:lino",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour patron, le four est chaud."
+  },
+  {
+   "id": "equipe-036",
+   "categorie": "equipe",
+   "qui": "equipe:lino",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je sors ça quand c’est doré, pas avant."
+  },
+  {
+   "id": "equipe-037",
+   "categorie": "equipe",
+   "qui": "equipe:lino",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Attention, ça dore vite !"
+  },
+  {
+   "id": "equipe-038",
+   "categorie": "equipe",
+   "qui": "equipe:lino",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Mon four ne ment jamais."
+  },
+  {
+   "id": "equipe-039",
+   "categorie": "equipe",
+   "qui": "equipe:lino",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Laissez-moi mon four, je m’en occupe."
+  },
+  {
+   "id": "equipe-040",
+   "categorie": "equipe",
+   "qui": "equipe:lino",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Un four, ça s’apprivoise."
+  },
+  {
+   "id": "equipe-041",
+   "categorie": "equipe",
+   "qui": "equipe:toni",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour patron ! J’ai sorti la farine."
+  },
+  {
+   "id": "equipe-042",
+   "categorie": "equipe",
+   "qui": "equipe:toni",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Je suis là, je suis là !"
+  },
+  {
+   "id": "equipe-043",
+   "categorie": "equipe",
+   "qui": "equipe:toni",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Une pâte, une !"
+  },
+  {
+   "id": "equipe-044",
+   "categorie": "equipe",
+   "qui": "equipe:toni",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "J’en pétris une autre ?"
+  },
+  {
+   "id": "equipe-045",
+   "categorie": "equipe",
+   "qui": "equipe:toni",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Ça va vite, aujourd’hui !"
+  },
+  {
+   "id": "equipe-046",
+   "categorie": "equipe",
+   "qui": "equipe:toni",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Patron, c’est vrai que le Vésuve fume encore ?"
+  },
+  {
+   "id": "equipe-047",
+   "categorie": "equipe",
+   "qui": "equipe:toni",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Ma mère dit que je sens la pizza, même le dimanche."
+  },
+  {
+   "id": "equipe-048",
+   "categorie": "equipe",
+   "qui": "equipe:toni",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Vous m’apprendrez la Napoletana ?"
+  },
+  {
+   "id": "equipe-049",
+   "categorie": "equipe",
+   "qui": "equipe:albert",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "La caisse est juste, au centime."
+  },
+  {
+   "id": "equipe-050",
+   "categorie": "equipe",
+   "qui": "equipe:albert",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, patron. Les comptes sont tenus."
+  },
+  {
+   "id": "equipe-051",
+   "categorie": "equipe",
+   "qui": "equipe:albert",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Ça encaisse, ça encaisse."
+  },
+  {
+   "id": "equipe-052",
+   "categorie": "equipe",
+   "qui": "equipe:albert",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Il me faut de la monnaie, patron."
+  },
+  {
+   "id": "equipe-053",
+   "categorie": "equipe",
+   "qui": "equipe:albert",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "En 1936, on faisait la queue pour moins que ça."
+  },
+  {
+   "id": "equipe-054",
+   "categorie": "equipe",
+   "qui": "equipe:albert",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Je tiens les comptes comme on tient sa langue."
+  },
+  {
+   "id": "equipe-055",
+   "categorie": "equipe",
+   "qui": "equipe:albert",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Un franc par-ci, un franc par-là…"
+  },
+  {
+   "id": "equipe-056",
+   "categorie": "equipe",
+   "qui": "equipe:lucia",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, Marco. La salle est prête."
+  },
+  {
+   "id": "equipe-057",
+   "categorie": "equipe",
+   "qui": "equipe:lucia",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Les nappes sont impeccables."
+  },
+  {
+   "id": "equipe-058",
+   "categorie": "equipe",
+   "qui": "equipe:lucia",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je sers avec le sourire, ça aide."
+  },
+  {
+   "id": "equipe-059",
+   "categorie": "equipe",
+   "qui": "equipe:lucia",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Doucement, les assiettes sont chaudes."
+  },
+  {
+   "id": "equipe-060",
+   "categorie": "equipe",
+   "qui": "equipe:lucia",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Un client content laisse toujours un peu plus."
+  },
+  {
+   "id": "equipe-061",
+   "categorie": "equipe",
+   "qui": "equipe:lucia",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "On respire, entre deux services."
+  },
+  {
+   "id": "equipe-062",
+   "categorie": "equipe",
+   "qui": "equipe:lucia",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Mes chaussures sont neuves, mes pieds s’en plaignent."
+  },
+  {
+   "id": "equipe-063",
+   "categorie": "equipe",
+   "qui": "equipe:paulette",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour tout le monde !"
+  },
+  {
+   "id": "equipe-064",
+   "categorie": "equipe",
+   "qui": "equipe:paulette",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Allez, on va les faire rire, ces clients."
+  },
+  {
+   "id": "equipe-065",
+   "categorie": "equipe",
+   "qui": "equipe:paulette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Et une pizza pour le monsieur qui rit !"
+  },
+  {
+   "id": "equipe-066",
+   "categorie": "equipe",
+   "qui": "equipe:paulette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je cours, mais je ris en courant."
+  },
+  {
+   "id": "equipe-067",
+   "categorie": "equipe",
+   "qui": "equipe:paulette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "La salle aime quand on plaisante."
+  },
+  {
+   "id": "equipe-068",
+   "categorie": "equipe",
+   "qui": "equipe:paulette",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Un petit café, et on repart."
+  },
+  {
+   "id": "equipe-069",
+   "categorie": "equipe",
+   "qui": "equipe:paulette",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Rire, ça tient éveillé."
+  },
+  {
+   "id": "equipe-070",
+   "categorie": "equipe",
+   "qui": "equipe:momo",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour patron, la farine est là."
+  },
+  {
+   "id": "equipe-071",
+   "categorie": "equipe",
+   "qui": "equipe:momo",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je pétris, je pétris…"
+  },
+  {
+   "id": "equipe-072",
+   "categorie": "equipe",
+   "qui": "equipe:momo",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Encore une pâte, patron ?"
+  },
+  {
+   "id": "equipe-073",
+   "categorie": "equipe",
+   "qui": "equipe:momo",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "J’ai de la farine plein les manches."
+  },
+  {
+   "id": "equipe-074",
+   "categorie": "equipe",
+   "qui": "equipe:momo",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "On souffle un peu ?"
+  },
+  {
+   "id": "equipe-075",
+   "categorie": "equipe",
+   "qui": "equipe:josette",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, patron. La monnaie est comptée."
+  },
+  {
+   "id": "equipe-076",
+   "categorie": "equipe",
+   "qui": "equipe:josette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Les centimes, ça s’additionne."
+  },
+  {
+   "id": "equipe-077",
+   "categorie": "equipe",
+   "qui": "equipe:josette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je rends la monnaie sans me tromper."
+  },
+  {
+   "id": "equipe-078",
+   "categorie": "equipe",
+   "qui": "equipe:josette",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Les petits comptes font les grandes amitiés."
+  },
+  {
+   "id": "equipe-079",
+   "categorie": "equipe",
+   "qui": "equipe:josette",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Plus de clients, plus de centimes."
+  },
+  {
+   "id": "equipe-080",
+   "categorie": "equipe",
+   "qui": "equipe:yvette",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour ! Chez nous, la pizza, on l’appellerait une galette."
+  },
+  {
+   "id": "equipe-081",
+   "categorie": "equipe",
+   "qui": "equipe:yvette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je sers, je sers, ne me pressez pas."
+  },
+  {
+   "id": "equipe-082",
+   "categorie": "equipe",
+   "qui": "equipe:yvette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Oups. Celle-là, je la paie."
+  },
+  {
+   "id": "equipe-083",
+   "categorie": "equipe",
+   "qui": "equipe:yvette",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Une galette à la tomate, voilà ce que c’est."
+  },
+  {
+   "id": "equipe-084",
+   "categorie": "equipe",
+   "qui": "equipe:yvette",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Je m’y fais, à votre pâte."
+  },
+  {
+   "id": "equipe-085",
+   "categorie": "equipe",
+   "qui": "equipe:mireille",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, patron. À l’heure, comme à la gare."
+  },
+  {
+   "id": "equipe-086",
+   "categorie": "equipe",
+   "qui": "equipe:mireille",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "À la gare de Lyon, ils mangeaient debout. Ici, ils traînent."
+  },
+  {
+   "id": "equipe-087",
+   "categorie": "equipe",
+   "qui": "equipe:mireille",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je connais les pressés, je les repère."
+  },
+  {
+   "id": "equipe-088",
+   "categorie": "equipe",
+   "qui": "equipe:mireille",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Un train de retard, ça s’attend. Une pizza aussi."
+  },
+  {
+   "id": "equipe-089",
+   "categorie": "equipe",
+   "qui": "equipe:mireille",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "On respire, le quai est calme."
+  },
+  {
+   "id": "equipe-090",
+   "categorie": "equipe",
+   "qui": "equipe:conchita",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Buenos días, patron !"
+  },
+  {
+   "id": "equipe-091",
+   "categorie": "equipe",
+   "qui": "equipe:conchita",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin",
+    "meteoVisible": "soleil"
+   },
+   "texte": "Bonjour ! Le soleil est avec nous."
+  },
+  {
+   "id": "equipe-092",
+   "categorie": "equipe",
+   "qui": "equipe:conchita",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je sers en chantant, ça va plus vite."
+  },
+  {
+   "id": "equipe-093",
+   "categorie": "equipe",
+   "qui": "equipe:conchita",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "¡Vamos, vamos ! Pardon, j’y vais."
+  },
+  {
+   "id": "equipe-094",
+   "categorie": "equipe",
+   "qui": "equipe:conchita",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Ma mère croit que je travaille chez un comte."
+  },
+  {
+   "id": "equipe-095",
+   "categorie": "equipe",
+   "qui": "equipe:conchita",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Le dimanche, j’écris à Badajoz."
+  },
+  {
+   "id": "equipe-096",
+   "categorie": "equipe",
+   "qui": "equipe:ginette",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, patron. Le quartier est déjà réveillé, je sais tout."
+  },
+  {
+   "id": "equipe-097",
+   "categorie": "equipe",
+   "qui": "equipe:ginette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Le monsieur du troisième ? Cocu, mais gentil."
+  },
+  {
+   "id": "equipe-098",
+   "categorie": "equipe",
+   "qui": "equipe:ginette",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je connais tout le monde, moi."
+  },
+  {
+   "id": "equipe-099",
+   "categorie": "equipe",
+   "qui": "equipe:ginette",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "De mon temps, on servait la soupe."
+  },
+  {
+   "id": "equipe-100",
+   "categorie": "equipe",
+   "qui": "equipe:ginette",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "La concierge voit tout, entend tout."
+  },
+  {
+   "id": "equipe-101",
+   "categorie": "equipe",
+   "qui": "equipe:nanard",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour patron… je suis réveillé, promis."
+  },
+  {
+   "id": "equipe-102",
+   "categorie": "equipe",
+   "qui": "equipe:nanard",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je pétris, patron, je pétris."
+  },
+  {
+   "id": "equipe-103",
+   "categorie": "equipe",
+   "qui": "equipe:nanard",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Encore une ? Bon, d’accord."
+  },
+  {
+   "id": "equipe-104",
+   "categorie": "equipe",
+   "qui": "equipe:nanard",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Patron, je peux goûter ? Juste le bord."
+  },
+  {
+   "id": "equipe-105",
+   "categorie": "equipe",
+   "qui": "equipe:nanard",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Je dormais pas, je reposais mes yeux."
+  },
+  {
+   "id": "equipe-106",
+   "categorie": "equipe",
+   "qui": "equipe:vito",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, Marco. Le four de ton père sentait pareil."
+  },
+  {
+   "id": "equipe-107",
+   "categorie": "equipe",
+   "qui": "equipe:vito",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Au Pallonetto, la pâte levait deux jours. Ici, ils sont pressés."
+  },
+  {
+   "id": "equipe-108",
+   "categorie": "equipe",
+   "qui": "equipe:vito",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Doucement, la pizza n’aime pas la hâte."
+  },
+  {
+   "id": "equipe-109",
+   "categorie": "equipe",
+   "qui": "equipe:vito",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Mes genoux sont restés à Naples."
+  },
+  {
+   "id": "equipe-110",
+   "categorie": "equipe",
+   "qui": "equipe:vito",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "C’est beau, ce que tu as fait, petit."
+  },
+  {
+   "id": "equipe-111",
+   "categorie": "equipe",
+   "qui": "equipe:henri",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, patron. La caisse m’attend."
+  },
+  {
+   "id": "equipe-112",
+   "categorie": "equipe",
+   "qui": "equipe:henri",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "La caisse, c’est comme la roulette : la maison gagne toujours."
+  },
+  {
+   "id": "equipe-113",
+   "categorie": "equipe",
+   "qui": "equipe:henri",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je compte, je ne me trompe jamais."
+  },
+  {
+   "id": "equipe-114",
+   "categorie": "equipe",
+   "qui": "equipe:henri",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Je reviens, je vais voir le temps qu’il fait."
+  },
+  {
+   "id": "equipe-115",
+   "categorie": "equipe",
+   "qui": "equipe:henri",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Monsieur Henri mise gros, mais prudemment."
+  },
+  {
+   "id": "equipe-116",
+   "categorie": "equipe",
+   "qui": "equipe:gennaro",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour ! À Capri, les Américaines applaudissaient."
+  },
+  {
+   "id": "equipe-117",
+   "categorie": "equipe",
+   "qui": "equipe:gennaro",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Et voilà, servie avec le sourire !"
+  },
+  {
+   "id": "equipe-118",
+   "categorie": "equipe",
+   "qui": "equipe:gennaro",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Pardon, elle est tombée. On n’a rien vu."
+  },
+  {
+   "id": "equipe-119",
+   "categorie": "equipe",
+   "qui": "equipe:gennaro",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Un jour, je retourne à Capri. Ou pas."
+  },
+  {
+   "id": "equipe-120",
+   "categorie": "equipe",
+   "qui": "equipe:gennaro",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "La mer me manque, mais la pizza me retient."
+  },
+  {
+   "id": "equipe-121",
+   "categorie": "equipe",
+   "qui": "equipe:mado",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour, patron. Les gamins sont à l’école, je suis à vous."
+  },
+  {
+   "id": "equipe-122",
+   "categorie": "equipe",
+   "qui": "equipe:mado",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Je sers comme à la maison, généreusement."
+  },
+  {
+   "id": "equipe-123",
+   "categorie": "equipe",
+   "qui": "equipe:mado",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Encore une table, et je souffle."
+  },
+  {
+   "id": "equipe-124",
+   "categorie": "equipe",
+   "qui": "equipe:mado",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "C’est une tarte, au fond. Une tarte qui a voyagé."
+  },
+  {
+   "id": "equipe-125",
+   "categorie": "equipe",
+   "qui": "equipe:mado",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Mes trois gamins, ils ne mangent plus que ça."
+  },
+  {
+   "id": "equipe-126",
+   "categorie": "equipe",
+   "qui": "equipe:aldo",
+   "contexte": "matin",
+   "conditions": {
+    "moment": "matin"
+   },
+   "texte": "Bonjour. Le four est à moi, aujourd’hui."
+  },
+  {
+   "id": "equipe-127",
+   "categorie": "equipe",
+   "qui": "equipe:aldo",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Lino rêve, moi je cuis. Chacun son métier."
+  },
+  {
+   "id": "equipe-128",
+   "categorie": "equipe",
+   "qui": "equipe:aldo",
+   "contexte": "service",
+   "conditions": {
+    "moment": "service"
+   },
+   "texte": "Ça dore, ça sort, on enchaîne."
+  },
+  {
+   "id": "equipe-129",
+   "categorie": "equipe",
+   "qui": "equipe:aldo",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Un four bien tenu, c’est un four content."
+  },
+  {
+   "id": "equipe-130",
+   "categorie": "equipe",
+   "qui": "equipe:aldo",
+   "contexte": "calme",
+   "conditions": {
+    "moment": "calme"
+   },
+   "texte": "Je ne parle pas beaucoup, je cuis."
+  },
+  {
+   "id": "equipe-131",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_bas",
+   "conditions": {
+    "moment": "calme",
+    "moral": "bas"
+   },
+   "texte": "On tient, patron, on tient."
+  },
+  {
+   "id": "equipe-132",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_bas",
+   "conditions": {
+    "moment": "calme",
+    "moral": "bas"
+   },
+   "texte": "Journée dure, hein ?"
+  },
+  {
+   "id": "equipe-133",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_bas",
+   "conditions": {
+    "moment": "calme",
+    "moral": "bas"
+   },
+   "texte": "Un mot gentil, ça aiderait."
+  },
+  {
+   "id": "equipe-134",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_bas",
+   "conditions": {
+    "moment": "calme",
+    "moral": "bas"
+   },
+   "texte": "On fait de notre mieux."
+  },
+  {
+   "id": "equipe-135",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_bas",
+   "conditions": {
+    "moment": "calme",
+    "moral": "bas"
+   },
+   "texte": "Demain sera meilleur, j’espère."
+  },
+  {
+   "id": "equipe-136",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_haut",
+   "conditions": {
+    "moment": "calme",
+    "moral": "haut"
+   },
+   "texte": "Quelle belle équipe on fait !"
+  },
+  {
+   "id": "equipe-137",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_haut",
+   "conditions": {
+    "moment": "calme",
+    "moral": "haut"
+   },
+   "texte": "On est bien, ici."
+  },
+  {
+   "id": "equipe-138",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_haut",
+   "conditions": {
+    "moment": "calme",
+    "moral": "haut"
+   },
+   "texte": "Le patron est content, nous aussi."
+  },
+  {
+   "id": "equipe-139",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "moral_haut",
+   "conditions": {
+    "moment": "calme",
+    "moral": "haut"
+   },
+   "texte": "Ça roule, aujourd’hui !"
+  },
+  {
+   "id": "equipe-140",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "fatigue",
+   "conditions": {
+    "moment": "soir",
+    "fatigue": "haute"
+   },
+   "texte": "Mes pieds ne me portent plus."
+  },
+  {
+   "id": "equipe-141",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "fatigue",
+   "conditions": {
+    "moment": "soir",
+    "fatigue": "haute"
+   },
+   "texte": "Vivement la fermeture."
+  },
+  {
+   "id": "equipe-142",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "fatigue",
+   "conditions": {
+    "moment": "soir",
+    "fatigue": "haute"
+   },
+   "texte": "Je rêve d’une chaise."
+  },
+  {
+   "id": "equipe-143",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "fatigue",
+   "conditions": {
+    "moment": "soir",
+    "fatigue": "haute"
+   },
+   "texte": "Encore un service comme ça et je tombe."
+  },
+  {
+   "id": "equipe-144",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "encouragement_recu",
+   "conditions": {
+    "evenement": "encourage"
+   },
+   "texte": "Merci, patron, ça fait plaisir."
+  },
+  {
+   "id": "equipe-145",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "encouragement_recu",
+   "conditions": {
+    "evenement": "encourage"
+   },
+   "texte": "On s’y remet !"
+  },
+  {
+   "id": "equipe-146",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "encouragement_recu",
+   "conditions": {
+    "evenement": "encourage"
+   },
+   "texte": "Avec un patron comme ça…"
+  },
+  {
+   "id": "equipe-147",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "encouragement_recu",
+   "conditions": {
+    "evenement": "encourage"
+   },
+   "texte": "Ça requinque, un compliment."
+  },
+  {
+   "id": "equipe-148",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "pause_proposee",
+   "conditions": {
+    "evenement": "pause"
+   },
+   "texte": "Merci, patron, je souffle cinq minutes."
+  },
+  {
+   "id": "equipe-149",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "pause_proposee",
+   "conditions": {
+    "evenement": "pause"
+   },
+   "texte": "Je m’assieds, juste un peu."
+  },
+  {
+   "id": "equipe-150",
+   "categorie": "equipe",
+   "qui": "equipe",
+   "contexte": "pause_proposee",
+   "conditions": {
+    "evenement": "pause"
+   },
+   "texte": "Un café et je reviens."
+  },
+  {
+   "id": "rue-001",
+   "categorie": "rue",
+   "qui": "commercant:raymond",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Un petit noir, Marco ? Ça réveille mieux que ton four."
+  },
+  {
+   "id": "rue-002",
+   "categorie": "rue",
+   "qui": "commercant:raymond",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Les mêmes que d’habitude. Ils parlent de toi, d’ailleurs."
+  },
+  {
+   "id": "rue-003",
+   "categorie": "rue",
+   "qui": "commercant:raymond",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Depuis 1936, ma radio est allumée. Elle s’éteindra avec moi."
+  },
+  {
+   "id": "rue-004",
+   "categorie": "rue",
+   "qui": "commercant:raymond",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Mon estomac est aveyronnais, mais mes clients sentent ta pâte jusqu’ici."
+  },
+  {
+   "id": "rue-005",
+   "categorie": "rue",
+   "qui": "commercant:raymond",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Quand le dernier client a fini son histoire, je ferme."
+  },
+  {
+   "id": "rue-006",
+   "categorie": "rue",
+   "qui": "commercant:carmela",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Buongiorno. Encore un Napolitain dans ma rue… Enfin, toi, tu es poli."
+  },
+  {
+   "id": "rue-007",
+   "categorie": "rue",
+   "qui": "commercant:carmela",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Des tomates de Pachino. Pas de Naples. Note bien la différence."
+  },
+  {
+   "id": "rue-008",
+   "categorie": "rue",
+   "qui": "commercant:carmela",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Les Parisiens découvrent les pâtes. Il était temps."
+  },
+  {
+   "id": "rue-009",
+   "categorie": "rue",
+   "qui": "commercant:carmela",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Le dimanche, c’est la messe et mes petits-enfants. Les affaires attendent."
+  },
+  {
+   "id": "rue-010",
+   "categorie": "rue",
+   "qui": "commercant:carmela",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "On parle de ta pizza jusqu’à la paroisse. Ne prends pas la grosse tête."
+  },
+  {
+   "id": "rue-011",
+   "categorie": "rue",
+   "qui": "commercant:lulu",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Salut, Marco ! Toujours pas de vélo ? Un Napolitain à pied, ça me fend le cœur."
+  },
+  {
+   "id": "rue-012",
+   "categorie": "rue",
+   "qui": "commercant:lulu",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Trois crevaisons et un dérailleur. Le quartier pédale."
+  },
+  {
+   "id": "rue-013",
+   "categorie": "rue",
+   "qui": "commercant:lulu",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Paris-Roubaix 51. J’ai fini dans la voiture-balai, mais j’ai fini."
+  },
+  {
+   "id": "rue-014",
+   "categorie": "rue",
+   "qui": "commercant:lulu",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Poulidor, on l’aime parce qu’il perd avec panache."
+  },
+  {
+   "id": "rue-015",
+   "categorie": "rue",
+   "qui": "commercant:germaine",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Bonjour, jeune homme. Toujours vos galettes à la tomate ?"
+  },
+  {
+   "id": "rue-016",
+   "categorie": "rue",
+   "qui": "commercant:germaine",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Mes habitués ne me trahiront pas pour une galette."
+  },
+  {
+   "id": "rue-017",
+   "categorie": "rue",
+   "qui": "commercant:germaine",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Ma blanquette : trois heures de cuisson. Pas trois minutes."
+  },
+  {
+   "id": "rue-018",
+   "categorie": "rue",
+   "qui": "commercant:germaine",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Douze couverts hier soir. On ne change pas une maison qui marche."
+  },
+  {
+   "id": "rue-019",
+   "categorie": "rue",
+   "qui": "commercant:said",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Bonjour, Marco. Un thé ? Il est toujours chaud."
+  },
+  {
+   "id": "rue-020",
+   "categorie": "rue",
+   "qui": "commercant:said",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Quand le quartier dort, je ferme. Et le quartier ne dort jamais."
+  },
+  {
+   "id": "rue-021",
+   "categorie": "rue",
+   "qui": "commercant:said",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "La rue du Temple ? Ils refont les égouts. Ils disent la rentrée. Ils disaient Pâques."
+  },
+  {
+   "id": "rue-022",
+   "categorie": "rue",
+   "qui": "commercant:said",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Giuseppe ? Un honnête homme. Il compte mal, mais il compte juste."
+  },
+  {
+   "id": "rue-023",
+   "categorie": "rue",
+   "qui": "commercant:said",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Si tu manques de farine, tu sais où frapper."
+  },
+  {
+   "id": "rue-024",
+   "categorie": "rue",
+   "qui": "commercant:giuseppe",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Marco ! Tout est arrivé de Naples ce matin."
+  },
+  {
+   "id": "rue-025",
+   "categorie": "rue",
+   "qui": "commercant:giuseppe",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "La mozzarella est belle, aujourd’hui, regarde."
+  },
+  {
+   "id": "rue-026",
+   "categorie": "rue",
+   "qui": "commercant:giuseppe",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Pour toi, je garde le meilleur, tu le sais."
+  },
+  {
+   "id": "rue-027",
+   "categorie": "rue",
+   "qui": "commercant:giuseppe",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "L’ardoise ? On verra samedi, comme toujours."
+  },
+  {
+   "id": "rue-028",
+   "categorie": "rue",
+   "qui": "commercant:giuseppe",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Ta mère serait fière, petit."
+  },
+  {
+   "id": "rue-029",
+   "categorie": "rue",
+   "qui": "commercant:madame_rose",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Bonjour, Marco. Du basilic pour le service ?"
+  },
+  {
+   "id": "rue-030",
+   "categorie": "rue",
+   "qui": "commercant:madame_rose",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Tiens, prends un bouquet pour tes tables."
+  },
+  {
+   "id": "rue-031",
+   "categorie": "rue",
+   "qui": "commercant:madame_rose",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Mes roses sentent meilleur que ta pâte. Presque."
+  },
+  {
+   "id": "rue-032",
+   "categorie": "rue",
+   "qui": "commercant:madame_rose",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Un homme qui offre des fleurs n’est jamais seul longtemps."
+  },
+  {
+   "id": "rue-033",
+   "categorie": "rue",
+   "qui": "commercant:boulanger",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "La première fournée est sortie !"
+  },
+  {
+   "id": "rue-034",
+   "categorie": "rue",
+   "qui": "commercant:boulanger",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Tout le monde est passé pour une baguette, ce matin."
+  },
+  {
+   "id": "rue-035",
+   "categorie": "rue",
+   "qui": "commercant:boulanger",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Ton pain, je te le garde au chaud, Marco."
+  },
+  {
+   "id": "rue-036",
+   "categorie": "rue",
+   "qui": "commercant:boulanger",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "La farine monte, les prix aussi, hélas."
+  },
+  {
+   "id": "rue-037",
+   "categorie": "rue",
+   "qui": "commercant:couturiere",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Marco ! J’ai recousu le bouton de ton tablier."
+  },
+  {
+   "id": "rue-038",
+   "categorie": "rue",
+   "qui": "commercant:couturiere",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Un pantalon, trois ourlets et une robe pour dimanche."
+  },
+  {
+   "id": "rue-039",
+   "categorie": "rue",
+   "qui": "commercant:couturiere",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Un patron bien boutonné inspire confiance."
+  },
+  {
+   "id": "rue-040",
+   "categorie": "rue",
+   "qui": "commercant:couturiere",
+   "contexte": "salutation",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "journee"
+   },
+   "texte": "Passe me voir quand ton tablier lâchera encore."
+  },
+  {
+   "id": "rue-041",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_pluie",
+   "conditions": {
+    "meteoVisible": "pluie"
+   },
+   "texte": "Quel temps de chien !"
+  },
+  {
+   "id": "rue-042",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_pluie",
+   "conditions": {
+    "meteoVisible": "pluie"
+   },
+   "texte": "Je sèche un peu chez vous."
+  },
+  {
+   "id": "rue-043",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_pluie",
+   "conditions": {
+    "meteoVisible": "pluie"
+   },
+   "texte": "J’ai oublié mon parapluie."
+  },
+  {
+   "id": "rue-044",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_pluie",
+   "conditions": {
+    "meteoVisible": "pluie"
+   },
+   "texte": "Les parapluies se vendent, au moins."
+  },
+  {
+   "id": "rue-045",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_pluie",
+   "conditions": {
+    "meteoVisible": "pluie"
+   },
+   "texte": "Vous êtes trempé, Marco ! Entrez vous sécher."
+  },
+  {
+   "id": "rue-046",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_pluie",
+   "conditions": {
+    "meteoVisible": "pluie"
+   },
+   "texte": "À Palerme, la pluie, on l’attend. Ici, on la subit."
+  },
+  {
+   "id": "rue-047",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_pluie",
+   "conditions": {
+    "meteoVisible": "pluie"
+   },
+   "texte": "Sale temps pour rouler, bon temps pour réparer."
+  },
+  {
+   "id": "rue-048",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_pluie",
+   "conditions": {
+    "meteoVisible": "pluie"
+   },
+   "texte": "Il pleut des cordes, patron."
+  },
+  {
+   "id": "rue-049",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_soleil",
+   "conditions": {
+    "meteoVisible": "soleil"
+   },
+   "texte": "Belle journée, hein !"
+  },
+  {
+   "id": "rue-050",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_soleil",
+   "conditions": {
+    "meteoVisible": "soleil"
+   },
+   "texte": "Quel soleil dehors !"
+  },
+  {
+   "id": "rue-051",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_soleil",
+   "conditions": {
+    "meteoVisible": "soleil"
+   },
+   "texte": "On pourrait sortir une table dehors."
+  },
+  {
+   "id": "rue-052",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_soleil",
+   "conditions": {
+    "meteoVisible": "soleil"
+   },
+   "texte": "Paris est beau, sous le soleil."
+  },
+  {
+   "id": "rue-053",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_soleil",
+   "conditions": {
+    "meteoVisible": "soleil"
+   },
+   "texte": "Les terrasses se remplissent."
+  },
+  {
+   "id": "rue-054",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_chaleur",
+   "conditions": {
+    "meteoVisible": "chaleur"
+   },
+   "texte": "Quelle chaleur ! Vous avez de l’eau fraîche ?"
+  },
+  {
+   "id": "rue-055",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_chaleur",
+   "conditions": {
+    "meteoVisible": "chaleur"
+   },
+   "texte": "On étouffe, dehors."
+  },
+  {
+   "id": "rue-056",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_chaleur",
+   "conditions": {
+    "meteoVisible": "chaleur"
+   },
+   "texte": "Avec le four, on va cuire nous aussi."
+  },
+  {
+   "id": "rue-057",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_chaleur",
+   "conditions": {
+    "meteoVisible": "chaleur"
+   },
+   "texte": "Les glaces de la rue d’à côté font fortune."
+  },
+  {
+   "id": "rue-058",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_chaleur",
+   "conditions": {
+    "meteoVisible": "chaleur"
+   },
+   "texte": "À Djerba, on appelle ça le printemps."
+  },
+  {
+   "id": "rue-059",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_gris",
+   "conditions": {
+    "meteoVisible": "gris"
+   },
+   "texte": "Paris est tout gris aujourd’hui."
+  },
+  {
+   "id": "rue-060",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_gris",
+   "conditions": {
+    "meteoVisible": "gris"
+   },
+   "texte": "Un peu de chaleur, ça fait du bien."
+  },
+  {
+   "id": "rue-061",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_gris",
+   "conditions": {
+    "meteoVisible": "gris"
+   },
+   "texte": "Pas un rayon. Les gens auront faim."
+  },
+  {
+   "id": "rue-062",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_gris",
+   "conditions": {
+    "meteoVisible": "gris"
+   },
+   "texte": "Ciel gris, appétit ouvert."
+  },
+  {
+   "id": "rue-063",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_neige",
+   "conditions": {
+    "meteoVisible": "neige"
+   },
+   "texte": "Il neige, Marco, regarde !"
+  },
+  {
+   "id": "rue-064",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_neige",
+   "conditions": {
+    "meteoVisible": "neige"
+   },
+   "texte": "Les trottoirs sont blancs, ce matin."
+  },
+  {
+   "id": "rue-065",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_neige",
+   "conditions": {
+    "meteoVisible": "neige"
+   },
+   "texte": "On marche doucement, ça glisse."
+  },
+  {
+   "id": "rue-066",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_neige",
+   "conditions": {
+    "meteoVisible": "neige"
+   },
+   "texte": "Une pizza chaude, par ce froid, c’est le bonheur."
+  },
+  {
+   "id": "rue-067",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_neige",
+   "conditions": {
+    "meteoVisible": "neige"
+   },
+   "texte": "Paris sous la neige, on dirait une carte postale."
+  },
+  {
+   "id": "rue-068",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "meteo_neige",
+   "conditions": {
+    "meteoVisible": "neige"
+   },
+   "texte": "Les enfants font des boules de neige au coin."
+  },
+  {
+   "id": "rue-069",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "matin_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "matin"
+   },
+   "texte": "Bonjour ! Bien dormi ?"
+  },
+  {
+   "id": "rue-070",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "matin_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "matin"
+   },
+   "texte": "Pas assez, comme toujours."
+  },
+  {
+   "id": "rue-071",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "matin_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "matin"
+   },
+   "texte": "Le quartier se réveille doucement."
+  },
+  {
+   "id": "rue-072",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "matin_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "matin"
+   },
+   "texte": "Première fournée, premier café."
+  },
+  {
+   "id": "rue-073",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "matin_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "matin"
+   },
+   "texte": "On ouvre, on ouvre…"
+  },
+  {
+   "id": "rue-074",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "soir_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "soir"
+   },
+   "texte": "Belle soirée ! On ferme bientôt, nous aussi."
+  },
+  {
+   "id": "rue-075",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "soir_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "soir"
+   },
+   "texte": "Encore debout, Marco ?"
+  },
+  {
+   "id": "rue-076",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "soir_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "soir"
+   },
+   "texte": "Les commerçants, ça ne dort jamais."
+  },
+  {
+   "id": "rue-077",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "soir_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "soir"
+   },
+   "texte": "Demain, même heure, même rue."
+  },
+  {
+   "id": "rue-078",
+   "categorie": "rue",
+   "qui": "commercant",
+   "contexte": "soir_rue",
+   "conditions": {
+    "lieu": "rue",
+    "moment": "soir"
+   },
+   "texte": "La rue se vide, les enseignes s’éteignent."
+  },
+  {
+   "id": "rue-079",
+   "categorie": "rue",
+   "qui": "marco",
+   "contexte": "chien",
+   "conditions": {
+    "chienPresent": true,
+    "rare": true
+   },
+   "texte": "Tu livres les pizzas, toi aussi ?"
+  },
+  {
+   "id": "rue-080",
+   "categorie": "rue",
+   "qui": "marco",
+   "contexte": "chien",
+   "conditions": {
+    "chienPresent": true,
+    "rare": true
+   },
+   "texte": "Toi, tu attends les croûtes, je te connais."
+  },
+  {
+   "id": "rue-081",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "rumeur_pizza_mode",
+   "conditions": {
+    "evenement": "pizza_mode",
+    "commandeConnue": true
+   },
+   "texte": "On ne parle que de votre {pizza} !"
+  },
+  {
+   "id": "rue-082",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "rumeur_pizza_mode",
+   "conditions": {
+    "evenement": "pizza_mode",
+    "commandeConnue": true
+   },
+   "texte": "Il paraît que la {pizza} vaut le détour."
+  },
+  {
+   "id": "rue-083",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "rumeur_pizza_mode",
+   "conditions": {
+    "evenement": "pizza_mode",
+    "commandeConnue": true
+   },
+   "texte": "Tout Paris veut goûter la {pizza}."
+  },
+  {
+   "id": "rue-084",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "touristes_car",
+   "conditions": {
+    "evenement": "car_touristes",
+    "moment": "journee"
+   },
+   "texte": "Le car s’arrête chez vous, Marco !"
+  },
+  {
+   "id": "rue-085",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "touristes_car",
+   "conditions": {
+    "evenement": "car_touristes",
+    "moment": "journee"
+   },
+   "texte": "Des touristes, plein la rue !"
+  },
+  {
+   "id": "rue-086",
+   "categorie": "rue",
+   "qui": "passant",
+   "contexte": "touristes_car",
+   "conditions": {
+    "evenement": "car_touristes",
+    "moment": "journee"
+   },
+   "texte": "Ils photographient même la devanture."
+  },
+  {
+   "id": "soir-001",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "pizzas_restantes_don",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Il en reste : c’est pour vous, l’équipe."
+  },
+  {
+   "id": "soir-002",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "pizzas_restantes_don",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Pas de gaspillage chez moi, mangez."
+  },
+  {
+   "id": "soir-003",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "pizzas_restantes_don",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Vous avez bien travaillé, régalez-vous."
+  },
+  {
+   "id": "soir-004",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "pizzas_restantes_don",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Une part pour chacun, et on rentre."
+  },
+  {
+   "id": "soir-005",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "pizzas_restantes_don",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Le four a été généreux, ce soir."
+  },
+  {
+   "id": "soir-006",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "pizza_restante_don",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "une"
+   },
+   "texte": "Il en reste une : partagez-la."
+  },
+  {
+   "id": "soir-007",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "pizza_restante_don",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "une"
+   },
+   "texte": "Une dernière, pour l’équipe."
+  },
+  {
+   "id": "soir-008",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "pizza_restante_don",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "une"
+   },
+   "texte": "Coupez-la en parts, elle est pour vous."
+  },
+  {
+   "id": "soir-009",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizzas_restantes_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Merci, patron ! Ça, c’est un patron."
+  },
+  {
+   "id": "soir-010",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizzas_restantes_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "On mange comme des rois, ce soir."
+  },
+  {
+   "id": "soir-011",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizzas_restantes_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Elle est encore chaude, en plus !"
+  },
+  {
+   "id": "soir-012",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizzas_restantes_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Ma femme ne me croira pas."
+  },
+  {
+   "id": "soir-013",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizzas_restantes_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "Après un service pareil, ça fait du bien."
+  },
+  {
+   "id": "soir-014",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizzas_restantes_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "plusieurs"
+   },
+   "texte": "On trinque avec de l’eau, patron ?"
+  },
+  {
+   "id": "soir-015",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizza_restante_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "une"
+   },
+   "texte": "Une part chacun, on partage."
+  },
+  {
+   "id": "soir-016",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizza_restante_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "une"
+   },
+   "texte": "Merci, patron, même une part, ça compte."
+  },
+  {
+   "id": "soir-017",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "pizza_restante_recu",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "une"
+   },
+   "texte": "La dernière est toujours la meilleure."
+  },
+  {
+   "id": "soir-018",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "aucune_pizza_restante",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "zero"
+   },
+   "texte": "Tout est parti, ce soir !"
+  },
+  {
+   "id": "soir-019",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "aucune_pizza_restante",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "zero"
+   },
+   "texte": "Pas une miette, patron, bravo."
+  },
+  {
+   "id": "soir-020",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "aucune_pizza_restante",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "zero"
+   },
+   "texte": "Le four a tout donné."
+  },
+  {
+   "id": "soir-021",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "aucune_pizza_restante",
+   "conditions": {
+    "moment": "soir",
+    "pizzasRestantes": "zero"
+   },
+   "texte": "Rien pour nous, mais la caisse est pleine."
+  },
+  {
+   "id": "soir-022",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_gain",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "positif"
+   },
+   "texte": "Belle journée, hein !"
+  },
+  {
+   "id": "soir-023",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_gain",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "positif"
+   },
+   "texte": "On a bien travaillé."
+  },
+  {
+   "id": "soir-024",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_gain",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "positif"
+   },
+   "texte": "Les gens reviendront, j’en suis sûr."
+  },
+  {
+   "id": "soir-025",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_gain",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "positif"
+   },
+   "texte": "La caisse chante, ce soir."
+  },
+  {
+   "id": "soir-026",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_gain",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "positif"
+   },
+   "texte": "Encore une comme ça demain !"
+  },
+  {
+   "id": "soir-027",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_perte",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "negatif"
+   },
+   "texte": "On fera mieux demain."
+  },
+  {
+   "id": "soir-028",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_perte",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "negatif"
+   },
+   "texte": "C’est une mauvaise passe, patron."
+  },
+  {
+   "id": "soir-029",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_perte",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "negatif"
+   },
+   "texte": "Demain sera meilleur."
+  },
+  {
+   "id": "soir-030",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_perte",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "negatif"
+   },
+   "texte": "Il faut du temps pour se faire un nom."
+  },
+  {
+   "id": "soir-031",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_perte",
+   "conditions": {
+    "moment": "soir",
+    "gainJour": "negatif"
+   },
+   "texte": "On tient bon, patron."
+  },
+  {
+   "id": "soir-032",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_impayes",
+   "conditions": {
+    "moment": "soir",
+    "impayes": true
+   },
+   "texte": "On compte sur la paie, patron."
+  },
+  {
+   "id": "soir-033",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_impayes",
+   "conditions": {
+    "moment": "soir",
+    "impayes": true
+   },
+   "texte": "On verra demain, pour la paie."
+  },
+  {
+   "id": "soir-034",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "bilan_impayes",
+   "conditions": {
+    "moment": "soir",
+    "impayes": true
+   },
+   "texte": "Ça va s’arranger, hein, patron ?"
+  },
+  {
+   "id": "soir-035",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "rassemblement",
+   "conditions": {
+    "moment": "soir",
+    "evenement": "rassemblement"
+   },
+   "texte": "On vous écoute, patron."
+  },
+  {
+   "id": "soir-036",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "rassemblement",
+   "conditions": {
+    "moment": "soir",
+    "evenement": "rassemblement"
+   },
+   "texte": "Toute l’équipe est là."
+  },
+  {
+   "id": "soir-037",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "rassemblement",
+   "conditions": {
+    "moment": "soir",
+    "evenement": "rassemblement"
+   },
+   "texte": "Un mot, patron, avant de partir ?"
+  },
+  {
+   "id": "soir-038",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "rassemblement",
+   "conditions": {
+    "moment": "soir",
+    "evenement": "rassemblement"
+   },
+   "texte": "On se serre autour du four, il fait bon."
+  },
+  {
+   "id": "soir-039",
+   "categorie": "soir",
+   "qui": "giulia",
+   "contexte": "soir_proche",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "proche"
+   },
+   "texte": "Bonne nuit, Marco. À demain."
+  },
+  {
+   "id": "soir-040",
+   "categorie": "soir",
+   "qui": "giulia",
+   "contexte": "soir_proche",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "proche"
+   },
+   "texte": "Tu as bien tenu la salle, aujourd’hui."
+  },
+  {
+   "id": "soir-041",
+   "categorie": "soir",
+   "qui": "giulia",
+   "contexte": "soir_proche",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "proche"
+   },
+   "texte": "On se voit demain, à l’ouverture."
+  },
+  {
+   "id": "soir-042",
+   "categorie": "soir",
+   "qui": "giulia",
+   "contexte": "soir_debut",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "debut"
+   },
+   "texte": "Bonne nuit, Marco."
+  },
+  {
+   "id": "soir-043",
+   "categorie": "soir",
+   "qui": "giulia",
+   "contexte": "soir_debut",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "debut"
+   },
+   "texte": "À demain, patron."
+  },
+  {
+   "id": "soir-044",
+   "categorie": "soir",
+   "qui": "giulia",
+   "contexte": "soir_debut",
+   "conditions": {
+    "moment": "soir",
+    "relationGiulia": "debut"
+   },
+   "texte": "La journée est finie, je rentre."
+  },
+  {
+   "id": "soir-045",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "fermeture",
+   "conditions": {
+    "moment": "soir"
+   },
+   "texte": "On ferme, l’équipe. Merci à tous."
+  },
+  {
+   "id": "soir-046",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "fermeture",
+   "conditions": {
+    "moment": "soir"
+   },
+   "texte": "Demain, même heure, même four."
+  },
+  {
+   "id": "soir-047",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "fermeture",
+   "conditions": {
+    "moment": "soir"
+   },
+   "texte": "Bonne nuit, tout le monde."
+  },
+  {
+   "id": "soir-048",
+   "categorie": "soir",
+   "qui": "marco",
+   "contexte": "fermeture",
+   "conditions": {
+    "moment": "soir"
+   },
+   "texte": "Le four refroidit, nous aussi."
+  },
+  {
+   "id": "soir-049",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "depart",
+   "conditions": {
+    "moment": "soir"
+   },
+   "texte": "Bonne nuit, patron !"
+  },
+  {
+   "id": "soir-050",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "depart",
+   "conditions": {
+    "moment": "soir"
+   },
+   "texte": "À demain, de bonne heure."
+  },
+  {
+   "id": "soir-051",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "depart",
+   "conditions": {
+    "moment": "soir"
+   },
+   "texte": "Je rentre, les pieds en compote."
+  },
+  {
+   "id": "soir-052",
+   "categorie": "soir",
+   "qui": "equipe",
+   "contexte": "depart",
+   "conditions": {
+    "moment": "soir"
+   },
+   "texte": "Demain, on remet ça."
+  }
+ ]
+}
