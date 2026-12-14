@@ -44,7 +44,9 @@ function conditionVraie(attendu, valeur) {
   }
   return attendu === valeur;
 }
-const eligible = (r, ctx) => Object.entries(r.conditions || {}).every(([k, v]) => conditionVraie(v, ctx[k]));
+const eligible = (r, ctx) => Object.entries(r.conditions || {}).every(([k, v]) =>
+  k === 'moment' && v === 'journee' ? ctx.moment !== 'soir'   // la banque dit « journee », le contexte dit matin/service/calme : 43 lignes sinon mortes
+  : conditionVraie(v, ctx[k]));
 function remplitGabarit(texte, ctx) {
   let ok = true;
   const out = texte.replace(/\{(\w+)\}/g, (_, k) => {
@@ -62,12 +64,12 @@ function choisitReplique(banque, ctx, qui) {
     const texte = remplitGabarit(r.texte, ctx);
     if (texte === null) continue;
     const deja = historiqueRepliques.get(r.id);
-    if (deja && deja.jour === jour && deja.qui === qui) continue;   // pas deux fois, même personne, même jour
+    if (deja && deja.jour === jour) continue;   // pas deux fois le même jour, qui que ce soit : la variété se voit
     candidates.push({ r, texte, score: Object.keys(r.conditions || {}).length * 10 + (r.poids || 1) });
   }
   if (!candidates.length) return null;
   candidates.sort((a, b) => b.score - a.score);
-  const gardees = candidates.slice(0, Math.max(1, Math.ceil(candidates.length / 3)));
+  const gardees = candidates.slice(0, Math.max(1, Math.ceil(candidates.length / 2)));
   const total = gardees.reduce((s, c) => s + c.score, 0);
   let tirage = Math.random() * total;
   for (const c of gardees) if ((tirage -= c.score) <= 0) { historiqueRepliques.set(c.r.id, { jour, qui }); return c.texte; }
@@ -116,6 +118,8 @@ function contexteReplique(extra = {}) {
     lieu: heros.y >= SEUIL_RUE ? 'rue' : undefined,
     evenement: EVT?.id === 'touristes' ? 'car_touristes' : EVT?.id === 'sanssou' ? 'sans_le_sou' : undefined,
     pizzasRestantes: FOUR.passe.length === 0 ? 'zero' : FOUR.passe.length === 1 ? 'une' : 'plusieurs',
+    fatigue: heureService >= 21 * 60 ? 'haute' : undefined,   // vrai seulement tard le soir
+    prix: (() => { const ecarts = Object.keys(RECETTES).filter(k => S.carte?.[k]).map(k => (S.prix?.[k] || 0)); const m = ecarts.length ? ecarts.reduce((a, b) => a + b, 0) / ecarts.length : 0; return m > 0 ? 'haut' : m < 0 ? 'bas' : undefined; })(),
     ...extra,
   };
   // une vraie table, dans un vrai état, pour les répliques qui la citent
@@ -153,8 +157,9 @@ ligneEquipe = function (a) {
   const metier = metierPaye(a) || 'serveuse';
   // Giulia : ses fils d'histoire d'abord hors service ; en service, des lignes vraies
   if (a.nom !== 'giulia' || momentParole() === 'service') {
-    if (Math.random() < .75) {
+    if (Math.random() < .85) {
       const txt = repliqueVraie('equipe:' + a.nom, { genreQui: GENRE_EQUIPE[a.nom] || 'm' })
+        || (a.nom === 'giulia' && repliqueVraie('giulia', { genreQui: 'f' }))
         || repliqueVraie(metier, { genreQui: GENRE_EQUIPE[a.nom] || 'm' })
         || repliqueVraie('equipe', { genreQui: GENRE_EQUIPE[a.nom] || 'm' });
       if (txt) return [txt];
@@ -164,7 +169,7 @@ ligneEquipe = function (a) {
 };
 const motClientOrigine = motClient;
 motClient = function (c) {
-  if (Math.random() < .7) {
+  if (Math.random() < .9) {
     const txt = repliqueVraie('client:' + c.nom, { genreQui: GENRE_CLIENT[c.nom] || 'm', tableObj: c.place?.table })
       || repliqueVraie('client', { genreQui: GENRE_CLIENT[c.nom] || 'm', tableObj: c.place?.table });
     if (txt) return [txt];

@@ -260,7 +260,8 @@ function achete(it, ou) {
   if (!refus && prix > Math.max(0, S.argent) * .25 && prix >= 20 && !achete.confirme) {
     achete.confirme = it.id;
     CARTES.confirmAchat = { sur: 'Carnet', titre: it.nom, texte: `${francs(prix)}, c’est plus du quart de ta caisse (${francs(Math.floor(S.argent))}). Après cet achat il restera ${francs(Math.max(0, Math.floor(S.argent - prix)))}${salairesDuSoir() ? `, et les salaires du soir font ${francs(salairesDuSoir())}` : ''}. On y va ?` };
-    carte('confirmAchat', [{ txt: `Acheter · ${francs(prix)}`, act: () => { achete(it, ou); achete.confirme = null; } }, { txt: 'Pas encore', act: () => { achete.confirme = null; } }], true);
+    fermeCarnet();   // la carte (z 5) passerait derrière le Carnet (z 6) : invisible, achat coincé
+    carte('confirmAchat', [{ txt: `Acheter · ${francs(prix)}`, act: () => { achete(it, ou); achete.confirme = null; } }, { txt: 'Pas encore', act: () => { achete.confirme = null; ouvreCarnet(); } }], true);
     return;
   }
   achete.confirme = null;

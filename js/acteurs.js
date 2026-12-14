@@ -394,6 +394,6 @@ function majAccueil(dt) {
     else if (!proche.salue && ((S.clientsAccueillis || 0) <= 2 || Math.random() < .55)) parleTable(proche, true, MOTS_MARCO);
     else parleTable(proche, false, SALUTATIONS);
     proche.salue = true;
-    prochaineSalutation = 8 + Math.random() * 7;
+    prochaineSalutation = 6 + Math.random() * 6;   // les clients parlent un peu plus souvent : les répliques contextuelles doivent s'entendre dès le jour 1
   }
 }

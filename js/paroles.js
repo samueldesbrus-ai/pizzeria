@@ -178,7 +178,8 @@ const MOTS_METEO_EQUIPE = {
 
 // ---------------- bulles en passant ----------------
 // Marco passe près de quelqu'un de l'équipe : une réplique au-dessus de sa tête, sans arrêter le jeu.
-// Rares : une bulle toutes les 14 à 26 s au plus, et pas deux fois de suite la même personne avant une minute.
+// Une bulle toutes les 9 à 16 s au plus, et pas deux fois de suite la même personne avant 35 s :
+// assez présent pour que les répliques contextuelles s'entendent, sans couvrir le service.
 let bullesEquipe = [], prochaineBulle = 6;
 const derniereBulleDe = new Map();
 function majBullesEquipe(dt) {
@@ -186,12 +187,12 @@ function majBullesEquipe(dt) {
   for (const b of bullesEquipe) if (b.suite && b.t > 2.6 && !b.suiteDite) { b.suiteDite = true; bullesEquipe.push({ qui: heros, texte: b.suite, t: 0, duree: 2.6 }); }
   if ((prochaineBulle -= dt) > 0 || bullesEquipe.length || conversation || typeof soir !== 'undefined' && soir) return;
   const temps = performance.now() / 1000;
-  const proche = equipe.find(a => a.x !== undefined && !a.rentre && Math.hypot(a.x - heros.x, (a.y - heros.y) * 1.4) < 130 && temps - (derniereBulleDe.get(a.nom) || -999) > 60);
+  const proche = equipe.find(a => a.x !== undefined && !a.rentre && Math.hypot(a.x - heros.x, (a.y - heros.y) * 1.4) < 175 && temps - (derniereBulleDe.get(a.nom) || -999) > 35);
   if (!proche) return;
   const l = ligneEquipe(proche); if (!l) return;
   derniereBulleDe.set(proche.nom, temps);
   bullesEquipe.push({ qui: proche, texte: l[0], suite: l[1], t: 0, duree: l[1] ? 5.4 : 3.2 });
-  prochaineBulle = 14 + Math.random() * 12;
+  prochaineBulle = 9 + Math.random() * 7;
 }
 function dessineBullesEquipe() {
   for (const b of bullesEquipe) if (b.t >= 0 && (!(b.suite && b.suiteDite && b.t > 2.6) || b.qui === heros)) bulleDialogue(b.texte, b.qui.x, b.qui.y - 172);

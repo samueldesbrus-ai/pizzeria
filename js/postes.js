@@ -236,7 +236,8 @@ const CARTES = {
     texte: 'Madame Rose, la fleuriste d’en face : « Alors c’est vous, le Napolitain ? Toute la rue des Lilas parle de votre four. Giuseppe a des tomates qui sentent le soleil. » Sors par la porte : la rue t’attend.' },
 };
 const carteEl = document.getElementById('carte'); let enPause = false; const fileCartes = [];
-const CARTES_URGENTES = new Set(['bilan', 'choixPaye', 'confirmAchat', 'encart', 'fleuriste']);
+const CARTES_URGENTES = new Set(['bilan', 'choixPaye', 'confirmAchat', 'encart', 'fleuriste',
+  'pizzaiolo', 'serveuse', 'commis', 'caissier', 'credit']);   // les choix que le joueur vient de demander (embauche, crédit) ne se diffèrent jamais : sinon le Carnet se ferme et rien ne s'ouvre
 const fileCartesDifferees = [];
 function carte(id, choix, force) {
   if (S.vus['c_' + id] && !force) return;
