@@ -4,7 +4,19 @@
 
 /* ---------------- démarrage ---------------- */
 let avant = 0, fps = 60;
+const erreursBoucleVues = new Set();
 function boucle(t) {
+  // Filet de sécurité : une exception dans maj()/dessine() ne doit plus jamais
+  // tuer le requestAnimationFrame (deux freezes vécus par Samuel le 14 déc.).
+  // L'erreur reste visible en console (une fois par message, pour ne pas noyer
+  // le téléphone), et le jeu continue à l'image suivante.
+  try { boucleImage(t); } catch (e) {
+    const cle = String(e && e.message || e);
+    if (!erreursBoucleVues.has(cle)) { erreursBoucleVues.add(cle); console.error('[boucle]', e); }
+  }
+  requestAnimationFrame(boucle);
+}
+function boucleImage(t) {
   const brut = Math.min(.05, (t - avant) / 1000 || 0); avant = t; if (brut > 0) fps = fps * .95 + .05 / brut;
   if (quartierDebloque(S) && !chargementRue) demandeQuartier();
   if (!enPause) {
@@ -25,7 +37,6 @@ function boucle(t) {
   dessine(t);
   synchroniseQuartier();
   majBoutonOuvrir();
-  requestAnimationFrame(boucle);
 }
 // Service worker (sprint 0) : hors-ligne après première visite, mise à jour proposée
 // entre deux journées seulement (décision Samuel), jamais forcée en plein service.

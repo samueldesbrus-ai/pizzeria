@@ -120,7 +120,7 @@ function contexteReplique(extra = {}) {
   };
   // une vraie table, dans un vrai état, pour les répliques qui la citent
   const candidates = TABLES.map(t => ({ t, cs: t.places.map(p => p.client).filter(Boolean) }));
-  const choisie = extra.tableObj
+  const choisie = (extra.tableObj ? candidates.find(x => x.t === extra.tableObj) : null)
     || candidates.find(x => x.cs.some(c => c.etat === 'attend' && (c.attente || 0) > R.patienceTable * .5))
     || candidates.find(x => x.cs.some(c => c.etat === 'attend'))
     || candidates.find(x => x.cs.some(c => c.etat === 'mange'))
