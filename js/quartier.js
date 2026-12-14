@@ -18,7 +18,8 @@ const COMMERCES = [
     ['Bonjour, Marcel ! Ça sent bon, par ici.', 'La première fournée est sortie !'],
     ['Comment va le quartier ce matin ?', 'Tout le monde est passé pour une baguette.'],
   ] },
-  { x: 2600, nom: 'Giuseppe', perso: 'giuseppe', boutique: true, bonjour: [   // planche validée par Samuel (casquette, texture) ; l'épicier et sa charrette
+  // repli 'moustachu' tant que a/giuseppe.webp n'est pas sur la branche : Giuseppe ne doit jamais être invisible
+  { x: 2600, nom: 'Giuseppe', perso: 'giuseppe', repli: 'moustachu', boutique: true, bonjour: [   // planche validée par Samuel (casquette, texture) ; l'épicier et sa charrette
     ['Bonjour, Giuseppe !', 'Marco ! Tout est arrivé de Naples ce matin.'],
   ] },
   { x: 2345, nom: 'La couturière', perso: 'jeunefemme', bonjour: [
@@ -136,7 +137,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     const dejaLa = new Set(typeof clients !== 'undefined' ? clients.map(c => c.nom) : []);   // un piéton ne croise pas son sosie : s'il est client, il est chez nous
     const sprites = [...pietons.filter(p => (!nuit || PIETONS_DE_NUIT.has(p.nom)) && !dejaLa.has(p.nom)), ...(nuit ? [] : voisins)].filter(p => visible(p.x)).map(p => ({ x: p.x, y: p.y, f() {
       ombre(p.x, p.y, 21);
-      perso(p.perso || p.nom, p.x, p.y, p.dir || 0, p.bouge ? cadre(p) : 0);
+      perso(p.perso && img[p.perso] ? p.perso : (p.repli || p.perso || p.nom), p.x, p.y, p.dir || 0, p.bouge ? cadre(p) : 0);
     } }));
     for (const [i, o] of oiseaux.entries()) {
       if (!visible(o.x) || nuit) continue;
