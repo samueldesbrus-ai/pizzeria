@@ -331,6 +331,7 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 - Nom par défaut : « La Fornace » (fin de « La Trattoria des Lilas », qui était rue des Acacias).
 - Anciennes parties : si la trattoria tournait déjà (candidats arrivés, équipe, gestionnaire, épicerie, Nino, boui-boui vendu), elle reste ouverte (`TRATTORIA_DEJA_TENUE`). Les essais `?essai-quartier` l'ont ouverte ; `&fornace=fermee|visite|travaux|prete` pour essayer une étape.
 - Chiffres « à régler » par l'Économie. Test `fornace`.
+- **On ne visite pas seul** (retour de Samuel, 13 déc.) : à l'étape `visite`, la porte reste close ; Madame Lefèvre attend sur le trottoir à droite de la porte (`LEFEVRE_DEHORS`, dessinée par `figuresFornace(figures, temps, true)` dans js/ruefront.js). « Parler à Madame Lefèvre » → carte `fornaceAccueil` → `S.fornace.accompagne = S.jour` : la porte s'ouvre et elle attend dans la salle. Marco ressort sans signer : elle referme (`majFornace`). Tant que La Fornace n'est pas ouverte, Marco ne pétrit pas au plan (`travaille(heros)` sauté dans js/boucle.js).
 
 ## Cibles tactiles et alertes hors du Carnet (index.html, js/equipe.js) — analyse validée par Samuel, 11 déc.
 - Tout ce qui se touche fait au moins 44 × 44 px : boutons du Carnet (achats, − 50 c / + 50 c, Parties, ×), champs de la devanture, barre de pose, boutons des cartes, accueil, boutons du bas. L'horloge ne descend plus sous 13 px. Les sous-onglets du Carnet (Réserve, Personnel, Carte…) ont le même style que les onglets.
@@ -419,3 +420,8 @@ Bilan du 13 déc. (https://claude.ai/artifact/D4MzRnrC8mcvHBv1mmgdhs) : le pilot
   - Recadrer : plus aucune distraction pendant 2 min et ×1,05, mais moral −2 (−3 la deuxième fois du jour) ; Giulia se ferme un peu (deux échanges de moins avant son prochain fil).
   - Bavarder : en service, elle refuse et perd 2 s ; au calme, moral +1 la première fois du jour et une vraie réplique (`ligneEquipe`) ; pour Giulia, `ligneGiulia` : ses fils de confidences peuvent avancer.
 - Chiffres à régler par l'Économie. Test `fiche`.
+
+## La neige d'hiver (js/saisons.js, js/paroles.js) — retour de Samuel, 13 déc.
+- De décembre à février, `meteoDuJour` tire aussi « neige » (jamais de chaleur) ; `METEO_TEXTE.neige`, répliques neige de l'équipe, des clients, des voisins et de Raymond, Germaine, Saïd.
+- Un jour de neige se voit toute la journée : flocons à l'écran dehors (`dessineNeige`, après `dessinePluie` ; dans la salle, seulement sur le trottoir en bas), trottoir et pavés blanchis avec des congères (`solNeige`, appelée avant les personnages dans js/dessin.js pour la rue des Lilas et dans js/ruefront.js pour la rue des Acacias). Sans image.
+- La guirlande d'ampoules de Noël (`decorDeSaison`, js/decor.js) remplace les fanions du 1er décembre au 6 janvier. Test `neige`.

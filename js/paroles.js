@@ -12,10 +12,11 @@ const dateTexte = (d = dateDuJour()) => `${JOURS_SEMAINE[d.getDay()]} ${d.getDat
 const entre = (debut, fin, d = dateDuJour()) => d >= debut && d <= fin;
 function meteoDuJour(j = S.jour || 1) {
   const r = Math.abs(Math.sin(j * 12.9898 + 4.1414) * 43758.5453) % 1;
-  const ete = dateDuJour(j).getMonth() >= 5 && dateDuJour(j).getMonth() <= 7;
+  const m = dateDuJour(j).getMonth(), ete = m >= 5 && m <= 7;
+  if (m === 11 || m <= 1) return r < .22 ? 'soleil' : r < .55 ? 'gris' : r < .82 ? 'neige' : 'pluie';   // l'hiver (décembre à février) : de la neige, jamais de chaleur
   return r < (ete ? .42 : .3) ? 'soleil' : r < (ete ? .58 : .36) ? 'chaleur' : r < .82 ? 'gris' : 'pluie';
 }
-const METEO_TEXTE = { soleil: 'grand soleil sur Paris', chaleur: 'il fait déjà chaud', gris: 'ciel gris', pluie: 'il pleut sur Paris' };
+const METEO_TEXTE = { soleil: 'grand soleil sur Paris', chaleur: 'il fait déjà chaud', gris: 'ciel gris', pluie: 'il pleut sur Paris', neige: 'il neige sur Paris' };
 const ABREGE_JOUR = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
 const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const dateCourte = (d = dateDuJour()) => `${ABREGE_JOUR[d.getDay()]} ${d.getDate()} ${MOIS_COURT[d.getMonth()]}`;
@@ -174,6 +175,7 @@ const MOTS_METEO_EQUIPE = {
   chaleur: ['Avec le four, on va cuire nous aussi.', 'Il fera chaud en cuisine, aujourd’hui.'],
   gris: ['Paris est tout gris ce matin.', 'Pas un rayon. Les gens auront faim.'],
   pluie: ['Je suis trempée ! Pardon pour le carrelage.', 'Il pleut des cordes, patron.'],
+  neige: ['Il neige, patron ! Les toits sont tout blancs.', 'J’ai glissé deux fois en venant. Il faudrait saler le trottoir.'],
 };
 
 // ---------------- bulles en passant ----------------
@@ -216,6 +218,7 @@ const MOTS_METEO_CLIENTS = {
   chaleur: ['Quelle chaleur ! Vous avez de l’eau fraîche ?', 'On étouffe, dehors.'],
   gris: ['Paris est tout gris aujourd’hui.', 'Un peu de chaleur, ça fait du bien.'],
   pluie: ['Quel temps de chien !', 'Je sèche un peu chez vous.', 'J’ai oublié mon parapluie.'],
+  neige: ['Une pizza bien chaude, par ce froid !', 'J’ai de la neige jusque dans les chaussettes.', 'Près du four, c’est le paradis.'],
 };
 const IMPATIENCE = ['Elle arrive, ma pizza ?', 'J’ai le temps de lire tout le journal.', 'On m’a oublié, je crois.'];
 const SALLE_PLEINE = ['Quel monde aujourd’hui !', 'Vous allez devoir agrandir, Marco.', 'Tout le quartier est là !'];
@@ -266,6 +269,7 @@ function dessineBavardage() {
 const VOISINS_CONTEXTE = {
   pluie: [['Sale temps, hein !', 'Les parapluies se vendent, au moins.'], ['Vous êtes trempé, Marco !', 'Entrez vous sécher deux minutes.']],
   chaleur: [['Quelle chaleur !', 'Les glaces de la rue d’à côté font fortune.']],
+  neige: [['Quelle neige !', 'Les gamins font des glissades devant l’école.'], ['Vous avez froid, Marco ?', 'Rentrez vite près de votre four.']],
   soir: [['Belle soirée !', 'On ferme bientôt, nous aussi.'], ['Encore debout, Marco ?', 'Les commerçants, ça ne dort jamais.']],
   matin: [['Bonjour ! Bien dormi ?', 'Pas assez, comme toujours.']],
 };

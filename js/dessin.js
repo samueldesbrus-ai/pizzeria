@@ -949,6 +949,7 @@ function dessineMonde(temps) {
       if (RUE_FACE && id === 'pizzeria') dessineEtagesBouiboui(id === RESTAURANT ? dehors : 1);
       cx.restore();
     }
+    solNeige(mondeX, mondeX + lw, cam.y + lh);   // l'hiver : le trottoir blanchi (js/saisons.js)
     const p = positionRue();
     const figures = quartier.figurants(p, mondeX, mondeX + lw);
     ajouteFiguresRestaurants(figures, temps, mondeX, mondeX + lw);
@@ -977,6 +978,7 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
   }
   if (dansPiece) { const p = parolePiece(); if (p) bulleDialogue(p.phrase, p.x, p.y); return; }   // dans une pièce : seul celui qui y attend parle
   dessinePluie(temps);
+  dessineNeige(temps);   // l'hiver (js/saisons.js)
   if (virage) return;   // au coin de rue, les bulles attendent que la nouvelle rue soit en place
   const paroleRue = jointure && heros.y >= SEUIL_RUE ? quartier.parole(positionRue()) : null;
   if (paroleRue) bulleDialogue(paroleRue.phrase, paroleRue.x - offset, paroleRue.y);

@@ -66,6 +66,7 @@ function momentsDe(id) {   // les répliques du moment : météo, soir, époque,
     si(meteo === 'pluie', ['Il pleut, Raymond.', 'Tant mieux : ils restent au comptoir.']);
     si(meteo === 'chaleur', ['Votre terrasse est pleine !', 'Ta pizza donne soif, mon pastis désaltère. On est faits pour s’entendre.']);
     si(soirTard, ['Vous fermez quand ?', 'Quand le dernier client a fini son histoire.']);
+    si(meteo === 'neige', ['Il neige, Raymond !', 'Grog et vin chaud : la neige, c’est mon été à moi.']);
     si(dans([5, 22], [6, 14]), ['Alors, le Tour ?', 'Anquetil, encore lui. Moi je suis Poulidor : on perd, mais on est aimés.']);
     si(r.choix.menu !== 'gagne' && !r.choix.four, ['Quoi de neuf ?', 'Germaine dit que ta pizza, c’est une mode. Elle disait pareil de la télévision.']);
     si(ouiNino() >= 1 && !r.choix.pardessus, ['Quoi de neuf ?', 'Un monsieur en pardessus a demandé où tu habitais. J’ai dit que je ne savais pas. J’ai bien fait ?']);
@@ -84,10 +85,12 @@ function momentsDe(id) {   // les répliques du moment : météo, soir, époque,
     si(mo?.etat === 'vogue' && !!RECETTES[mo.k], [`Vous avez entendu parler de notre ${RECETTES[mo?.k]?.nom} ?`, 'Tout le monde ne parle que de ça. La semaine prochaine, ils reviendront à ma blanquette.']);
     si(r.critique, ['Le critique est passé chez nous.', 'Le mien est venu en 1953. Il est revenu en 1954. On verra si le tien revient.']);
     si(meteo === 'pluie', ['Il pleut !', 'Un jour à pot-au-feu. Pas à galette.']);
+    si(meteo === 'neige', ['Quelle neige !', 'Pot-au-feu toute la semaine. Tes galettes, elles tiennent chaud ?']);
     si(soirTard, ['Belle soirée ?', 'Douze couverts, une blanquette de trop. Je la mange demain.']);
   } else if (id === 'said') {
     si(meteo === 'chaleur', ['Quelle chaleur !', 'À Djerba, on appelle ça le printemps.']);
     si(meteo === 'pluie', ['Quel déluge !', 'Les gens courent, ils entrent chez moi, ils achètent des allumettes. La pluie est généreuse.']);
+    si(meteo === 'neige', ['Il neige, Saïd !', 'Je n’en avais jamais vu avant Paris. Je ne m’en lasse pas.']);
     si(soirTard, ['Encore ouvert, Saïd ?', 'Toujours. Si tu manques de farine, tu sais où frapper.']);
   }
   return l;

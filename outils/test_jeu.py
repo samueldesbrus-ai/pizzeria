@@ -862,6 +862,33 @@ def t_fornace(nav):
     j.fin()
 
 
+def t_neige(nav):
+    """L'hiver : des jours de neige (décembre à février, jamais de chaleur), flocons et trottoir blanchi rue des Acacias et rue des Lilas, guirlande de Noël."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes(); j.attend("quartierPret() && rueAPrete()", 30)
+    # début décembre 1964 : 186 jours après le 1er juin : on avance le calendrier par l'ellipse de saison
+    j.js("() => { S.saison = Object.assign(S.saison || {}, { decalage: 186 - (S.jour || 1) }); }")
+    assert j.js("dateDuJour().getMonth()") == 11
+    meteos = j.js("[...Array(90)].map((_, i) => meteoDuJour(S.jour + i))")
+    assert 'neige' in meteos and 'chaleur' not in meteos, meteos
+    j.js("() => { const n = [...Array(40)].findIndex((_, i) => meteoDuJour(S.jour + i) === 'neige'); S.jour += n; S.saison.decalage -= n; }")
+    assert j.js("meteoDuJour() === 'neige' && decorDeSaison() === 'guirlande'"), j.js("[meteoDuJour(), decorDeSaison()]")
+    assert 'neige' in j.js("meteoAnnonce()")
+    blanc = """() => { const d = cx.getImageData(0, Math.round(cv.height * .8), cv.width, Math.round(cv.height * .15)).data; let s = 0;
+      for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); }"""
+    j.js("() => { heros.x = 1500; heros.y = SEUIL_RUE + 120; }"); j.p.wait_for_timeout(600)
+    j.capture('neige-lilas')
+    j.js("() => { heros.x = COIN_LILAS - 60; heros.y = SEUIL_RUE + 120; auCoin('trattoria'); }")
+    j.attend("RESTAURANT === 'trattoria' && !virage", 10)
+    j.js("() => { heros.x = RUE_X[0] + 900; heros.y = SEUIL_RUE + 90; heureService = 10 * 60; }"); j.p.wait_for_timeout(600)
+    neige = j.js(blanc)
+    j.capture('neige-rue-a')
+    j.js("() => { S.jour += [...Array(40)].findIndex((_, i) => meteoDuJour(S.jour + 1 + i) === 'gris') + 1; }"); j.p.wait_for_timeout(400)
+    gris = j.js(blanc)
+    assert neige > gris * 1.15, ('le trottoir blanchit les jours de neige', neige, gris)
+    j.fin()
+
+
 def t_cibles(nav):
     """Cibles tactiles de 44 px au moins (Carnet, pose, cartes), en portrait et en paysage ; alertes de réserve et de paye
     au-dessus du Carnet, qui ouvrent le Carnet au bon onglet."""
