@@ -810,8 +810,29 @@ def t_fornace(nav):
     j.js("() => { S.chapitre = 2; nouveauJour(); }")
     j.attend("document.querySelector('#carte.ouverte')"); j.ferme_cartes()
     assert j.js("etapeFornace()") == 'visite'
-    j.js("() => { bullesEquipe.length = 0; heros.x = PORTE.x; heros.y = SEUIL_RUE + 20; for (let i = 0; i < 12; i++) bougeMarco(0, -12); }")
-    assert j.js("heros.y < SEUIL_RUE"), 'on entre visiter'
+    entre = "() => { bullesEquipe.length = 0; heros.x = PORTE.x; heros.y = SEUIL_RUE + 20; for (let i = 0; i < 12; i++) bougeMarco(0, -12); }"
+    j.js(entre)
+    assert j.js("heros.y >= SEUIL_RUE"), 'on ne visite pas seul'
+    # Madame Lefèvre attend devant la porte, elle ouvre et fait visiter
+    j.js("() => { bullesEquipe.length = 0; heros.x = PORTE.x + 50; heros.y = SEUIL_RUE + 70; }")
+    j.attend("!document.getElementById('quartier-action').hidden && document.getElementById('quartier-action').textContent === 'Parler à Madame Lefèvre'", 5)
+    j.p.wait_for_timeout(800); j.capture('fornace-lefevre-dehors')
+    j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')")
+    j.p.locator('#carte.ouverte .boutons button', has_text='Visiter').click()
+    j.js(entre)
+    assert j.js("heros.y < SEUIL_RUE"), 'on entre visiter avec elle'
+    j.p.wait_for_timeout(200)
+    # ressortir sans signer : elle referme
+    j.js("() => { heros.x = PORTE.x + 60; heros.y = SEUIL_RUE + 80; }"); j.p.wait_for_timeout(300)
+    assert j.js("!peutEntrerFornace() && !S.fornace.accompagne"), 'la porte se referme après la visite'
+    j.js("() => { S.fornace.accompagne = S.jour; }"); j.js(entre)
+    assert j.js("heros.y < SEUIL_RUE")
+    # pas de pâte avant l'inauguration
+    j.js("""() => { heros.tient = null; PLAN.stock.length = 0; PLAN.prog = 0;
+      for (let x = 0; x < LARGEUR_TRATTORIA; x += 10) for (let y = 300; y < SEUIL_RUE; y += 10) if (dansZone('plan', { x, y })) { heros.x = x; heros.y = y; return; } }""")
+    j.p.wait_for_timeout(300)
+    assert j.js("heros.poste === 'plan' && !PLAN.prog && heros.travail !== 'petrit'"), ('Marco ne pétrit pas à La Fornace fermée', j.js("[heros.poste, PLAN.prog]"))
+    j.js("() => { PLAN.stock.length = 0; heros.x = 640; heros.y = 1380; }")
     j.js("() => { heros.x = 640; heros.y = 1380; S.argent = 1000; }")
     j.attend("!document.getElementById('quartier-action').hidden && document.getElementById('quartier-action').textContent === 'Parler à Madame Lefèvre'", 5)
     j.p.wait_for_timeout(1200); j.capture('fornace-visite')

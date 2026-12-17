@@ -81,7 +81,7 @@ function momentsDe(id) {   // les répliques du moment : météo, soir, époque,
     si(dans([6, 12], [6, 14]), ['Alors, Poulidor ?', 'Il a tout donné, coude à coude avec Anquetil. Pas assez. Je pleure dans ma burette.']);
     si(dans([6, 15], [11, 31]), ['Le Tour est fini ?', 'Anquetil, cinquième Tour. Moi je reste Poulidor. Les perdants, au moins, on s’en souvient.']);
   } else if (id === 'germaine') {
-    si(mo?.etat === 'vogue', [`Vous avez entendu parler de notre ${RECETTES[mo.k].nom} ?`, 'Tout le monde ne parle que de ça. La semaine prochaine, ils reviendront à ma blanquette.']);
+    si(mo?.etat === 'vogue' && !!RECETTES[mo.k], [`Vous avez entendu parler de notre ${RECETTES[mo?.k]?.nom} ?`, 'Tout le monde ne parle que de ça. La semaine prochaine, ils reviendront à ma blanquette.']);
     si(r.critique, ['Le critique est passé chez nous.', 'Le mien est venu en 1953. Il est revenu en 1954. On verra si le tien revient.']);
     si(meteo === 'pluie', ['Il pleut !', 'Un jour à pot-au-feu. Pas à galette.']);
     si(soirTard, ['Belle soirée ?', 'Douze couverts, une blanquette de trop. Je la mange demain.']);
