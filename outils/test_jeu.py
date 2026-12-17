@@ -863,11 +863,24 @@ def t_fornace(nav):
     j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')")
     j.p.locator('#carte.ouverte .boutons button', has_text='Repeindre').click()
     j.attend("document.querySelector('#carte.ouverte input.nom-enseigne')")
-    j.p.fill('#carte.ouverte input.nom-enseigne', 'Chez Marco et Giulia'); j.capture('fornace-enseigne')
+    j.p.fill('#carte.ouverte input.nom-enseigne', 'Chez Marco et Giulia'); j.p.select_option('#carte.ouverte select.nom-enseigne', 'bistrot'); j.capture('fornace-enseigne')
     j.p.locator('#carte.ouverte .boutons button', has_text='Peindre').click()
     assert j.js("Math.abs(S.argent - 510) < .01 && journee().fornace === 490 && !!S.fornace.chantiers.four && S.fornace.nom === 'Chez Marco et Giulia'"), j.js("[S.argent, S.fornace]")
+    # les choix du décor (les images pas encore livrées sont grisées) et des tables
+    j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')")
+    j.p.locator('#carte.ouverte .boutons button', has_text='Le décor').click()
+    j.attend("document.querySelector('#carte.ouverte') && document.querySelector('#carte.ouverte').textContent.includes('Faïences')")
+    assert j.js("[...document.querySelectorAll('#carte.ouverte .boutons button')].some(b => b.textContent.includes('Terre cuite') && b.textContent.includes('bientôt'))")
+    j.capture('fornace-decor')
+    j.p.locator('#carte.ouverte .boutons button', has_text='Sauge').click()
+    j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')")
+    j.p.locator('#carte.ouverte .boutons button', has_text='Les tables').click()
+    j.attend("document.querySelector('#carte.ouverte') && document.querySelector('#carte.ouverte').textContent.includes('Bellini')")
+    j.p.locator('#carte.ouverte .boutons button', has_text='Grandes tables').click()
+    assert j.js("Math.abs(S.argent - 340) < .01 && S.fornace.decor === 'olive' && S.fornace.mobilier === 'nappes'"), j.js("[S.argent, S.fornace]")
     j.js("nouveauJour()"); j.p.wait_for_timeout(300); j.ferme_cartes()
-    assert j.js("etapeFornace() === 'travaux' && S.enseigne?.nom === 'Chez Marco et Giulia'"), 'le peintre a fini en un jour'
+    assert j.js("etapeFornace() === 'travaux' && S.enseigne?.nom === 'Chez Marco et Giulia' && S.enseigne.style === 'bistrot'"), 'le peintre a fini en un jour'
+    assert j.js("S.meubles.filter(m => m.type === 'table').every(m => m.modele === 'trattoria') && TABLES.every(t => t.modele === 'trattoria')"), 'les nouvelles tables sont livrées'
     # 4. le four fini : prête, on inaugure
     j.js("nouveauJour()"); j.attend("document.querySelector('#carte.ouverte')")
     j.p.locator('#carte.ouverte .boutons button', has_text='Inaugurer').click()

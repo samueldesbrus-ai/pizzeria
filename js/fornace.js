@@ -16,8 +16,25 @@ const CHANTIERS_FORNACE = {
     fait: 'Le four de La Fornace a repris : Pujol y a brûlé une brassée de sarments, la voûte a chanté.' },
   enseigne: { nom: 'Repeindre l’enseigne', prix: 40, jours: 1, requis: true,
     fait: 'Le peintre a fini l’enseigne : le nom brille sur le store.' },
-  salle: { nom: 'Rafraîchir la salle', prix: 80, jours: 1, rep: .25,
+  salle: { nom: 'Le décor de la salle', prix: 80, jours: 1, choix: 'decor',   // le prix et l'étoile dépendent du décor choisi
     fait: 'La salle est repeinte, les carreaux lavés : elle sent le propre.' },
+  mobilier: { nom: 'Les tables de la salle', prix: 0, jours: 1, choix: 'mobilier',
+    fait: 'Les menuisiers ont livré les tables : la salle a l’air d’attendre ses premiers clients.' },
+};
+// Les choix esthétiques et de mobilier après le bail (choix de Samuel, 17 déc. : « choix avec nouvelles images »).
+// Un décor n'est proposé que si son image est livrée (pret: true ; images de la salle entière, même plan que a/trattoria-olive,
+// demandées au Graphisme). Le décor choisi remplace a/trattoria-olive dès qu'il est fini (appliqueDecorFornace).
+const DECORS_FORNACE = {
+  olive: { nom: 'Sauge et ocre', desc: 'les lambris verts lessivés, les murs repeints', prix: 80, rep: .25, img: 'trattoria-olive', pret: true },
+  terracotta: { nom: 'Terre cuite et bois sombre', desc: 'tomettes rouges, poutres et lambris de noyer', prix: 120, rep: .35, img: 'trattoria-terracotta' },
+  faience: { nom: 'Faïences de Naples', desc: 'carreaux bleus et blancs, murs à la chaux', prix: 150, rep: .45, img: 'trattoria-faience' },
+};
+// Les tables de Monsieur Bellini restent, ou on en change (modèles du jeu, MODELES_TABLE dans js/base.js)
+const MOBILIERS_FORNACE = {
+  bellini: { nom: 'Garder les tables de Bellini', prix: 0, rep: 0 },
+  nappes: { nom: 'Grandes tables à nappes', modele: 'trattoria', prix: 90, rep: .1 },
+  lilas: { nom: 'Petites tables pour deux', modele: 'lilas2', prix: 60, rep: .05 },
+  bistrot: { nom: 'Tables rondes de bistrot', modele: 'bistrot', prix: 70, rep: .05 },
 };
 const AFFLUENCE_INAUGURATION = 1.5;   // le jour de l'inauguration, à la trattoria
 
@@ -170,13 +187,14 @@ function carteTravaux() {
   const choix = [];
   for (const [id, c] of Object.entries(CHANTIERS_FORNACE)) {
     if (ch[id]) continue;
+    if (c.choix) { choix.push({ txt: `${c.nom} · choisir…`, act: () => setTimeout(() => (c.choix === 'decor' ? carteDecor : carteMobilier)(), 0) }); continue; }
     const label = `${c.nom} · ${francs(c.prix)} · ${c.jours} jour${c.jours > 1 ? 's' : ''}`;
     choix.push(S.argent < c.prix ? { txt: `${c.nom} · il manque ${francs(Math.ceil((c.prix - S.argent) * 2) / 2)}` } : { txt: label, act: () => lanceChantier(id) });
   }
   choix.push({ txt: 'Plus tard' });
   const lignes = Object.entries(CHANTIERS_FORNACE).map(([id, c]) => `${c.nom}${c.requis ? '' : ' (facultatif)'} : ${etat(id) || 'à faire'}.`);
   CARTES.fornaceTravaux = { sur: 'Les travaux', titre: 'Le chantier de Pujol', perso: PUJOL,
-    texte: '« Le four et l’enseigne, il les faut pour ouvrir. La salle, c’est pour faire plaisir aux clients. On paie d’avance, on finit au petit matin. »\n' + lignes.join('\n') };
+    texte: '« Le four et l’enseigne, il les faut pour ouvrir. Le décor et les tables, c’est pour faire plaisir aux clients, et c’est vous qui choisissez. On paie d’avance, on finit au petit matin. »\n' + lignes.join('\n') };
   carte('fornaceTravaux', choix, true);
 }
 function lanceChantier(id) {
@@ -189,20 +207,74 @@ function lanceChantier(id) {
   partageFornace(); son('construit', .6);
   annonce(`${c.nom} : Pujol s’y met. Fini dans ${c.jours} jour${c.jours > 1 ? 's' : ''}.`);
 }
+function choisitChantier(id, prix, rep, extra) {   // un chantier à choix (décor, tables) : payé d'avance, fini au matin
+  const c = CHANTIERS_FORNACE[id];
+  if (S.argent < prix || S.fornace.chantiers?.[id]) return;
+  S.argent -= prix; if (prix) noteDepenseFornace(prix);
+  S.fornace.chantiers[id] = { debut: S.jour, fin: (S.jour || 1) + c.jours };
+  Object.assign(S.fornace, extra);
+  if (rep) S.bonusRep = (S.bonusRep || 0) + rep;
+  partageFornace(); son('construit', .6);
+}
+function optionsChoix(table, cle) {   // les boutons d'une carte à choix ; ce qui n'est pas encore livré est grisé
+  return Object.entries(table).map(([k, o]) => {
+    const etoile = o.rep ? ` · ★ +${String(o.rep).replace('.', ',')}` : '';
+    if (o.pret === false || (o.img && !o.pret)) return { txt: `${o.nom} · bientôt` };
+    if (S.argent < o.prix) return { txt: `${o.nom} · il manque ${francs(Math.ceil((o.prix - S.argent) * 2) / 2)}` };
+    return { txt: `${o.nom} · ${o.prix ? francs(o.prix) : 'gratuit'}${etoile}`, act: () => cle(k, o) };
+  });
+}
+function carteDecor() {
+  CARTES.fornaceDecor = { sur: 'Les travaux', titre: 'Le décor de la salle', perso: PUJOL,
+    texte: 'Pujol étale des échantillons sur une table : « Le patron d’avant aimait le vert. Vous, qu’est-ce qui vous ressemble ? »\n'
+      + Object.values(DECORS_FORNACE).map(o => `${o.nom} : ${o.desc}.`).join('\n') };
+  carte('fornaceDecor', [...optionsChoix(DECORS_FORNACE, (k, o) => {
+    choisitChantier('salle', o.prix, o.rep, { decor: k });
+    annonce(`${o.nom} : les peintres s’y mettent. Fini demain matin.`);
+  }), { txt: 'Plus tard' }], true);
+}
+function carteMobilier() {
+  CARTES.fornaceMobilier = { sur: 'Les travaux', titre: 'Les tables de la salle', perso: PUJOL,
+    texte: '« Les tables de Bellini sont solides, mais elles ont vingt ans. Le menuisier de la rue du Temple peut en livrer d’autres demain. »' };
+  carte('fornaceMobilier', [...optionsChoix(MOBILIERS_FORNACE, (k, o) => {
+    choisitChantier('mobilier', o.prix, o.rep, { mobilier: k });
+    annonce(o.modele ? `${o.nom} : livrées demain matin.` : 'Les tables de Bellini restent : un coup de cire, et elles brillent.');
+  }), { txt: 'Plus tard' }], true);
+}
+// Au matin où le menuisier a fini : les tables de la salle prennent le modèle choisi (les places restent où elles étaient)
+function appliqueMobilierFornace() {
+  const m = MOBILIERS_FORNACE[S.fornace?.mobilier];
+  if (RESTAURANT !== 'trattoria' || !m?.modele || !chantierFini('mobilier') || S.fornace.mobilierPose) return;
+  for (const t of S.meubles || []) if (t.type === 'table') t.modele = m.modele;
+  S.fornace.mobilierPose = 1;
+  rebatir();
+  sauve();
+}
+// Le décor choisi remplace la peinture de la salle (même plan que a/trattoria-olive)
+function appliqueDecorFornace() {
+  const d = DECORS_FORNACE[S.fornace?.decor];
+  if (!d || d.img === 'trattoria-olive' || !d.pret || !chantierFini('salle')) return;
+  if (!IMG[d.img]) { charge(d.img); return; }
+  if (IMG['trattoria-olive'] === IMG[d.img]) return;
+  IMG['trattoria-olive'] = IMG[d.img];
+}
 function carteEnseigne() {   // le joueur baptise sa trattoria
-  let champ = null;
+  let champ = null, style = null;
   CARTES.fornaceEnseigne = { sur: 'Les travaux', titre: 'Le nom sur le store', perso: 'marco',
     texte: 'Le peintre attend, le pinceau en l’air. Quel nom écrire sur le store ?',
     contenu: x => {
       champ = document.createElement('input'); champ.type = 'text'; champ.maxLength = 28; champ.value = S.fornace.nom || 'La Fornace';
       champ.setAttribute('aria-label', 'Nom de la trattoria'); champ.className = 'nom-enseigne';
       x.appendChild(champ);
+      style = document.createElement('select'); style.className = 'nom-enseigne'; style.setAttribute('aria-label', 'Style de l’enseigne');
+      for (const [k, e] of Object.entries(ENSEIGNES)) style.add(new Option(e.nom, k, false, k === (S.fornace.style || 'email')));
+      x.appendChild(style);
     } };
   carte('fornaceEnseigne', [
     { txt: `Peindre · ${francs(CHANTIERS_FORNACE.enseigne.prix)}`, act: () => {
       const c = CHANTIERS_FORNACE.enseigne, nom = (champ?.value || '').trim() || 'La Fornace';
       if (S.argent < c.prix) return;
-      S.argent -= c.prix; noteDepenseFornace(c.prix); S.fornace.nom = nom;
+      S.argent -= c.prix; noteDepenseFornace(c.prix); S.fornace.nom = nom; S.fornace.style = style?.value || 'email';
       S.fornace.chantiers.enseigne = { debut: S.jour, fin: (S.jour || 1) + c.jours };
       partageFornace(); son('construit', .6);
       annonce(`Le peintre trace « ${nom} » sur le store. Fini demain matin.`);
@@ -225,12 +297,14 @@ function inaugureFornace() {
 function appliqueEnseigneFornace() {
   if (RESTAURANT !== 'trattoria' || !S.fornace?.nom || !chantierFini('enseigne') || S.enseigne?.nom === S.fornace.nom) return;
   if (S.fornace.nomPose === S.fornace.nom) return;   // le joueur l'a changé depuis dans le carnet : on le laisse
-  S.enseigne = { nom: S.fornace.nom, style: S.enseigne?.style || 'email' };
+  S.enseigne = { nom: S.fornace.nom, style: S.fornace.style || S.enseigne?.style || 'email' };
   S.fornace.nomPose = S.fornace.nom;
   sauve();
 }
 function majFornace() {   // à chaque image
   appliqueEnseigneFornace();
+  appliqueMobilierFornace();
+  appliqueDecorFornace();
   // la visite finie sans bail : Marco ressort, Madame Lefèvre referme derrière lui et reprend sa place sur le trottoir
   if (RESTAURANT === 'trattoria' && etapeFornace() === 'visite' && S.fornace.accompagne) {
     if (heros.y < SEUIL_RUE) S.fornace.entre = 1;
