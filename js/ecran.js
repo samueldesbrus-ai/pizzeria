@@ -46,6 +46,8 @@ const lache = e => {
 cv.addEventListener('pointerup', lache); cv.addEventListener('pointercancel', lache);
 addEventListener('keydown', e => { touches[e.key.toLowerCase()] = 1; initSon(); });
 addEventListener('keyup', e => { touches[e.key.toLowerCase()] = 0; });
+addEventListener('blur', () => { for (const k in touches) touches[k] = 0; doigt.id = null; });   // l'onglet perd la main : Marco ne file plus tout seul
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'p' && !e.repeat && typeof basculePause === 'function') basculePause(); });
 addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'e' && !e.repeat && !actionQuartier.hidden) actionQuartier.click();
   if (e.key.toLowerCase() === 'v' && !e.repeat && !zoomQuartier.hidden) zoomQuartier.click();

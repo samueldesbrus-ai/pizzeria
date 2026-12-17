@@ -4,7 +4,7 @@
 
 /* ---------------- les parties (page d'accueil) ---------------- */
 function resumePartie(n) {
-  let d = null; try { d = JSON.parse(localStorage.getItem(cleDe(n))); } catch (e) {}
+  let d = null; try { d = deballeSauve(localStorage.getItem(cleDe(n))); } catch (e) {}
   if (!d || !d.vus || !d.vus.c_intro) return null;
   const a = d.achats || {}, equipe = (d.pizzaiolo ? 1 : 0) + Object.keys(POSTE_EMB).filter(k => a[k]).length;
   const lieu = d.bouibouiVendu ? 'La Fornace' : a.renovation ? 'Salle rénovée' : a.cloison ? 'Boui-boui agrandi' : 'Boui-boui';
@@ -34,7 +34,7 @@ function rendParties(acc, joue) {
       x.onclick = () => {
         if (!x.classList.contains('sur')) { x.classList.add('sur'); x.textContent = 'Effacer ?'; setTimeout(() => { x.classList.remove('sur'); x.textContent = '×'; }, 3000); return; }
         if (n === PARTIE) sansSauvegarde = true;   // sinon la sauvegarde automatique (pagehide) la remet aussitôt
-        try { localStorage.removeItem(cleDe(n)); localStorage.removeItem(cleDe(n) + '.trattoria'); localStorage.removeItem(cleDe(n) + '.caisse'); } catch (e) {}
+        try { for (const x of SUFFIXES_PARTIE) { localStorage.removeItem(cleDe(n) + x); localStorage.removeItem(cleDe(n) + x + '.bak'); } } catch (e) {}
         if (n === PARTIE) location.replace(location.pathname); else rendParties(acc, joue);
       };
       d.appendChild(x);
@@ -47,16 +47,30 @@ function rendParties(acc, joue) {
 /* ---------------- réglages et code de partie (bilan du 13 déc.) ----------------
    Safari efface le stockage au bout de 7 jours sans visite : le code d'une partie la garde ailleurs (Notes, message),
    et la remet sur n'importe quel téléphone. Le code contient les trois clés de la partie (salle, trattoria, caisse). */
-const PREFIXE_CODE = 'MMC1:', SUFFIXES_PARTIE = ['', '.trattoria', '.caisse'];
+// Code MMC2 (repris de la branche de Muse, 17 déc.) : « MMC2:<somme de contrôle>.<base64> » ; un code coupé ou retouché est refusé
+// sans rien toucher. Les anciens codes MMC1 se lisent toujours.
+const PREFIXE_CODE = 'MMC2:', SUFFIXES_PARTIE = ['', '.trattoria', '.caisse'];
 function codePartie(n) {
   if (n === PARTIE && typeof S !== 'undefined' && S) sauve();
-  const d = {}; for (const x of SUFFIXES_PARTIE) { const v = localStorage.getItem(cleDe(n) + x); if (v !== null) d[x || '.'] = v; }
-  return PREFIXE_CODE + btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+  const d = {}; for (const x of SUFFIXES_PARTIE) { const v = localStorage.getItem(cleDe(n) + x); if (v !== null) d[x || '.'] = JSON.stringify(deballeSauve(v)); }
+  const corps = JSON.stringify(d);
+  return PREFIXE_CODE + sommeControle(corps) + '.' + btoa(unescape(encodeURIComponent(corps)));
 }
 function litCodePartie(txt) {
   txt = (txt || '').replace(/\s+/g, '');
-  if (!txt.startsWith(PREFIXE_CODE)) return null;
-  try { const d = JSON.parse(decodeURIComponent(escape(atob(txt.slice(PREFIXE_CODE.length))))); JSON.parse(d['.']); return d; } catch (e) { return null; }
+  try {
+    let d;
+    if (txt.startsWith('MMC2:')) {
+      const [somme, b64] = txt.slice(5).split('.'); if (!somme || !b64) return null;
+      const corps = decodeURIComponent(escape(atob(b64)));
+      if (sommeControle(corps) !== somme) return null;
+      d = JSON.parse(corps);
+    } else if (txt.startsWith('MMC1:')) d = JSON.parse(decodeURIComponent(escape(atob(txt.slice(5)))));
+    else return null;
+    if (!d || !d['.']) return null;
+    for (const x of SUFFIXES_PARTIE) if (d[x || '.'] != null) deballeSauve(d[x || '.']);   // les trois clés doivent se lire
+    return d;
+  } catch (e) { return null; }
 }
 function fenetreCode(acc, texte, valeur, bouton, agit) {
   const f = acc.querySelector('.transfert'), zone = f.querySelector('textarea'), ok = f.querySelector('.ok');
@@ -72,7 +86,12 @@ function montreCode(acc, n) {
 function colleCode(acc, n) {
   fenetreCode(acc, `Colle ici le code d’une partie : elle reprendra dans l’emplacement n° ${n}.`, '', 'Reprendre', (zone, p) => {
     const d = litCodePartie(zone.value);
-    if (!d) { p.textContent = 'Ce code ne marche pas. Vérifie qu’il commence par MMC1: et qu’il est entier.'; return; }
+    if (!d) { p.textContent = 'Ce code ne marche pas : il est incomplet ou modifié. Rien n’a changé.'; delete zone.dataset.confirme; return; }
+    if (resumePartie(n) && zone.dataset.confirme !== zone.value) {   // un emplacement occupé : on dit ce qu'on remplace avant d'écraser
+      let quoi = 'une partie'; try { const s = deballeSauve(d['.']); quoi = `jour ${s.jour || 1}, ${francs(Math.floor((s.argent || 0) / (s.vus && !s.francs1964 ? 3 : 1)))} en caisse`; } catch (e) {}
+      zone.dataset.confirme = zone.value;
+      p.textContent = `Code valide (${quoi}). Il remplacera la pizzeria n° ${n}. Appuie encore sur « Reprendre » pour confirmer.`; return;
+    }
     if (n === PARTIE) sansSauvegarde = true;   // la partie vide en cours ne doit pas écraser celle qu'on reprend
     try { for (const x of SUFFIXES_PARTIE) { localStorage.removeItem(cleDe(n) + x); if (d[x || '.'] != null) localStorage.setItem(cleDe(n) + x, d[x || '.']); } localStorage.setItem('pizzeria.partie', n); }
     catch (e) { p.textContent = 'Le téléphone refuse d’enregistrer la partie (stockage plein ?).'; return; }

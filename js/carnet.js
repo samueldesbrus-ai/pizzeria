@@ -248,6 +248,18 @@ function rendEnseigne(liste) {
     sauve(); fermeCarnet(); apercuDevanture();
   };
 }
+// Un achat qui part tout de suite et coûte plus du quart de la caisse : une carte dit ce qui restera, ce soir compris.
+// (Repris de la branche de Muse, 17 déc. Les embauches ont déjà leur carte de choix, les meubles se posent et s'annulent.)
+function confirmeGrosAchat(it, prix) {
+  if (confirmeGrosAchat.ok === it.id) { confirmeGrosAchat.ok = null; return false; }
+  if (prix < 20 || prix <= Math.max(0, S.argent) * .25) return false;
+  const reste = Math.floor(S.argent - prix), salaires = salairesDuSoir();
+  CARTES.grosAchat = { sur: 'Carnet', titre: it.nom, perso: 'marco',
+    texte: `${francs(prix)}, c’est plus du quart de la caisse. Après cet achat, il restera ${francs(Math.max(0, reste))}` + (salaires ? `, et les salaires de ce soir font ${francs(salaires)}.` : '.') };
+  fermeCarnet();   // la carte passerait sous le Carnet
+  carte('grosAchat', [{ txt: `Acheter · ${francs(prix)}`, act: () => { confirmeGrosAchat.ok = it.id; achete(it); } }, { txt: 'Pas encore', act: () => ouvreCarnet() }], true);
+  return true;
+}
 function achete(it, ou) {
   const [prix, refus] = etatAchat(it);
   if (it.place === 'mur' && (a_(it.id) || !refus)) { fermeCarnet(); commencePose(it, ou); return; }
@@ -258,6 +270,7 @@ function achete(it, ou) {
     return;
   }
   if (it.place) { fermeCarnet(); commencePose(it, ou); return; }
+  if (!POSTE_EMB[it.id] && it.id !== 'pizzaiolo' && confirmeGrosAchat(it, prix)) return;
   if (POSTE_EMB[it.id]) {
     const m = POSTE_EMB[it.id], candidats = candidatsDisponibles(it.id);
     if (!candidats.length) return;

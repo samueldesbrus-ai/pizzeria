@@ -130,8 +130,10 @@ function ia(a, dt) {
         }
         but = a.butService;
       } else {
-        // La commande est partie. On libère les mains immédiatement pour le prochain service.
-        if (clients.some(c => c.etat === 'entre' && c.commande === a.tient.r) && FOUR.passe.length < R.passe) FOUR.passe.push({ r: a.tient.r, t: 0 });
+        // La commande est partie (servie par Marco, ou le client s'en est allé) : la pizza retourne à la passe, où elle peut
+        // servir au suivant ou refroidir et être jetée sous les yeux du joueur. Elle ne s'évapore plus des mains (branche de Muse, 17 déc.).
+        if (FOUR.passe.length < R.passe) FOUR.passe.push({ r: a.tient.r, t: 0 });
+        else effets.push({ type: 'texte', txt: 'Plus de place, jetée', x: a.x, y: a.y - 170, t: 0, rouge: 1 });
         a.tient = null;
       }
     }

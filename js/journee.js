@@ -222,6 +222,7 @@ function nouveauJour() {
   systemeDuMatin();   // un système nouveau, si le chapitre est atteint (js/paliers.js)
   const courses = [livraisonPietro(), coursesDuMatin()].filter(Boolean).join(' ') || null, rue = typeof matinRue === 'function' ? matinRue() : '';   // la rue des Acacias (js/commercants.js)
   annonce(`Jour ${S.jour} · ${meteoAnnonce()}. ` + (courses || ANNONCES.matin) + (mutations ? ' ' + mutations : '') + (rue ? ' ' + rue : '') + (fornace ? ' ' + fornace : '') + (filMatin ? ' ' + filMatin : '') + (suiteMatin ? ' ' + suiteMatin : ''));
+  if (S.jour >= 3 && !S.vus.rappelCode) { S.vus.rappelCode = 1; setTimeout(() => annonce('Pense à garder le code de ta partie (accueil › Code) : il la sauve si le téléphone efface le site.'), 6000); }   // Safari efface après 7 jours sans visite
 }
 function majBoutonOuvrir() {
   const m = momentDuJour(), nuit = soir?.etape === 'nuit';

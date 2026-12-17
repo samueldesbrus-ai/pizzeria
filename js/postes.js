@@ -157,7 +157,7 @@ function serviceTrattoria() {
     marque('pate');
   }
 }
-const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); if (e === 'encaisse') annonce(`${meteoAnnonce()[0].toUpperCase()}${meteoAnnonce().slice(1)}. La journée commence.`); } };
+const marque = e => { if (!S.vus[e]) { S.vus[e] = 1; sauve(); if (e === 'encaisse') { try { navigator.storage?.persist?.(); } catch (err) {} annonce(`${meteoAnnonce()[0].toUpperCase()}${meteoAnnonce().slice(1)}. La journée commence.`); } } };
 function sert(c, a) {
   c.servi = a?.nom; c.etat = 'mange'; c.t = 0;
   libereCommande(c); marque('servi');
@@ -241,7 +241,21 @@ function dessinePerso(pc, nom) {
   if (!m || !IMG[nom]) return;
   const s = Math.min(pc.width / m.w, pc.height / m.h); g.drawImage(IMG[nom], 0, 0, m.w, m.h, (pc.width - m.w * s) / 2, pc.height - m.h * s, m.w * s, m.h * s);
 }
-function majPause() { enPause = carteEl.classList.contains('ouverte') || carnetOuvert || !!pose; }
+let pauseManuelle = false;   // le bouton ❚❚ du haut (ou la touche P)
+function majPause() {
+  enPause = pauseManuelle || carteEl.classList.contains('ouverte') || carnetOuvert || !!pose;
+  btnPause.classList.toggle('actif', enPause); btnPause.textContent = enPause ? '▶' : '❚❚';
+  btnPause.setAttribute('aria-label', enPause ? 'Reprendre' : 'Mettre en pause');
+  voilePause.hidden = !pauseManuelle;
+}
+const btnPause = document.getElementById('btn-pause'), voilePause = document.getElementById('pause-voile');
+function basculePause() {
+  if (carteEl.classList.contains('ouverte') || pose) return;   // une carte ou une pose se terminent par leurs propres boutons
+  if (carnetOuvert) { fermeCarnet(); return; }
+  pauseManuelle = !pauseManuelle; majPause();
+}
+btnPause.onclick = basculePause;
+voilePause.onclick = () => { pauseManuelle = false; majPause(); };
 function montreCarte() {
   const f = fileCartes.shift(); if (!f) { majPause(); return; }
   const c = CARTES[f.id];

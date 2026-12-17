@@ -3,16 +3,57 @@
 // Fichier de Mamma Mia Calzone : les scripts de js/ partagent la même portée, dans l’ordre d’index.html. Lire CAHIER.md avant de modifier.
 
 const W = 1080, H_FOND = 1920, H = 2710;
-const P = new URLSearchParams(location.search);
-const VITESSE = +(P.get('vitesse') || 1);
+// Les paramètres d'essai (?neuf, ?tout, ?atelier…) ne marchent qu'en local (tests) ou sur un téléphone passé en mode essai :
+// un lien partagé avec ?neuf n'efface plus la partie de celui qui l'ouvre (repris de la branche de Muse, 17 déc.).
+// Mode essai sur le jeu en ligne : ouvrir une fois le jeu avec ?essai et confirmer (reste sur ce téléphone ; ?essai=non l'enlève).
+const MODE_DEV = (() => {
+  if (['localhost', '127.0.0.1', ''].includes(location.hostname)) return true;
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('essai') === 'non') localStorage.removeItem('pizzeria.dev');
+    else if (q.has('essai') && localStorage.getItem('pizzeria.dev') !== '1' && confirm('Passer ce téléphone en mode essai ? Les liens d’essai (?neuf, ?tout…) pourront alors modifier ou effacer la partie.')) localStorage.setItem('pizzeria.dev', '1');
+    return localStorage.getItem('pizzeria.dev') === '1';
+  } catch (e) { return false; }
+})();
+const P = MODE_DEV ? new URLSearchParams(location.search) : new URLSearchParams(location.search.includes('direct') ? 'direct' : '');
+const VITESSE = Math.min(8, Math.max(.0001, +(P.get('vitesse') || 1) || 1));
 const PILOTE = P.has('pilote');
 // trois parties possibles : la 1re garde l'ancienne clé de sauvegarde
 const cleDe = n => n === 1 ? 'pizzeria.v3' : 'pizzeria.v3.' + n;
 let PARTIE = 1; try { PARTIE = Math.min(3, Math.max(1, +localStorage.getItem('pizzeria.partie') || 1)); } catch (e) {}
 const ESSAI_QUARTIER = P.has('essai-quartier');
 const CLE_MAISON = ESSAI_QUARTIER ? (P.has('jeudi') ? 'pizzeria.essai-jeudi' : P.has('epicerie') ? 'pizzeria.essai-epicerie' : P.has('olive') ? 'pizzeria.essai-olive' : 'pizzeria.essai-lilas') : cleDe(PARTIE);
+/* Sauvegarde contrôlée (repris de la branche de Muse, 17 déc.) : chaque clé est une enveloppe {v: 2, savedAt, checksum, data}.
+   L'ancien format (l'objet seul) se lit toujours. Avant chaque écriture, la version précédente saine passe en copie « .bak ».
+   Une sauvegarde abîmée n'est jamais remise à zéro en silence : elle est mise de côté (« .corrompu-<date> ») et la copie reprend. */
+function sommeControle(txt) { let h = 0x811c9dc5; for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
+function deballeSauve(brut) {
+  const d = JSON.parse(brut);
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('format');
+  if (d.v === 2 && d.data && typeof d.data === 'object' && 'checksum' in d) {
+    if (sommeControle(JSON.stringify(d.data)) !== d.checksum) throw new Error('checksum');
+    return d.data;
+  }
+  return d;   // ancien format
+}
+const emballeSauve = data => JSON.stringify({ v: 2, savedAt: Date.now(), checksum: sommeControle(JSON.stringify(data)), data });
+let sauvegardeReparee = false;   // une copie de secours a repris : on le dit au joueur (js/demarrage.js)
 function sauveLue(cle) {
-  try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; }
+  let brut = null; try { brut = localStorage.getItem(cle); } catch (e) {}
+  if (brut == null) return {};
+  try { return deballeSauve(brut); } catch (e) {
+    try {
+      localStorage.setItem(cle + '.corrompu-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-'), brut);
+      const bak = localStorage.getItem(cle + '.bak');
+      if (bak != null) { const d = deballeSauve(bak); localStorage.setItem(cle, bak); sauvegardeReparee = true; return d; }
+    } catch (e2) {}
+    return {};
+  }
+}
+function ecritSauve(cle, data) {
+  const avant = localStorage.getItem(cle);
+  if (avant != null) { try { deballeSauve(avant); localStorage.setItem(cle + '.bak', avant); } catch (e) {} }
+  localStorage.setItem(cle, emballeSauve(data));
 }
 function quartierDebloque(d) {
   return !!d.quartierDebloque;   // la rue des Lilas s'ouvre par l'histoire (Madame Rose frappe à la porte le deuxième matin, js/journee.js)
@@ -329,6 +370,7 @@ function initialiseSauvegarde(id) {
     }
   }
   Object.assign(s, d);
+  if (!Number.isFinite(s.argent)) s.argent = 0;   // une valeur aberrante ne doit pas casser la partie
   if (id === 'trattoria') {
     s.quartierDebloque = true;
     const origine = sauveLue(CLE_MAISON);
@@ -380,12 +422,18 @@ let sansSauvegarde = false;
 function sauve() {
   if (sansSauvegarde) return; if (quartierDebloque(S)) S.quartierDebloque = true; S.date = Date.now();
   try {
-    localStorage.setItem(cleRestaurant(RESTAURANT), JSON.stringify(S));
-    if (S.caisseUnique) localStorage.setItem(CLE_MAISON + '.caisse', JSON.stringify({ argent: S.argent, ...Object.fromEntries(COMMUNS.map(k => [k, S[k]])) }));   // la caisse de Marco, commune aux deux restaurants
+    ecritSauve(cleRestaurant(RESTAURANT), S);
+    if (S.caisseUnique) ecritSauve(CLE_MAISON + '.caisse', { argent: S.argent, ...Object.fromEntries(COMMUNS.map(k => [k, S[k]])) });   // la caisse de Marco, commune aux deux restaurants
   } catch (e) {}
 }
 setInterval(sauve, 3000);
 addEventListener('pagehide', sauve);
+// La même partie ouverte dans deux onglets : le plus ancien arrête de sauvegarder au lieu d'écraser l'autre en silence.
+addEventListener('storage', e => {
+  if (e.key !== cleRestaurant(RESTAURANT) || !e.newValue || sansSauvegarde) return;
+  sansSauvegarde = true;
+  if (typeof annonce === 'function') annonce('Cette partie est ouverte ailleurs : cet onglet ne sauvegarde plus, pour ne rien écraser.');
+});
 function reputation() {
   let r = 1 + (a_('cloison') ? .25 : 0);
   for (const it of CATALOGUE) if (it.rep) r += it.rep * (it.place === 'mur' ? (a_(it.id) ? 1 : 0) : S.meubles.filter(m => m.type === it.id).length);
