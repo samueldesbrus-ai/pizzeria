@@ -211,6 +211,7 @@ function dessineRueFace(temps) {
       cx.fillStyle = ombreRepli; cx.fillRect(0, HAUT_RDC - hEtages, LARGEUR_TRATTORIA, hEtages);
     }
   }
+  solNeige(cam.x, cam.x + lw, cam.y + lh);   // l'hiver : le trottoir blanchi (js/saisons.js)
   // 4. tout ce qui est sur le trottoir, Marco compris ; et Marco par-dessus la façade tant qu'elle n'est pas repliée
   const figures = passantsFace.filter((p, i) => p.x > cam.x - 100 && p.x < cam.x + lw + 100 && (!nuitDehors() || i === 1)).map(p => ({ y: p.y, f() {   // la nuit : seule la concierge rentre chez elle
     ombre(p.x, p.y, 21); perso(p.nom, p.x, p.y, p.pause > 0 ? 0 : p.v > 0 ? 2 : 6, p.pause > 0 ? 0 : PAS[Math.floor(p.pas * 8) % 4]);
