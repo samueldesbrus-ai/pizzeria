@@ -722,7 +722,7 @@ function calqueSalle(temps, lh, principale, jointure) {
       const by = four.y + 14 + (grand ? Math.floor(i / 2) : i) * 14, w = grand ? 56 : 90;
       cx.fillStyle = 'rgba(74,42,24,.55)'; cx.fillRect(bx, by, w, 9);
       if (q.t < f) { cx.fillStyle = '#f0a33a'; cx.fillRect(bx, by, w * q.t / f, 9); }
-      else { const u = (q.t - f) / R.brule, cl = u > .5 && Math.floor(temps / 150) % 2; cx.fillStyle = cl ? '#fff' : u > .5 ? '#b8362a' : '#3f9b35'; cx.fillRect(bx, by, w * (1 - u), 9); }
+      else { const u = Math.min(1, (q.t - f) / R.brule) /* brûlée : la jauge reste vide au lieu de déborder à gauche */, cl = u > .5 && Math.floor(temps / 150) % 2; cx.fillStyle = cl ? '#fff' : u > .5 ? '#b8362a' : '#3f9b35'; cx.fillRect(bx, by, w * (1 - u), 9); }
       pizzaIcone(cx, bx - 14, by + 4, 10, q.r);
     });
     const pret = four.dedans.find(q => q.t >= RECETTES[q.r].four); if (pret) bulle(four.x, four.y - 224, undefined, pret.r);
@@ -764,6 +764,10 @@ function calqueSalle(temps, lh, principale, jointure) {
   }
   for (const t of TABLES) {
     const modele = modeleTable(t.m);
+    if (typeof fleursFraiches === 'function' && fleursFraiches() && IMG.bouquet) {   // les fleurs de Madame Rose, au milieu du plateau (derrière les assiettes sur une petite table)
+      const pl = modele.places, bx = pl.reduce((a, p) => a + p.plat[0], 0) / pl.length, by = pl.reduce((a, p) => a + p.plat[1], 0) / pl.length + (pl.length <= 2 ? 6 : 0);
+      L.push({ y: t.y - 59.5, f: () => obj('bouquet', t.x + bx, t.y + by, 30) });
+    }
     if (t.modele === 'lilas2') for (const { x, y, siege } of t.places) L.push({ y: y + 42, f: () => {
       cx.save();
       cx.translate(x, y); cx.scale(siege.miroir ? -1 : 1, 1);

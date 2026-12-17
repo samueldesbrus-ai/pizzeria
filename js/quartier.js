@@ -74,7 +74,8 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     }
     prochainChien -= dt;
     if (prochainChien < 0 && !nuitDehors() && Math.hypot(marco.x - chien.x, marco.y - chien.y) < 200 && !dialogue) {
-      dialogue = { lignes: ['Il livre les pizzas, lui aussi ?'], duree: 2.7, t: 0 };
+      // Marco parle au chien (retour de Samuel, 13 déc. : « Il livre des pizzas, lui aussi ? » ne se comprenait pas)
+      dialogue = { lignes: [replique(['Pas de jambon pour toi, filou !', 'Toi, tu sens la mozzarella de loin.', 'Encore toi ? Tu n’as pas de maison ?', 'Va voir chez le boucher, mon vieux.'])], duree: 2.7, t: 0 };
       prochainChien = 21;
     }
     const finChien = (RUE_FACE ? COIN_LILAS : LARGEUR_QUARTIER) - 140;   // avec la rue de face, la rue des Lilas s'arrête à l'angle
@@ -159,4 +160,29 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
   // les silhouettes visibles dans la rue (pour ne jamais faire entrer un client identique)
   const noms = () => nuitDehors() ? [...PIETONS_DE_NUIT] : [...pietons.map(p => p.nom), ...voisins.map(v => v.perso)];
   return { maj, action, cible, immeubles, figurants, parole, noms };
+}
+
+// ---------------- Madame Rose, la fleuriste (retour de Samuel, 13 déc. : son basilic et ses fleurs ont un vrai effet) ----------------
+// Une fois par jour, en journée : six bottes de basilic de son jardin vont dans la réserve (« Légumes et herbes ») pour moins cher
+// que chez l'épicier, ou des bouquets vont sur toutes les tables pour trois jours (réputation + 0,1 tant qu'ils tiennent).
+const BASILIC_ROSE = { portions: 6, prix: 1 }, BOUQUETS_ROSE = { prix: 2, jours: 3, rep: .1 };
+const offreFleuriste = () => !nuitDehors() && S.fleuriste?.jour !== S.jour;
+const fleursFraiches = () => (S.fleurs || 0) >= (S.jour || 1);   // S.fleurs : le dernier jour où les bouquets tiennent
+const estFleuriste = v => v?.nom === 'La fleuriste';
+function ouvreFleuriste() {
+  const normal = INGREDIENTS.legumes.prix * BASILIC_ROSE.portions;
+  CARTES.fleuriste = { sur: 'La fleuriste · Madame Rose', titre: 'Du basilic ou des fleurs ?', perso: 'dame',
+    texte: `« Le basilic de mon jardin : ${BASILIC_ROSE.portions} bottes pour ${francs(BASILIC_ROSE.prix)}, Giuseppe te les ferait ${francs(normal)}. Ou des bouquets pour tes tables : ils tiennent ${BOUQUETS_ROSE.jours} jours, et les clients aiment ça. »` };
+  const achat = (prix, f) => () => { if (S.argent < prix) return; S.argent -= prix; S.fleuriste = { jour: S.jour }; f(); son('caisse', .35); sauve(); };
+  const choix = [];
+  if (S.argent >= BASILIC_ROSE.prix) choix.push({ txt: `Le basilic · ${francs(BASILIC_ROSE.prix)}`, act: achat(BASILIC_ROSE.prix, () => {
+    reserve().legumes.maison += BASILIC_ROSE.portions;
+    annonce(`+${BASILIC_ROSE.portions} portions de légumes et herbes dans la réserve, pour ${francs(BASILIC_ROSE.prix)} au lieu de ${francs(normal)}.`);
+  }) });
+  if (S.argent >= BOUQUETS_ROSE.prix) choix.push({ txt: `Des bouquets · ${francs(BOUQUETS_ROSE.prix)}`, act: achat(BOUQUETS_ROSE.prix, () => {
+    S.fleurs = S.jour + BOUQUETS_ROSE.jours - 1;
+    annonce(`Des fleurs sur chaque table pour ${BOUQUETS_ROSE.jours} jours : réputation + ${String(BOUQUETS_ROSE.rep).replace('.', ',')} tant qu’elles tiennent.`);
+  }) });
+  choix.push({ txt: choix.length ? 'Non merci' : 'Pas de sous', act() {} });
+  carte('fleuriste', choix, true);
 }

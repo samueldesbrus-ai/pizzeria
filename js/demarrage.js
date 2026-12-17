@@ -4,7 +4,17 @@
 
 /* ---------------- démarrage ---------------- */
 let avant = 0, fps = 60;
+const erreursBoucle = new Set();
+// Filet de sécurité (repris de la branche de Muse, 17 déc.) : une erreur dans une image ne fige plus le jeu.
+// Elle est signalée une fois (et remontée telle quelle en local, pour que les tests la voient), l'image suivante repart.
 function boucle(t) {
+  try { boucleImage(t); } catch (e) {
+    const cle = String(e && e.message || e);
+    if (!erreursBoucle.has(cle)) { erreursBoucle.add(cle); console.error('[boucle]', e); if (MODE_DEV) setTimeout(() => { throw e; }); }
+  }
+  requestAnimationFrame(boucle);
+}
+function boucleImage(t) {
   const brut = Math.min(.05, (t - avant) / 1000 || 0); avant = t; if (brut > 0) fps = fps * .95 + .05 / brut;
   if (quartierDebloque(S) && !chargementRue) demandeQuartier();
   if (!enPause) {
@@ -25,10 +35,20 @@ function boucle(t) {
   dessine(t);
   synchroniseQuartier();
   majBoutonOuvrir();
-  requestAnimationFrame(boucle);
+}
+async function jsonCritique(url) {   // réseau du téléphone capricieux : trois essais avant d'abandonner
+  for (let essai = 0; ; essai++) {
+    try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return await r.json(); }
+    catch (e) { if (essai >= 2) throw e; await new Promise(ok => setTimeout(ok, 600 * (essai + 1))); }
+  }
 }
 (async () => {
-  [META, ASSIS] = await Promise.all(['a/sprites.json', 'a/assis.json'].map(async url => (await fetch(url)).json()));
+  try { [META, ASSIS] = await Promise.all(['a/sprites.json', 'a/assis.json'].map(jsonCritique)); }
+  catch (e) {
+    const c = document.getElementById('charge');
+    if (c) c.innerHTML = '<div style="text-align:center;padding:24px">Le four ne s’allume pas : le jeu n’a pas pu se charger.<br>Vérifie ta connexion. Ta partie, elle, ne risque rien.<br><br><button onclick="location.reload()" style="font:inherit;padding:12px 22px;border-radius:999px">Réessayer</button></div>';
+    return;
+  }
   Promise.all([charge('cabaret'), fetch('a/cabaret.json').then(r => r.json())])
     .then(([, cabaret]) => {
       if (IMG.cabaret) { ATLAS_CABARET = cabaret; Object.assign(PARISIENS, cabaret.persos); }
@@ -57,6 +77,7 @@ function boucle(t) {
   prepareOuverture();   // nouvelle partie : premier client à table, sa pizza au four (js/ouverture.js)
   const demarre = () => {
     carte('intro');
+    if (sauvegardeReparee) annonce('La sauvegarde était abîmée : la copie de secours a repris la partie.');
     absenceAuRetour();   // les gains pendant l'absence (js/envie.js)
     if (P.get('evt') && EVENEMENTS[P.get('evt')]) {
       S.vus.encaisse = 1; btnCarnet.classList.remove('cache');
@@ -76,6 +97,6 @@ function boucle(t) {
   Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
     'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'fanions', 'tableau', 'comptoir', 'n3-plan', 'fond-n1b',
     'bb-table-ronde', 't-table4', 't-terrasse', 'bb-table-ronde-plateau', 't-table4-plateau', 't-table4-dossier', 't-terrasse-plateau', 't-jardiniere', 'reverbere', 'bb-banc',
-    'assiette', 'pate-crue', 'froide', 'brulee', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste',
+    'assiette', 'pate-crue', 'froide', 'brulee', 'lucia', 'paulette', 'momo', 'josette', 'momo-travail', 'josette-travail', 'touriste', 'anglaise', 'critique', 'mariee', 'chat', 'accordeoniste', 'bouquet',
     ...Object.keys(RECETTES).map(k => 'p-' + k).filter(n => META.objets[n])].map(charge));
 })();

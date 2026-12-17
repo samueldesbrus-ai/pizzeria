@@ -16,7 +16,20 @@ function meteoDuJour(j = S.jour || 1) {
   if (m === 11 || m <= 1) return r < .22 ? 'soleil' : r < .55 ? 'gris' : r < .82 ? 'neige' : 'pluie';   // l'hiver (décembre à février) : de la neige, jamais de chaleur
   return r < (ete ? .42 : .3) ? 'soleil' : r < (ete ? .58 : .36) ? 'chaleur' : r < .82 ? 'gris' : 'pluie';
 }
-const METEO_TEXTE = { soleil: 'grand soleil sur Paris', chaleur: 'il fait déjà chaud', gris: 'ciel gris', pluie: 'il pleut sur Paris', neige: 'il neige sur Paris' };
+const METEO_TEXTE = { soleil: 'grand soleil sur Paris', chaleur: 'il fait déjà chaud', gris: 'ciel gris', pluie: 'averses annoncées sur Paris', neige: 'il neige sur Paris' };
+// La météo que le joueur voit (retour de Samuel, 13 déc. : on ne parle de la pluie que quand elle tombe à l'écran).
+// Un jour « pluie » annonce des averses (l'événement pluie de js/evenements.js) ; entre deux averses, le ciel est gris.
+// Le soleil ne se commente plus après 20 h. Toutes les répliques météo passent par ici.
+let finAverse = -1e9;   // performance.now() en secondes à la fin de la dernière averse : on en parle encore une minute
+function meteoVisible() {
+  if (typeof EVT !== 'undefined' && EVT?.id === 'pluie') return 'pluie';
+  if (performance.now() / 1000 - finAverse < 60) return 'pluie';
+  const m = meteoDuJour(), h = typeof heureService === 'number' ? heureService : 12 * 60;
+  if (m === 'pluie') return 'gris';
+  if ((m === 'soleil' || m === 'chaleur') && (h >= 20 * 60 || h < 7 * 60)) return null;
+  return m;
+}
+const MOTS_PLUIE_ANNONCEE = ['On annonce des averses. J’ai pris mon parapluie.', 'Le ciel est noir. Ça va tomber.', 'Ça sent la pluie, patron.'];
 const ABREGE_JOUR = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
 const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const dateCourte = (d = dateDuJour()) => `${ABREGE_JOUR[d.getDay()]} ${d.getDate()} ${MOIS_COURT[d.getMonth()]}`;
@@ -40,12 +53,12 @@ const PAROLES_EQUIPE = {
   // par métier, puis par personne (la personne l'emporte quand elle a ses répliques)
   pizzaiolo: {
     matin: ['Le four chauffe, patron.', 'La pâte a bien levé cette nuit.', 'Bonjour ! J’ai rallumé le four.'],
-    service: ['Deux Margherita, ça vient !', 'Chaud devant !', 'Il tire bien, le four, aujourd’hui.'],
+    service: ['Chaud devant !', 'Il tire bien, le four, aujourd’hui.'],
     calme: ['Tu crois qu’on aura du monde ce soir ?', 'À Naples, on mettrait plus de basilic.', 'Je me suis brûlé, c’est rien.'],
   },
   serveuse: {
     matin: ['Bonjour, Marco !', 'J’ai mis des fleurs sur les tables.', 'Bonjour ! Le carrelage brille.'],
-    service: ['La table du fond s’impatiente.', 'Je m’en occupe !', 'Une Margherita pour la 2 !'],
+    service: ['Je m’en occupe !', 'J’y vais !'],
     calme: ['Mes pieds ! Je m’assieds deux minutes.', 'Le monsieur au chapeau est encore venu.', 'On respire un peu.'],
   },
   commis: {
@@ -125,10 +138,37 @@ const FILS_GIULIA = {
 const ORDRE_FILS = ['naples', 'famille', 'paris', 'souci'];
 const GIULIA_ORDINAIRE = {
   matin: ['Bonjour, Marco.', 'Bonjour ! J’ai ciré les tables.', 'Il fait beau, hein ?'],
-  service: ['La 3 voudrait du pain.', 'J’y vais !', 'Deux Margherita pour la fenêtre.'],
+  service: ['J’y vais !', 'Je m’en occupe, Marco.'],
   calme: ['On respire un peu.', 'J’ai mal aux pieds, mais ça va.', 'Le monsieur au chapeau est encore venu.'],
 };
 const GIULIA_FROIDE = ['Je compte sur la paie de ce soir, patron.', 'On verra ce soir, pour la paie.'];
+
+// La salle telle qu'elle est (retour de Samuel, 13 déc. : « la trois voudrait du pain » alors qu'il n'y a qu'une table) :
+// les tables sont numérotées de 1 à n, du fond vers la porte puis de gauche à droite ; avec une seule table, on dit « la table ».
+const numeroTable = t => [...TABLES].sort((a, b) => a.y - b.y || a.x - b.x).indexOf(t) + 1;
+function motsSalle(metier) {
+  const seule = TABLES.length === 1, nomT = t => seule ? 'La table' : `La ${numeroTable(t)}`, l = [];
+  for (const t of TABLES) for (const p of t.places) {
+    const c = p.client; if (!c || !RECETTES[c.commande]) continue;
+    const piz = RECETTES[c.commande].nom;
+    if (c.etat === 'attend') {
+      if (metier === 'pizzaiolo' || metier === 'commis') l.push(`Une ${piz} pour ${seule ? 'la table' : 'la ' + numeroTable(t)}, ça vient !`);
+      else {
+        l.push(`${nomT(t)} attend sa ${piz}.`);
+        if ((c.attente || 0) > R.patienceTable * .5) l.push(`${nomT(t)} s’impatiente, Marco !`, `Vite, ${nomT(t).toLowerCase()} attend depuis longtemps.`);
+      }
+    } else if (c.etat === 'mange' && metier !== 'pizzaiolo' && metier !== 'commis') {
+      l.push(`${nomT(t)} se régale.`, `${nomT(t)} redemande de l’eau.`, `${nomT(t)} dit que la ${piz} est parfaite.`);
+    }
+  }
+  if (metier !== 'pizzaiolo' && metier !== 'commis') {
+    const libres = TABLES.filter(t => t.places.every(p => !p.client));
+    if (TABLES.length && libres.length === TABLES.length) l.push(seule ? 'La table est libre. Pourvu qu’il vienne quelqu’un.' : 'Toutes les tables sont libres. On souffle.');
+    else if (libres.length && !seule) l.push(`La ${numeroTable(libres[0])} est libre, je la prépare.`);
+    if (typeof FILE !== 'undefined' && FILE.length) l.push(FILE.length > 1 ? `${FILE.length} clients attendent pour payer.` : 'Quelqu’un attend pour payer.');
+  }
+  return l;
+}
 
 function etatGiulia() { return S.giulia ||= { jours: [], fils: {}, dernierPas: 0, pas: 0, echanges: 0 }; }
 // Giulia : renvoie [sa réplique, réponse de Marco ?] ; fait avancer ses fils
@@ -148,6 +188,7 @@ function ligneGiulia(moment) {
     }
   }
   if (S.gestionnaire?.qui === 'paolo' && moment !== 'service' && Math.random() < .2) return [replique(['Paolo ne vous embête pas trop ?', 'Merci d’avoir pris Paolo. Maman est si fière.', 'Paolo a encore compté les tomates deux fois.'])];
+  if (moment === 'service') { const l = motsSalle('serveuse'); if (l.length && Math.random() < .75) return [replique(l)]; }
   return [replique(GIULIA_ORDINAIRE[moment] || GIULIA_ORDINAIRE.calme)];
 }
 
@@ -166,8 +207,14 @@ function ligneEquipe(a) {
   }
   const perso = PAROLES_EQUIPE[a.nom]?.[moment], general = PAROLES_EQUIPE[metier]?.[moment] || [];
   let choix = [...(perso || []), ...general];
+  if (moment === 'service') { const l = motsSalle(metier); if (l.length && Math.random() < .7) choix = l; }
   if (moment === 'calme' && Math.random() < .3) choix = motsEpoque();
-  if (moment === 'matin' && Math.random() < .35) choix = MOTS_METEO_EQUIPE[meteoDuJour()];
+  if (moment === 'matin' && Math.random() < .35) {
+    const mv = meteoVisible(), l = mv === 'gris' && meteoDuJour() === 'pluie' ? MOTS_PLUIE_ANNONCEE : MOTS_METEO_EQUIPE[mv];
+    if (l) choix = l;
+  }
+  if (moment === 'matin' && typeof fleursFraiches === 'function' && fleursFraiches() && Math.random() < .3) choix = ['J’ai mis les fleurs de Madame Rose sur les tables.', 'Les bouquets tiennent bien. Les clients les sentent.'];
+  else choix = choix.filter(l => !l.includes('fleurs sur les tables'));
   return choix.length ? [replique(choix)] : null;
 }
 const MOTS_METEO_EQUIPE = {
@@ -230,7 +277,7 @@ function motClient(c) {
   if (total && occupees / total > .8 && Math.random() < .5) return SALLE_PLEINE;
   const mode = typeof motsModeClient === 'function' && motsModeClient(); if (mode && Math.random() < .45) return mode;
   const r = Math.random();
-  if (r < .3) return MOTS_METEO_CLIENTS[meteoDuJour()];
+  if (r < .3 && MOTS_METEO_CLIENTS[meteoVisible()]) return MOTS_METEO_CLIENTS[meteoVisible()];
   if (r < .55 && motsEpoque().length) return motsEpoque();
   return null;
 }
@@ -277,7 +324,7 @@ function bonjourVoisin(voisin) {
   const vente = apresVente(voisin); if (vente) return vente;
   const m = momentDuJour(), ctx = [];
   if (voisin.boutique && typeof nouvellesGiuseppe === 'function') { const n = nouvellesGiuseppe(); if (n.length && Math.random() < .7) return ['Quoi de neuf, Giuseppe ?', n[Math.floor(Math.random() * n.length)]]; }
-  const meteo = meteoDuJour(); if (VOISINS_CONTEXTE[meteo] && Math.random() < .35) ctx.push(...VOISINS_CONTEXTE[meteo]);
+  const meteo = meteoVisible(); if (VOISINS_CONTEXTE[meteo] && Math.random() < .35) ctx.push(...VOISINS_CONTEXTE[meteo]);
   if (m?.id === 'matin' && Math.random() < .25) ctx.push(...VOISINS_CONTEXTE.matin);
   if ((m?.id === 'soir' || m?.id === 'apresmidi' && heureService > 1000) && Math.random() < .25) ctx.push(...VOISINS_CONTEXTE.soir);
   const ep = motsEpoque(); if (ep.length && Math.random() < .2) ctx.push([replique(['Vous avez des nouvelles ?', 'Quoi de neuf, voisin ?']), replique(ep)]);

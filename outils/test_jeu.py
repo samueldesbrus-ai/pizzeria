@@ -1029,7 +1029,7 @@ def t_fil(nav):
     j = Partie(nav, '?direct&neuf')
     j.ferme_cartes()
     j.js("S.vus = {...S.vus, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1, c_intro: 1}; S.ouverture = 'fini'; S.servicesAvec = [{taux: 20, panier: 4}]; S.achats.pizzaiolo = 1; S.achats.giulia = 1; S.pizzaiolo = 'rosa'; sauve(); sansSauvegarde = true")
-    j.js("const k = cleRestaurant(RESTAURANT), d = JSON.parse(localStorage.getItem(k)); d.date = Date.now() - 8 * 3600e3; localStorage.setItem(k, JSON.stringify(d))")
+    j.js("const k = cleRestaurant(RESTAURANT), d = deballeSauve(localStorage.getItem(k)); d.date = Date.now() - 8 * 3600e3; localStorage.setItem(k, emballeSauve(d))")
     j.p.goto(j.p.url.replace('&neuf', ''))
     j.p.wait_for_function("typeof IMG !== 'undefined' && !!IMG['fond-n1']", timeout=20000)
     j.attend("document.querySelector('#carte.ouverte')", 10)
@@ -1126,6 +1126,78 @@ def t_trottoir_acacias(nav):
     assert sum(ImageStat.Stat(ImageChops.difference(avant, apres)).mean) > 30, 'la jardinière se voit de la rue'
 
 
+def t_sauvegarde(nav):
+    """Sauvegarde contrôlée (repris de la branche de Muse, 17 déc.) : enveloppe + somme de contrôle, copie .bak qui reprend
+    une sauvegarde abîmée, ancien format toujours lu, anciens codes MMC1 acceptés, ?neuf sans effet sur le jeu en ligne."""
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    j.js("S.argent = 77; sauve()"); j.p.wait_for_timeout(50); j.js("S.argent = 88; sauve()")
+    env = j.js("JSON.parse(localStorage.getItem(cleRestaurant(RESTAURANT)))")
+    assert env['v'] == 2 and env['data']['argent'] == 88 and env['checksum'], env.keys()
+    assert j.js("deballeSauve(localStorage.getItem(cleRestaurant(RESTAURANT) + '.bak')).argent") == 77
+    # sauvegarde abîmée (coupée en plein milieu) : mise de côté, la copie de secours reprend, le joueur est prévenu
+    j.js("sansSauvegarde = true; const k = cleRestaurant(RESTAURANT), v = localStorage.getItem(k); localStorage.setItem(k, v.slice(0, v.length / 2))")
+    j.p.goto(f'http://127.0.0.1:{PORT}/?direct'); j.attend("typeof S !== 'undefined' && !!IMG['fond-n1']")
+    j.p.wait_for_timeout(600)
+    assert j.js("S.argent") == 77, j.js("S.argent")
+    assert j.js("Object.keys(localStorage).some(k => k.includes('.corrompu-'))"), 'la sauvegarde abîmée est gardée de côté'
+    assert 'copie de secours' in j.js("document.getElementById('bandeau').textContent") or j.js("sauvegardeReparee")
+    # ancien format (l'objet seul, avant le 17 déc.) : lu tel quel, puis réécrit dans l'enveloppe
+    j.js("sansSauvegarde = true; const k = cleRestaurant(RESTAURANT), d = deballeSauve(localStorage.getItem(k)); d.argent = 55; localStorage.setItem(k, JSON.stringify(d)); localStorage.removeItem(k + '.bak')")
+    j.p.goto(f'http://127.0.0.1:{PORT}/?direct'); j.attend("typeof S !== 'undefined' && !!IMG['fond-n1']")
+    assert j.js("S.argent") == 55
+    j.js("sauve()"); assert j.js("JSON.parse(localStorage.getItem(cleRestaurant(RESTAURANT))).v") == 2
+    # un ancien code MMC1 se lit toujours
+    assert j.js("(() => { const d = {}; for (const x of SUFFIXES_PARTIE) { const v = localStorage.getItem(cleDe(PARTIE) + x); if (v) d[x || '.'] = JSON.stringify(deballeSauve(v)); } return litCodePartie('MMC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))))['.'].length > 10; })()")
+    j.fin()
+    # le jeu en ligne (une autre adresse que 127.0.0.1) : ?neuf et ?atelier ne touchent plus à la partie
+    ctx = nav.new_context(viewport={'width': 390, 'height': 844})
+    ctx.route('http://pizzeria.test/**', lambda r: r.continue_(url=r.request.url.replace('http://pizzeria.test/', f'http://127.0.0.1:{PORT}/')))
+    p = ctx.new_page(); erreurs = []; p.on('pageerror', lambda e: erreurs.append(str(e)))
+    p.goto('http://pizzeria.test/?direct'); p.wait_for_function("typeof IMG !== 'undefined' && !!IMG['fond-n1']", timeout=20000)
+    assert p.evaluate("location.hostname === 'pizzeria.test' && !MODE_DEV")
+    p.evaluate("S.argent = 42; S.vus.c_intro = 1; sauve()")
+    p.goto('http://pizzeria.test/?direct&neuf&atelier'); p.wait_for_function("typeof IMG !== 'undefined' && !!IMG['fond-n1']", timeout=20000)
+    assert p.evaluate("S.argent") == 42, p.evaluate("S.argent")
+    assert not erreurs, erreurs
+    ctx.close()
+
+
+def t_filet(nav):
+    """Repris de la branche de Muse (17 déc.) : pause visible, confirmation des gros achats, pizza qui ne s'évapore plus,
+    « une 2e table », une erreur de boucle qui ne fige plus le jeu."""
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    # pause : le bouton fige l'heure et montre un voile ; toucher le voile relance
+    j.p.click('#btn-pause')
+    assert j.js("enPause && !document.getElementById('pause-voile').hidden")
+    h1 = j.js("heureService"); j.p.wait_for_timeout(600); assert j.js("heureService") == h1, 'le temps tourne en pause'
+    j.capture('filet-pause')
+    j.p.click('#pause-voile'); assert not j.js("enPause") and j.js("document.getElementById('pause-voile').hidden")
+    j.p.keyboard.press('p'); assert j.js("pauseManuelle"); j.p.keyboard.press('p'); assert not j.js("pauseManuelle")
+    # gros achat (plus du quart de la caisse) : une carte dit ce qui restera ; « Pas encore » ne débite rien
+    j.js("S.argent = 50; S.vus.encaisse = 1; ouvreCarnet(); achete(CATALOGUE.find(i => i.id === 'four2'))")
+    assert 'quart de la caisse' in j.js("document.querySelector('#carte.ouverte p, #carte.ouverte .texte')?.textContent || document.querySelector('#carte').textContent")
+    j.capture('filet-gros-achat')
+    j.p.click("#carte button:has-text('Pas encore')"); j.p.wait_for_timeout(200)
+    assert j.js("S.argent") == 50 and not j.js("a_('four2')") and j.js("carnetOuvert")
+    j.js("fermeCarnet(); achete(CATALOGUE.find(i => i.id === 'four2'))")
+    j.p.click("#carte button:has-text('Acheter')"); j.p.wait_for_timeout(200)
+    assert j.js("a_('four2')") and j.js("S.argent") == 30, j.js("S.argent")
+    # une serveuse qui tient une pizza que plus personne n'attend : elle la remet sur la passe
+    j.js("() => { for (const c of clients) c.etat = 'sort'; FOUR.passe = []; engage('giulia', 'giulia'); const g = equipe.find(a => a.nom === 'giulia'); g.tient = { k: 'pizza', r: 'margherita' }; g.client = null; }")
+    j.p.wait_for_timeout(400)
+    assert j.js("FOUR.passe.some(p => p.r === 'margherita') || equipe.find(a => a.nom === 'giulia').tient?.k === 'pizza'"), 'la pizza a disparu'
+    # l'envie compte les tables
+    assert j.js("envieAchat(ENVIES.find(e => e.id === 'table'))?.txt.startsWith('une 2e table')"), j.js("envieAchat(ENVIES.find(e => e.id === 'table'))")
+    # une erreur dans une image ne fige plus la boucle
+    j.js("window.__casse = 1; const m = maj; maj = dt => { if (window.__casse) { window.__casse = 0; throw new Error('essai'); } m(dt); }; 0")
+    j.p.wait_for_timeout(500); h2 = j.js("heureService"); j.p.wait_for_timeout(500)
+    assert j.js("heureService") > h2, ('la boucle est morte', j.js("[enPause, pauseManuelle, carnetOuvert, !!pose, carteEl.className]"))
+    j.erreurs = [e for e in j.erreurs if 'essai' not in e]
+    j.fin()
+
+
 def t_reglages(nav):
     """Réglages de l'accueil (son, vibrations) et code de partie : copier une partie, la reprendre dans un autre emplacement (bilan du 13 déc.)."""
     j = Partie(nav, '?neuf')
@@ -1142,12 +1214,14 @@ def t_reglages(nav):
     # copier le code de la partie 1
     j.p.locator('#accueil .partie').first.locator('button.code').click(force=True)
     code = j.js("document.querySelector('#accueil .transfert textarea').value")
-    assert code.startswith('MMC1:') and j.js("!document.querySelector('#accueil .transfert').hidden")
+    assert code.startswith('MMC2:') and j.js("!document.querySelector('#accueil .transfert').hidden")
     j.capture('reglages-code')
     j.p.click('#accueil .transfert .annuler')
     # le reprendre dans l'emplacement 2
     j.p.locator('#accueil .partie').nth(1).locator('button.code').click(force=True)
     j.p.fill('#accueil .transfert textarea', 'n’importe quoi'); j.p.click('#accueil .transfert .ok')
+    assert 'ne marche pas' in j.p.inner_text('#accueil .transfert p')
+    j.p.fill('#accueil .transfert textarea', code[:-12]); j.p.click('#accueil .transfert .ok')   # code coupé : refusé
     assert 'ne marche pas' in j.p.inner_text('#accueil .transfert p')
     j.p.fill('#accueil .transfert textarea', code); j.p.click('#accueil .transfert .ok')
     j.p.wait_for_function("typeof S !== 'undefined' && S && PARTIE === 2", timeout=20000); j.p.wait_for_timeout(500)
@@ -1216,6 +1290,49 @@ def t_saisons(nav):
     assert j.js("partieHistoire() === 4 && S.saison.decalage === 0 && !document.querySelector('#carte.ouverte.ellipse')"), j.js("S.saison")
     j.fin()
 
+
+
+def t_coherence(nav):
+    """Retours de Samuel du 13 déc. : la pluie dont on parle est celle qu'on voit, les tables citées existent,
+    le car de touristes amène du monde (et des parts à emporter), Madame Rose vend basilic et bouquets."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    # un jour d'averses annoncées, sans averse en cours : personne ne dit qu'il pleut
+    pluie = j.js("""() => { let jour = 1; while (meteoDuJour(jour) !== 'pluie') jour++; S.jour = jour; heureService = 12 * 60;
+      const avant = meteoVisible(); lanceEvt('pluie'); const pendant = meteoVisible(); return [avant, pendant, poidsEvt('pluie')]; }""")
+    assert pluie == ['gris', 'pluie', 5], pluie
+    assert j.js("() => { S.jour = 1; let j = 1; while (meteoDuJour(j) !== 'soleil') j++; S.jour = j; finAverse = -1e9; EVT = null; heureService = 21 * 60; return meteoVisible() === null; }")
+    # les répliques de service parlent des tables qui existent
+    salle = j.js("""() => { heureService = 12 * 60; const t = TABLES[0], p = t.places[0];
+      p.client = { etat: 'attend', commande: 'margherita', attente: 0 }; const l = motsSalle('serveuse'); p.client = null;
+      return { n: TABLES.length, l, vide: motsSalle('serveuse') }; }""")
+    assert salle['l'] and all('pain' not in x for x in salle['l']), salle
+    if salle['n'] == 1: assert any(x.startswith('La table attend sa Margherita') for x in salle['l']), salle
+    assert all(x.split()[1] in ('table', 'tables') or not x.startswith('La ') or int(x.split()[1]) <= salle['n'] for x in salle['l'] + salle['vide'] if x.startswith('La ')), salle
+    # pas de redite : dix répliques tirées d'une liste de six ne se répètent pas deux fois d'affilée
+    assert j.js("() => { const l = ['a','b','c','d','e','f'], v = []; for (let i = 0; i < 12; i++) v.push(replique(l)); return v.slice(0, 6).length === new Set(v.slice(0, 6)).size; }")
+    # le car de touristes : pas après 20 h 30, et une salle pleine vend des parts à emporter
+    assert j.js("() => { heureService = 21 * 60; return !EVENEMENTS.touristes.ok(); }")
+    car = j.js("""() => { heureService = 12 * 60; EVT = null; for (const k of Object.keys(reserve())) reserve()[k].maison = 40;
+      for (const t of TABLES) for (const p of t.places) p.client ||= { etat: 'mange', commande: 'margherita' };
+      lanceEvt('touristes'); const avant = S.argent; for (let i = 0; i < 6; i++) partAEmporter(EVT);
+      const r = { parts: EVT.parts, gain: S.argent - avant, mod: MOD.arrivee }; finEvt(); return r; }""")
+    assert car['parts'] == 6 and abs(car['gain'] - 6) < .01 and car['mod'] == 3, car
+    # Madame Rose : le basilic va dans la réserve, les bouquets sur les tables (réputation)
+    rose = j.js("""() => { for (const t of TABLES) for (const p of t.places) if (p.client && !p.client.x) p.client = null;
+      S.argent = 50; S.fleuriste = null; const leg = reserve().legumes.maison, rep = reputation();
+      ouvreFleuriste(); return { leg, rep, choix: [...document.querySelectorAll('#carte.ouverte .boutons button')].map(b => b.textContent) }; }""")
+    assert len(rose['choix']) == 3, rose
+    j.p.click('#carte.ouverte .boutons button >> nth=0'); j.p.wait_for_timeout(300)
+    assert j.js("() => reserve().legumes.maison") == rose['leg'] + 6
+    assert j.js("() => !offreFleuriste()")
+    j.js("() => { S.fleuriste = null; ouvreFleuriste(); }")
+    j.p.click('#carte.ouverte .boutons button >> nth=1'); j.p.wait_for_timeout(300)
+    assert j.js("() => fleursFraiches() && S.fleurs === S.jour + 2")
+    assert abs(j.js("() => reputation()") - rose['rep'] - .1) < .001
+    j.js("() => { heros.x = TABLES[0].x; heros.y = TABLES[0].y + 120; }")
+    j.p.wait_for_timeout(600); j.capture('coherence-bouquets')
+    j.fin()
 
 
 def jusqua_carte(j, js_cond, secondes=5):

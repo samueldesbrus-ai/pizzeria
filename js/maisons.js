@@ -29,7 +29,7 @@ const maisonIci = () => ({ id: RESTAURANT, s: S, nom: S.enseigne?.nom || NOMS_RE
 const lesMaisons = () => [RESTAURANT === 'pizzeria' && S.bouibouiVendu || trattoriaFermee() ? null : maisonIci(), autreRestaurant()].filter(Boolean);   // boui-boui vendu : Marco n'est que de passage rue des Lilas
 function sauveAutre(autre) {   // sauve() n'écrit que le restaurant où se trouve Marco
   if (sansSauvegarde || !autre || autre.ici) return;
-  try { localStorage.setItem(cleRestaurant(autre.id), JSON.stringify(autre.s)); } catch (e) {}
+  try { ecritSauve(cleRestaurant(autre.id), autre.s); } catch (e) {}
 }
 // Faire tourner un bout du jeu dans l'autre restaurant (sa réserve, sa carte, ses prix), avec la caisse et les comptes communs.
 function chezMaison(maison, fn) {

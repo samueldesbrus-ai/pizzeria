@@ -61,7 +61,7 @@ const BONJOURS_A = {
     ['C’est quoi, ces travaux ?', 'La rue du Temple ? Ils refont les égouts. Ils disent la rentrée. Ils disaient Pâques.'], ['Et Giuseppe, vous le connaissez ?', 'Un honnête homme. Il compte mal, mais il compte juste.']],
 };
 function momentsDe(id) {   // les répliques du moment : météo, soir, époque, et ce que la rue sait
-  const meteo = meteoDuJour(), m = momentDuJour(), soirTard = m?.id === 'soir' || !m;
+  const meteo = meteoVisible(), m = momentDuJour(), soirTard = m?.id === 'soir' || !m;
   const d = dateDuJour(), dans = (a, b) => entre(new Date(1964, ...a), new Date(1964, ...b), d);
   const l = [], si = (c, ligne) => { if (c) l.push(ligne); };
   const mk = marcheDuJour(), mo = modeDuJour(), r = rueMemoire();
