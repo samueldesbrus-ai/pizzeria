@@ -121,6 +121,30 @@ const NUIT_LILAS = {
   rideauxTires: [[[80, 116, 57, 90], [250, 116]], [[985, 132, 60, 92], [825, 132]]],
   allumees: [[80, 118, 57, 82], [628, 140, 60, 80]],   // deux fenêtres où l'on veille encore
 };
+// La boutique de l'ancienne couturière devient l'épicerie de Giuseppe (choix de Samuel, 17 déc.) : en attendant la devanture
+// dessinée par Copilot (a/devanture-giuseppe), l'enseigne est repeinte et la vitrine montre ses rayons (images de l'intérieur).
+const BOUTIQUE_GIUSEPPE = { enseigne: [794, 309, 270, 33], vitrine: [883, 352, 178, 122] };   // dans la peinture recadrée (x − 306)
+function devantureGiuseppe(g) {
+  if (IMG['devanture-giuseppe']) return;   // la vraie devanture est peinte dans l'image de la rue
+  const { enseigne: [ex, ey, el, eh], vitrine: [vx, vy, vl, vh] } = BOUTIQUE_GIUSEPPE;
+  g.save(); g.translate(1080, SEUIL_RUE - 801); g.scale((DEVANTURES.trattoria - 1080) / 1115, 801 / 532);
+  const fond = g.createLinearGradient(0, ey, 0, ey + eh);
+  fond.addColorStop(0, '#2f5a3c'); fond.addColorStop(1, '#244a31');
+  g.fillStyle = fond; g.fillRect(ex, ey, el, eh);
+  g.strokeStyle = '#c9a646'; g.lineWidth = 1.5; g.strokeRect(ex + 3, ey + 3, el - 6, eh - 6);
+  g.fillStyle = '#f0d27a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 19px Georgia, serif';
+  g.fillText('ÉPICERIE · GIUSEPPE', ex + el / 2, ey + eh / 2 + 1, el - 16);
+  const rayon = IMG['ep-rayon-plein'], bocaux = IMG['ep-bocaux'];
+  if (rayon) {
+    g.save(); g.beginPath(); g.rect(vx, vy, vl, vh); g.clip();
+    g.fillStyle = '#5a3b22'; g.fillRect(vx, vy, vl, vh);
+    const k = vh / rayon.height * 1.05; g.drawImage(rayon, vx - 4, vy, rayon.width * k, rayon.height * k);
+    if (bocaux) { const kb = vh * .62 / bocaux.height; g.drawImage(bocaux, vx + vl - bocaux.width * kb + 6, vy + vh - bocaux.height * kb, bocaux.width * kb, bocaux.height * kb); }
+    g.fillStyle = 'rgba(255,236,200,.16)'; g.fillRect(vx, vy, vl, vh);   // le reflet de la vitre
+    g.restore();
+  }
+  g.restore();
+}
 function devantureLilasDeNuit(g, fond) {   // appelé par quartier.immeubles(), après la peinture de la rue (recadrée à partir de x = 306)
   const f = fermeture();
   if (f <= 0) return;

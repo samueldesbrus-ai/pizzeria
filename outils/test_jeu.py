@@ -345,7 +345,7 @@ def t_giuseppe(nav):
     j = Partie(nav, '?direct&essai-quartier&vitesse=2')
     j.ferme_cartes()
     j.attend("quartierPret() && !!IMG['epicerie-giuseppe']", 20)
-    j.js("Object.assign(heros, {x: 2540 - DEVANTURES[RESTAURANT], y: 1900})")
+    j.js("Object.assign(heros, {x: 2400 - DEVANTURES[RESTAURANT], y: 1900})")
     j.attend("document.getElementById('quartier-action').textContent === 'Entrer chez Giuseppe'", 5)
     j.p.click('#quartier-action')
     j.attend("dansPiece?.id === 'giuseppe'", 3)
@@ -588,7 +588,7 @@ def t_commercants(nav):
     j.ferme_cartes()
     j.attend("rueFaceActive() && PORTRAITS_RUE_A.every(n => IMG[n])", 30)
     j.attend("!(IMG['rue-a6'] instanceof HTMLImageElement)", 10)   # la plaque est repeinte avant le décodage
-    assert j.js("commercantsVisibles().length") == 5
+    assert j.js("commercantsVisibles().map(c => c.id).join()") == 'raymond,said', 'deux commerçants dehors (choix du 17 déc.)'
     assert j.js("['raymond', 'said'].every(n => personnagesPresents().has(n))"), 'règle anti-sosie'
     # saluer Raymond : Marco, puis lui
     j.js("() => { heureService = 8 * 60 + 40; S.vus.encaisse = 1; const c = COMMERCANTS_A[0]; heros.x = c.x + 60; heros.y = SEUIL_RUE + 90; }")
@@ -615,6 +615,22 @@ def t_commercants(nav):
     j.js("matinRue()")
     apres = j.js("[S.argent, stockDe('farine')]")
     assert abs(apres[0] - avant[0] - 5.6) < .01 and apres[1] == avant[1] - 1, (avant, apres)
+    # Carmela reste dans sa boutique : son affaire passe par Raymond, qui fait la commission
+    j.js("() => { S.chapitre = 3; S.rue.attente = { id: 'mozzarella', jour: S.jour }; const c = COMMERCANTS_A[0]; heros.x = c.x + 60; heros.y = SEUIL_RUE + 90; }")
+    j.p.wait_for_timeout(300)
+    assert j.js("actionQuartier.textContent") == 'Parler à Raymond'
+    j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')", 5)
+    assert 'Carmela est passée au café' in j.js("document.querySelector('#carte.ouverte').textContent")
+    j.p.locator('#carte.ouverte .boutons button', has_text='chez les deux').click()
+    # le troc avec Saïd : une Margherita contre six portions de légumes, quand les légumes baissent
+    j.js("() => { heureService = 9 * 60; reserve().legumes = { maison: 4, italie: 0 }; const c = COMMERCANTS_A[4]; heros.x = c.x - 60; heros.y = SEUIL_RUE + 90; }")
+    j.p.wait_for_timeout(300)
+    assert j.js("actionQuartier.textContent") == 'Troc · Saïd', j.js("actionQuartier.textContent")
+    j.p.click('#quartier-action')
+    assert j.js("stockDe('legumes')") == 10 and j.js("S.rue.troc === S.jour")
+    j.p.wait_for_timeout(300)
+    assert j.js("actionQuartier.textContent") == 'Saluer · Saïd', 'un troc par jour'
+    j.js("() => { bullesEquipe = []; }")
     # la mozzarella de Carmela : l'importé à ×1,35, plus de crédit chez Giuseppe
     j.js("S.rue.choix.mozzarella = 'carmela'")
     r = j.js("prixLot('mozzarella', LOTS[0], 'italie') / prixLot('mozzarella', LOTS[0], 'maison')")
