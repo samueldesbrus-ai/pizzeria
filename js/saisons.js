@@ -77,3 +77,39 @@ function partageSaison() {   // l'autre maison garde la même date
   if (a) { a.s.saison = { ...S.saison }; sauveAutre(a); }
   sauve();
 }
+
+// ---------------- la neige (décembre à février, retour de Samuel du 13 déc.) ----------------
+// Un jour de neige (meteoDuJour, js/paroles.js) se voit toute la journée dehors : flocons sur l'écran quand Marco est dans la rue,
+// trottoir et pavés blanchis. Sans image : tout est dessiné ici. Les guirlandes d'ampoules de Noël sont dans js/decor.js.
+const jourDeNeige = () => typeof meteoDuJour === 'function' && meteoDuJour() === 'neige';
+const FLOCONS = Array.from({ length: 110 }, (_, i) => {
+  const h = n => Math.abs(Math.sin((i + 1) * n) * 43758.5453) % 1;
+  return { x: h(12.99), y: h(78.23), r: 1.4 + h(37.71) * 2.6, v: .035 + h(5.13) * .05, a: h(93.9) * 6.28 };
+});
+function solNeige(x0, x1, bas) {   // en coordonnées du monde, après le décor de la rue et avant les personnages
+  if (!jourDeNeige()) return;
+  const y0 = SEUIL_RUE + 6, g = cx.createLinearGradient(0, y0, 0, bas);
+  g.addColorStop(0, 'rgba(246,248,252,.72)'); g.addColorStop(.22, 'rgba(240,244,250,.5)'); g.addColorStop(1, 'rgba(232,238,248,.48)');
+  cx.save(); cx.fillStyle = g; cx.fillRect(x0, y0, x1 - x0, bas - y0);
+  cx.fillStyle = 'rgba(255,255,255,.35)';   // des congères le long des façades
+  for (let x = Math.floor(x0 / 90) * 90; x < x1; x += 90) {
+    const k = Math.abs(Math.sin(x * .0137) * 1000) % 1;
+    cx.beginPath(); cx.ellipse(x + 45, y0 + 6, 40 + k * 30, 7 + k * 5, 0, 0, Math.PI * 2); cx.fill();
+  }
+  cx.restore();
+}
+function dessineNeige(ms) {   // en coordonnées d'écran, comme la pluie
+  if (!jourDeNeige() || dansPiece) return;
+  const rueFace = typeof rueFaceActive === 'function' && rueFaceActive();
+  const dehors = rueFace ? 1 - bascule : typeof quartierPret === 'function' && quartierPret() && heros.y >= SEUIL_RUE ? 1 : 0;
+  const seuil = (SEUIL_RUE - cam.y) * zoom, debut = dehors > .5 ? 0 : seuil;   // dans la salle : seulement sur le trottoir, en bas
+  if (debut >= vh) return;
+  const t = ms / 1000;
+  cx.save(); cx.beginPath(); cx.rect(0, Math.max(0, debut), vw, vh); cx.clip();
+  cx.fillStyle = 'rgba(255,255,255,.88)';
+  for (const f of FLOCONS) {
+    const y = ((f.y + t * f.v) % 1) * (vh + 20) - 10, x = ((f.x + Math.sin(t * .8 + f.a) * .012) % 1 + 1) % 1 * vw;
+    cx.beginPath(); cx.arc(x, y, f.r, 0, Math.PI * 2); cx.fill();
+  }
+  cx.restore();
+}
