@@ -417,7 +417,7 @@ def t_jambes(nav):
           window.__zone = () => { const x = Math.round((__pl.x + 33 - cam.x) * zoom * dpr), y = Math.round((__pl.y + 10 - cam.y) * zoom * dpr);
             return Array.from(cx.getImageData(x, y, Math.round(14 * zoom * dpr), Math.round(20 * zoom * dpr)).data); }; }""", [modele, n])
         j.p.wait_for_timeout(300); vide = j.js('__zone()')
-        for nom in ['ouvrier', 'marin', 'chanteuse', 'agent']:
+        for nom in ['ouvrier', 'marin', 'chanteuse', 'agent', 'poete', 'moustachu', 'maman', 'elegante', 'disquaire', 'lyceenne', 'couturiere', 'concierge', 'bourgeoise']:
             j.js("""nom => { clients = clients.filter(c => c.place !== __pl);
               const c = { nom, x: __pl.x, y: __pl.y, dir: 0, pas: 0, place: __pl, etat: 'attend', t: 0, attente: 0, commande: 'margherita', qualite: 1 };
               __pl.client = c; clients.push(c); }""", nom)
@@ -425,6 +425,22 @@ def t_jambes(nav):
             ecart = max(abs(a - b) for a, b in zip(vide, j.js('__zone()')))
             assert ecart < 12, f'{modele} : les jambes de {nom} dépassent de la chaise (écart {ecart})'
         j.capture('jambes-' + modele); j.fin()
+
+
+def t_poses_assises(nav):
+    """Les neuf poses assises Copilot (17 déc.) : chaque client a ses trois vues (assis et il mange), et s'assoit à toutes les tables de la trattoria."""
+    noms = ['poete', 'moustachu', 'maman', 'elegante', 'disquaire', 'lyceenne', 'couturiere', 'concierge', 'bourgeoise']
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&vitesse=0.0001')
+    j.ferme_cartes(); j.p.wait_for_timeout(800)
+    for nom in noms:
+        assert j.js("n => ['face', 'profil', 'dos'].every(v => ASSIS[n]?.[v]?.length === 2)", nom), f'{nom} : six images assises'
+    j.js("""noms => { clients = []; let i = 0;
+      for (const t of TABLES) for (const pl of t.places) { const nom = noms[i++ % noms.length];
+        const c = { nom, x: pl.x, y: pl.y, dir: 0, pas: 0, place: pl, etat: i % 2 ? 'attend' : 'mange', t: 0, attente: 0, commande: 'margherita', qualite: 1 };
+        pl.client = c; clients.push(c); }
+      heros.x = TABLES[0].x; heros.y = TABLES[0].y + 120; }""", noms)
+    j.p.wait_for_timeout(600)
+    j.capture('poses-assises'); j.fin()
 
 
 def t_trottoir(nav):

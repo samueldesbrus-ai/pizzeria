@@ -194,7 +194,8 @@ Après plusieurs encaissements à la Trattoria, Nino (ancien voisin de Marco à 
 
 ## Poses assises dessinées (Copilot)
 - `outils/import_assis_planche.py nom planche.png` : planche 3 × 2 (face, profil vers la droite, trois quarts dos vers la droite ; assis puis il mange). Fond blanc retiré par remplissage depuis les bords et dans les petits enclos blancs (entre le bras et le cou) ; une seule échelle pour les six images, calée sur la largeur du haut de la tête du personnage debout ; assise sous la cuisse (profil, dos) ou au ventre (face, place du fond) ; l'image « mange » reprend l'assise de l'image assise.
-- Premier personnage : le marin (planche dans `planches/assis/`). L'invite Copilot est dans le message du 10 décembre au soir (assis sur une chaise invisible, même style, fond blanc, trois vues, puis la même planche en train de manger).
+- Premier personnage : le marin (planche dans `planches/assis/`).
+- 17 déc. : les neuf poses perdues refaites par Samuel avec Copilot (poète, moustachu, maman, élégante, disquaire, lycéenne, couturière, concierge, bourgeoise), importées depuis la planche contact (planches/assis/<nom>.png, environ 190 px de haut par figure : l'import réduit de 0,66 à 0,89, assez pour le jeu). Elles remplacent les poses réglées à la main de la lycéenne et de la concierge (leurs anciennes images restent dans l'atlas, inutilisées). Test `poses_assises` ; les neuf passent aussi le test `jambes`. L'invite Copilot est dans le message du 10 décembre au soir (assis sur une chaise invisible, même style, fond blanc, trois vues, puis la même planche en train de manger).
 
 ## Paroles (js/paroles.js)
 - Calendrier : le jour 1 est le lundi 1er juin 1964 (la date avance aussi par les ellipses de saison, js/saisons.js) ; météo tirée une fois par jour (soleil, chaleur, gris, pluie), annoncée le matin avec la date.
