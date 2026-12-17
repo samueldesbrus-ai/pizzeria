@@ -1372,6 +1372,9 @@ def t_suite(nav):
     jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'Ce qui est à lui'")
     t = j.js("document.querySelector('#carte p').textContent")
     assert 'train' not in t and '200' in t, t
+    assert j.js("!fileCartes.some(f => f.id === 'suiteTri')"), 'le triporteur attend le lendemain de la fin de saison'
+    # la bague d'un coup quand la caisse le permet (parcours du 17 déc. : sinon jamais rachetée avant les Boulevards)
+    assert j.js("(() => { const a = S.argent; S.argent = 500; const t = choixMandats().map(b => b.txt); S.argent = a; return t; })()")[-2].startswith('Tout racheter')
     j.capture('suite-saison'); j.ferme_cartes()
     assert j.js("partieDeLaSuite()") == 3
     # partie 3 : le triporteur, les livraisons au cahier

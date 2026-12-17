@@ -79,7 +79,7 @@ function lettreMamma() {
   const [titre, texte, merci] = l;
   f.lettres = n + 1; f.lettreJour = S.jour; if (n === 0) { f.reve = true; f.dette ??= SUITE_PRIX.dette; } sauve();
   CARTES.filLettre = { sur: `Dimanche · Lettre de Naples`, titre, texte, perso: 'marco' };
-  carte('filLettre', n === 0 ? [{ txt: merci }] : choixMandats(), true);
+  carte('filLettre', choixMandats(undefined, n === 0 ? merci : undefined), true);   // dès la première lettre, on peut envoyer un mandat
 }
 
 // ---------------- le cahier du soir : ce que le fil y laisse ----------------
