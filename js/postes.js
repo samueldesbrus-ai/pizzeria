@@ -135,7 +135,7 @@ function clientAServir(a) {
         const y = Math.max(cible.y0, Math.min(cible.y1, a.y));
         return [.25, .5, .75].some(f => dans(o, a.x + (x - a.x) * f, a.y + (y - a.y) * f));
       }) : dist(a, { x: t.x, y: t.y - 50 }) < 165;
-    const d = dist(a, c.place);
+    const d = dist(a, c.place) + (c.reserve && c.reserve !== a ? 1e4 : 0);   // Marco sert d'abord ceux qu'aucune serveuse n'a pris en charge
     if (atteint && d < distance) { choix = c; distance = d; }
   }
   return choix;

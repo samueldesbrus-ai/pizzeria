@@ -463,3 +463,11 @@ La branche `proposition-didier` (Muse, une autre IA) n'est pas fusionnée : 4 te
 - **Salle réelle** : `zoneTable` (du fond, près de la vitrine, près de la porte, contre le mur, du milieu, en terrasse), `nomTable`, `groupeTable` (« les deux dames du fond », « le couple près de la vitrine », « le vieux monsieur du fond ») ; `motsSalle` les utilise pour l'équipe en service.
 - **Banque de Muse** (branche proposition-didier, a/repliques.json) : reprises les lignes par employé, par client, d'impatience, de prix (haut/bas selon `prixDe`), de couple et de famille, des restes du soir ; écartées celles qui citent une pizza précise.
 - `replique` se souvient des 30 dernières (au lieu de 10).
+## Retours du test du 13 déc. au soir (corrigés le 17 déc.) — test `soir_13dec`
+- **Pizza de la serveuse** : la remise sur la passe vient de la branche de Muse (js/equipe.js) ; en plus, Marco sert d'abord les clients qu'aucune serveuse n'a pris en charge (`clientAServir`, js/postes.js).
+- **Car de touristes** : plus d'événement dans la dernière demi-heure d'un service, ni de car dans la dernière heure (`resteService`, js/evenements.js). Le car remplit d'un coup toutes les places libres, six au plus (`carDeTouristes`), sans sosies : touriste et Anglaise d'abord, puis des clients ordinaires marqués touristes (margherita, +1 de pourboire, flashs).
+- **Embauche le soir ou la nuit** : l'employé ne se met pas au travail ; « Marché conclu : X prend son poste demain matin » (`prendPoste`, js/carnet.js). L'équipe du jour est refaite chaque matin d'après les embauches.
+- **Saluer Germaine** : corrigé sur main par le fil des commerçants (elle reste désormais dans son bistrot).
+- **Coin de rue** : le chemin dans la rue de côté passe à gauche du réverbère de l'angle (`RUELLE.pied` x 72, `fuite` x 190) ; Marco ne rapetisse plus qu'aux 2/5 (`LOIN` .42), fondu de 0,6 s, caméra ×1,6.
+- **Rue des Acacias** : hors de la porte de La Fornace, Marco reste à `MARGE_FACADE` (30) du pied des façades, au niveau du pied des pots, vélos et scooters peints (il semblait voler devant).
+- **Chez Giuseppe et la réserve** : le sol continue derrière la devanture ou la cloison du bas (Marco caché jusqu'aux épaules) ; sous la porte de Giuseppe, le store et l'enseigne repassent devant lui (`ouverture` : x0, x1, haut de l'ouverture).

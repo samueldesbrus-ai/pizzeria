@@ -8,8 +8,11 @@ const Y_PIECE = 3000, K_PIECE = 1080 / 1024;   // les peintures font 1024 × 153
 const PIECES = {
   giuseppe: {
     img: 'epicerie-giuseppe', lieu: 'Chez Giuseppe <small>Épicerie italienne</small>',
-    sol: { x0: 176, x1: 916, y0: 530, y1: 1168 }, porte: { x0: 482, x1: 572, y1: 1496 },   // le carrelage, et le passage de la porte (monde)
-    devant: [1118, 1432], ouverture: [452, 548],   // la devanture repasse devant Marco, sauf l'ouverture de la porte (y, x dans la peinture)
+    // Le carrelage va jusque derrière la devanture (retour de Samuel, 13 déc. : on ne pouvait pas passer derrière le mur du bas) :
+    // Marco s'y cache jusqu'aux épaules. Monde : sol, et le passage de la porte.
+    sol: { x0: 176, x1: 916, y0: 530, y1: 1245 }, porte: { x0: 482, x1: 572, y1: 1496 },
+    // La devanture repasse devant Marco, sauf l'ouverture de la porte, sous le linteau (store et enseigne restent devant lui).
+    devant: [1118, 1432], ouverture: [452, 548, 1218],   // (y, puis x0, x1, haut de l'ouverture, dans la peinture)
     comptoir: [322, 472],                          // le comptoir repasse devant les jambes de Giuseppe
     pnj: () => ({ nom: 'moustachu', x: 601, y: 401, titre: 'Giuseppe · l’épicerie' }),
     ouverte: () => !nuitDehors() && !(typeof soir !== 'undefined' && soir),
@@ -19,7 +22,7 @@ const PIECES = {
   },
   reserve: {
     img: 'reserve-trattoria', lieu: 'La réserve <small>Derrière le rideau</small>',
-    sol: { x0: 185, x1: 928, y0: 443, y1: 1208 }, porte: { x0: 430, x1: 655, y1: 1268 },
+    sol: { x0: 185, x1: 928, y0: 443, y1: 1270 }, porte: { x0: 430, x1: 655, y1: 1340 },   // jusque derrière la cloison du bas
     bloque: [{ x0: 752, x1: 990, y0: 0, y1: 530 }],   // le bureau et sa chaise
     devant: [1148, 1478], ouverture: null,            // le rideau repasse devant Marco quand il sort
     pnj: () => {   // le gestionnaire, debout près du bureau, avec son portrait (planches/l5) ; sinon une silhouette de passage
@@ -90,7 +93,7 @@ function dessinePiece(temps) {
   // le mur de devant repasse devant Marco quand il franchit la porte (l'ouverture d'une porte vitrée reste dégagée)
   cx.save(); cx.beginPath();
   cx.rect(0, y0 + p.devant[0] * k, L, (p.devant[1] - p.devant[0]) * k);
-  if (p.ouverture) cx.rect(p.ouverture[0] * k, y0 + p.devant[0] * k, (p.ouverture[1] - p.ouverture[0]) * k, (p.devant[1] - p.devant[0]) * k);
+  if (p.ouverture) { const [a, b, haut = p.devant[0]] = p.ouverture; cx.rect(a * k, y0 + haut * k, (b - a) * k, (p.devant[1] - haut) * k); }
   cx.clip('evenodd');
   cx.drawImage(im, 0, y0, L, Ht);
   cx.restore();
