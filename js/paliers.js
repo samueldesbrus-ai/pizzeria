@@ -18,7 +18,7 @@ Object.assign(CARTES, {
   sys_courses: { sur: 'Chapitre 2 · Nouveau', titre: 'Tes courses, toi-même', perso: 'marco',
     texte: 'Pietro te passe la main. Chez Giuseppe, ou auprès de Pietro près de la porte : les gros lots coûtent moins, « Compléter comme hier » refait tout d’un coup, et l’ardoise dépanne. En plein service : Carnet › Réserve.' },
   sys_prix: { sur: 'Chapitre 2 · Nouveau', titre: 'Tes prix', perso: 'marco',
-    texte: 'Dans Carnet › Carte, chaque pizza se règle par 50 centimes, à 20 % au plus du prix conseillé. Plus cher : moins de monde, et la pizza se choisit moins. Moins cher : la salle se remplit.' },
+    texte: 'Le prix de chaque pizza est à toi maintenant : Carnet › Carte, boutons « − 50 c » et « + 50 c ». Le prix de départ est celui du quartier, et on ne s’en écarte pas beaucoup : la Margherita à 3 F se vend entre 2,50 F et 3,50 F. Plus cher, chaque pizza rapporte plus, mais il vient moins de monde et on la choisit moins. Moins cher, la salle se remplit, mais chaque pizza rapporte moins.' },
   sys_gamme: { sur: 'Chapitre 3 · Nouveau', titre: 'Importé d’Italie', perso: 'marco',
     texte: 'Giuseppe propose maintenant ses produits d’Italie, 60 % plus chers. Une pizza faite avec eux rapporte jusqu’à 50 centimes de pourboire en plus.' },
   sys_mode: { sur: 'Chapitre 3 · Nouveau', titre: 'La pizza à la mode', perso: 'marco',

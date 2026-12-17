@@ -82,6 +82,8 @@ function va(a, but, dt) {
   if (!a.chemin) { a.bouge = false; return false; }
   return suit(a, role(a).v * moralEquipe() * entrain(a), dt);   // entrain : le moral et les mots du patron (js/fiche.js)
 }
+// pizzas de la recette k encore à prendre pour la serveuse a (n prêtes, moins celles qu'une collègue est déjà partie chercher)
+const pizzasLibres = (a, k, n) => n - equipe.filter(e => e !== a && metier(e) === 'serveuse' && !e.tient && e.client?.etat === 'attend' && e.client.commande === k).length;
 function ia(a, dt) {
   const r = role(a); a.t += dt;
   if (rentreChezSoi(a, dt)) return;      // « part à » : Mado à 22 h (js/candidats.js)
@@ -138,8 +140,15 @@ function ia(a, dt) {
       }
     }
     if (!but) {
-      if (commandePour(a, k => FOUR.passe.some(p => p.r === k))) poste = 'passe';
-      else poste = foursActifs().find(k => !(k === 'four' ? S.pizzaiolo : a_('lino')) && commandePour(a, rec => FOURS[k].dedans.some(q => q.r === rec && q.t >= RECETTES[rec].four)));
+      // Une pizza prête n'attire qu'une serveuse (retour de Samuel, 13 déc. : elles allaient toujours à deux la chercher) :
+      // celle qui part la chercher retient le client ; les autres ne comptent que les pizzas que personne ne vient prendre.
+      const surPasse = commandePour(a, k => pizzasLibres(a, k, FOUR.passe.filter(p => p.r === k).length) > 0);
+      const fourPret = !surPasse && foursActifs().find(k => !(k === 'four' ? S.pizzaiolo : a_('lino')) && commandePour(a, rec => pizzasLibres(a, rec, FOURS[k].dedans.filter(q => q.r === rec && q.t >= RECETTES[rec].four).length) > 0));
+      const vise = surPasse || (fourPret && commandePour(a, rec => FOURS[fourPret].dedans.some(q => q.r === rec && q.t >= RECETTES[rec].four)));
+      if (vise) reserveCommande(vise, a);
+      else if (a.client && !a.tient) libereCommande(a.client);
+      if (surPasse) poste = 'passe';
+      else poste = fourPret;
       if (!poste && !caissier && FILE[0]?.etat === 'file' && (!CAISSE.par || CAISSE.par === a) && heros.poste !== 'caisse') poste = 'caisse';
       else if (!poste) { const i = Math.max(0, equipe.filter(e => metier(e) === 'serveuse').indexOf(a)); but = { x: 458 + (a_('cloison') ? 73 * i : 0), y: 770 + (a_('cloison') ? 0 : 42 * i) }; }
     }

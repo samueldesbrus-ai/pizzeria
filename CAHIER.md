@@ -29,11 +29,13 @@ Pas de module : les scripts de `js/` sont classiques, partagent la même portée
 | `medias.js` | Chargement des images (`IMG`, `a/sprites.json`) et des sons (Web Audio). |
 | `ecran.js` | Toile, caméra, doigt et clavier. |
 | `chemins.js` | Obstacles, grille et chemins (A*). |
+| `repliques.js` | Qui est qui (genre, âge, description), répliques accordées, salle réelle (zones, tablées), banque de Muse. |
 | `acteurs.js` | Marco, employés, clients, tables et sièges, arrivées. |
 | `postes.js` | Travail aux postes, service, chantiers, cartes pédagogiques. |
 | `carnet.js` | Carnet du patron, pose libre, déplacer / améliorer / revendre. |
 | `candidats.js` | Les dix nouveaux candidats (rôles, carte d'embauche, portraits d'emprunt, « part à »). |
 | `fiche.js` | La fiche d'un employé qu'on touche : caractère, état, moral, quatre phrases. |
+| `toucher.js` | Toucher un meuble (four, plan, caisse, passe-plat, table, chantier) : Marco y va tout seul. |
 | `equipe.js` | Guidage du premier service, employés, joueur automatique. |
 | `boucle.js` | `maj(dt)` : une image de jeu. |
 | `evenements.js` | Événements aléatoires. |
@@ -447,3 +449,16 @@ La branche `proposition-didier` (Muse, une autre IA) n'est pas fusionnée : 4 te
 - De décembre à février, `meteoDuJour` tire aussi « neige » (jamais de chaleur) ; `METEO_TEXTE.neige`, répliques neige de l'équipe, des clients, des voisins et de Raymond, Germaine, Saïd.
 - Un jour de neige se voit toute la journée : flocons à l'écran dehors (`dessineNeige`, après `dessinePluie` ; dans la salle, seulement sur le trottoir en bas), trottoir et pavés blanchis avec des congères (`solNeige`, appelée avant les personnages dans js/dessin.js pour la rue des Lilas et dans js/ruefront.js pour la rue des Acacias). Sans image.
 - La guirlande d'ampoules de Noël (`decorDeSaison`, js/decor.js) remplace les fanions du 1er décembre au 6 janvier. Test `neige`.
+## Retours restants du test du 13 déc. (fil du 17 déc.) — test `retours_17dec`
+- **Course d'urgence** : l'employé envoyé chez l'épicier sort par la porte (un marcheur `employe` dans `clients`) ; au retour (`revientDeCourse`, js/reserve.js) il entre depuis le trottoir et rejoint son poste. Avant, son ancien but (`cibleK`) restait en mémoire : son chemin n'était jamais recalculé et il restait planté à la porte.
+- **Cuisine agrandie** : la planche du passe-plat (`COMPTOIR_PASSE`) devient un obstacle au boui-boui (`obstacles`, js/chemins.js) ; on ne la traverse plus.
+- **Une serveuse par pizza** : celle qui part chercher une pizza (passe ou four) retient le client ; les autres ne comptent que les pizzas que personne ne vient prendre (`pizzasLibres`, js/equipe.js).
+- **Rassemblement du soir** : arc face à Marco, du côté où il regarde (`placesDuRassemblement`, js/journee.js) ; si c'est un mur, on tourne jusqu'au côté le plus dégagé.
+- **Pizzas restantes** : après le service du soir, rien n'est plus jeté froid ; au rassemblement, les pizzas de la passe, des fours (cuites aux 3/5) et en main sont ramassées (`ramasseRestes`) et données à l'équipe (`partageRestes` : deux bulles, moral +1 chacun, ligne du cahier). Le cahier attend la fin des bulles.
+- **Chapitre 2** : les clients servis aujourd'hui comptent tout de suite (`servisCumul`, js/envie.js ; `j.servisComptes` évite le double compte au cahier) ; l'étoile de l'envie dit la maison quand ce n'est pas ici (`etoileChapitre`). La carte `sys_prix` explique avec la Margherita (2,50 F à 3,50 F) ; le Carnet › Carte affiche les bornes en francs.
+- **Clignotements** : on ne se tourne plus d'une image à l'autre (`tourne`, js/acteurs.js : plus de 10 du but et 0,14 s, sauf demi-tour) ; quand toutes les places d'un meuble sont prises, `posteLibre` donne une place libre le long du meuble (la pizzaiola visait la place d'un commis et tremblait contre lui : 256 allers-retours en 40 s, 19 maintenant).
+- **Toucher un meuble** (js/toucher.js) : un toucher bref sur le four, le plan, la caisse, le passe-plat, une table ou un chantier → `allerA` ; `guideMarco` (appelé par `lireEntree`) suit le chemin A* ; le joystick reprend la main. Après la fiche d'un employé (`toucheMonde`).
+- **Répliques** (js/repliques.js) : `PROFILS` (genre, âge, description vue des planches : le concierge est un homme, la yé-yé une fille). Écriture : `{m|f}`, `<sing|plur>`, `%M`, tags `[f] [h] [j] [v] [a] [1] [n] [c]`. `pour(qui, liste)` filtre et accorde (appelé par `parleTable`, `ligneEquipe`). Les bavardages dépendent de la tablée (couple, dames, messieurs, jeunes) et chacun dit sa ligne. L'époque : Madame/Mademoiselle, maris qui tiennent le porte-monnaie, compte en banque sans signature du mari (loi de 1965), serveuses sifflées « Mademoiselle ! ». Carte « sans le sou » et « client parti » accordées.
+- **Salle réelle** : `zoneTable` (du fond, près de la vitrine, près de la porte, contre le mur, du milieu, en terrasse), `nomTable`, `groupeTable` (« les deux dames du fond », « le couple près de la vitrine », « le vieux monsieur du fond ») ; `motsSalle` les utilise pour l'équipe en service.
+- **Banque de Muse** (branche proposition-didier, a/repliques.json) : reprises les lignes par employé, par client, d'impatience, de prix (haut/bas selon `prixDe`), de couple et de famille, des restes du soir ; écartées celles qui citent une pizza précise.
+- `replique` se souvient des 30 dernières (au lieu de 10).

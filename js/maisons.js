@@ -260,8 +260,9 @@ function regleBilan(dettes) {
   lignes.push(`${solde >= 0 ? 'Gagné' : 'Perdu'} aujourd’hui : ${francs(Math.abs(arrondiF(solde)))} · ` + (!maisons.some(m => m.ici) && autre ? `★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : autre ? `${etoiles} ${aLa(RESTAURANT)}, ★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : etoiles));
   if (impaye) lignes.push(`Pas de quoi payer tout le monde : il manque ${francs(impaye)}. L’équipe fait grise mine et travaillera moins vite.`);
   if (giulia.length) lignes.push('Giulia ne dit rien. Mais elle s’en souviendra.');
+  if (j.partagees) lignes.push(`${j.partagees > 1 ? j.partagees + ' pizzas restaient' : 'Une pizza restait'} : Marco ${j.partagees > 1 ? 'les a données' : 'l’a donnée'} à l’équipe, qui a le sourire.`);
   const mot = motDuSoir(solde); if (mot) lignes.push(mot);   // un mot de l'équipe rassemblée autour du chef
-  S.servisTotal = (S.servisTotal || 0) + j.servis;
+  if (!j.servisComptes) { S.servisTotal = (S.servisTotal || 0) + j.servis; j.servisComptes = 1; }   // une seule fois par soir (servisCumul, js/envie.js)
   // le chapitre compte l'exploitation seule (décision de Samuel, 11 déc.) : recettes moins courses, salaires et loyers dus ; les meubles achetés n'en font pas un soir perdu
   const exploitation = j.recettes - (j.courses || 0) - dettes.filter(d => d.type === 'salaire' || d.type === 'loyer').reduce((t, d) => t + (d.montant || 0), 0);
   lignes.push(...lignesSuite());

@@ -114,10 +114,11 @@ function bilanClient(c, fache) {
 }
 function payeSansSou(c) {
   CAISSE.par = null; const i = FILE.indexOf(c); if (i >= 0) FILE.splice(i, 1); FILE.forEach((d, k) => { d.chemin = trajet(d, slotFile(k)); d.etat = 'vers_caisse'; });
-  CARTES.sanssou = { sur: 'Embarras', titre: 'Il n’a pas un sou', perso: c.nom, texte: 'Il fouille ses poches, rougit… vides. « Je peux faire la plonge, patron ? »' };
+  const t = texteSansSou(c);   // il ou elle, et l'époque (js/repliques.js)
+  CARTES.sanssou = { sur: 'Embarras', titre: t.titre, perso: c.nom, texte: t.texte };
   carte('sanssou', [
-    { txt: 'La plonge !', act: () => { clients = clients.filter(x => x !== c); const a = embauche(c.nom, c.x, c.y); a.role = { petrit: 1, v: 210, petrir: 1.3, aide: 1 }; a.label = 'Plonge'; a.fin = 30; annonce('Il pétrit la pâte pour payer sa pizza.'); } },
-    { txt: 'Laisse filer', act: () => { c.etat = 'sort'; sortie(c); S.bonusRep = (S.bonusRep || 0) + .05; annonce('Tout le quartier parle de ta générosité. ★ +0,05'); } }], true);
+    { txt: 'La plonge !', act: () => { clients = clients.filter(x => x !== c); const a = embauche(c.nom, c.x, c.y); a.role = { petrit: 1, v: 210, petrir: 1.3, aide: 1 }; a.label = 'Plonge'; a.fin = 30; annonce(t.plonge); } },
+    { txt: 'Laisse filer', act: () => { c.etat = 'sort'; sortie(c); S.bonusRep = (S.bonusRep || 0) + .05; annonce(t.file); } }], true);
   if (EVT && EVT.id === 'sanssou') EVT.dur = 0;
 }
 function lettreDeNaples() {

@@ -38,11 +38,18 @@ function envieFornace(siPret) {
   return null;
 }
 const virguleEtoile = v => v.toFixed(2).replace('.', ',').replace(/0$/, '');
+// Les compteurs de l'envie (retour de Samuel, 13 déc. : « n'affiche pas les bons chiffres ») : les clients servis aujourd'hui comptent
+// tout de suite (avant, seulement après le cahier du soir), et l'étoile dit dans quelle maison elle est quand ce n'est pas ici.
+const servisCumul = () => (S.servisTotal || 0) + (journee().servisComptes ? 0 : journee().servis || 0);
+function etoileChapitre() {
+  const ici = reputation(), r = repChapitre(), a = typeof autreRestaurant === 'function' ? autreRestaurant() : null;
+  return `★ ${virguleEtoile(r)}` + (a && r > ici + .004 ? ` ${aLa(a.id)}` : '');
+}
 const AIDE_ETOILE = 'L’étoile monte avec la déco (plantes, drapeaux, jardinières, guirlande, tableau), le mur abattu et des clients servis sans attendre. La mieux notée de tes maisons compte.';
 function envieEtoile() {   // chapitre 2 : il manque des étoiles → l'achat de déco qui en donne le plus pour le prix
   if ((S.chapitre || 1) !== 2) return null;
   const r = repChapitre(); if (r >= ETOILE_CHAPITRE) return null;
-  const etoiles = `★ ${virguleEtoile(r)} / ${virguleEtoile(ETOILE_CHAPITRE)}`;
+  const etoiles = `${etoileChapitre()} sur ${virguleEtoile(ETOILE_CHAPITRE)}`;
   const choix = CATALOGUE.filter(it => it.rep && it.cat !== 'equipe').map(it => [it, ...etatAchat(it)])
     .filter(([, , refus]) => !refus || refus.startsWith('Il manque'))
     .sort((a, b) => b[0].rep / b[1] - a[0].rep / a[1]);
@@ -54,7 +61,7 @@ function envieChapitre(n) {
   if ((S.chapitre || 1) !== n) return null;
   const virgule = virguleEtoile;
   if (n === 1) return { txt: `trois bons soirs d’affilée · ${Math.min(3, S.serieGains || 0)} / 3`, aide: 'Un bon soir : les recettes couvrent les courses, les salaires et le loyer. Les meubles achetés ne comptent pas.' };
-  if (n === 2) return { txt: `★ ${virgule(ETOILE_CHAPITRE)} et 80 servis · ★ ${virgule(repChapitre())} · ${Math.min(80, S.servisTotal || 0)} / 80`, aide: AIDE_ETOILE };
+  if (n === 2) return { txt: `${etoileChapitre()} sur ${virgule(ETOILE_CHAPITRE)} · ${Math.min(80, servisCumul())} servis sur 80`, aide: AIDE_ETOILE + ' Il faut aussi 80 clients servis depuis le début.' };
   if (n === 3) return { txt: `3 employés payés 5 soirs · ${Math.min(5, S.serieSalaires || 0)} / 5`, aide: 'Les deux maisons comptent. Un soir sans tout payer remet la série à zéro.' };
   if (n === 4) return { txt: `de quoi voir venir · ${enFrancs(Math.min(S.argent, 600))} / 600 F`, aide: 'Avec La Fornace ouverte, l’épicerie qui tourne et 600 F en caisse, le soir venu.' };
   return null;

@@ -106,7 +106,10 @@ function courseUrgence(k, gamme = S.gamme) {
   if (!paie(prixLot(k, LOTS[0], gamme, true))) return false;
   const qui = equipe.find(e => metier(e) === 'commis' && !e.tient) || equipe.find(e => metier(e) === 'serveuse' && !e.tient) || equipe.find(e => !e.tient && !e.fin);
   S.urgence = { k, n: LOTS[0].n, gamme, reste: qui ? DUREE_COURSE : DUREE_LIVREUR, qui: qui?.nom || null };
-  if (qui) { enCourse = qui; equipe = equipe.filter(e => e !== qui); if (qui.poste && POSTES[qui.poste]) qui.poste = null; }
+  if (qui) {   // il sort par la porte (on le voit partir), son poste reste vide
+    enCourse = qui; equipe = equipe.filter(e => e !== qui); qui.poste = null; qui.travail = null;
+    const c = { nom: qui.nom, x: qui.x, y: qui.y, dir: 4, pas: 0, etat: 'sort', t: 0, attente: 0, employe: true }; sortie(c); clients.push(c);
+  }
   annonce(qui ? `${NOM_AFF[qui.nom] || qui.nom} file chez l’épicier : ${INGREDIENTS[k].nom.toLowerCase()} en urgence. Son poste reste vide.`
     : `Le livreur de l’épicier apportera ${INGREDIENTS[k].nom.toLowerCase()} dans un moment.`);
   son('clochette', .3); sauve();
@@ -119,9 +122,17 @@ function majReserve(dt) {
   u.reste -= dt;
   if (u.reste > 0) return;
   range(u.k, u.n, u.gamme);
-  if (enCourse && !equipe.some(e => e.nom === enCourse.nom)) { Object.assign(enCourse, { x: PORTE.x, y: SEUIL_RUE - 40, chemin: null, pause: 0 }); equipe.push(enCourse); }   // déjà revenu par une embauche : pas de doublon
+  if (enCourse && !equipe.some(e => e.nom === enCourse.nom)) revientDeCourse(enCourse);   // déjà revenu par une embauche : pas de doublon
   annonce(`${INGREDIENTS[u.k].nom} livrée${enCourse ? ' : ' + (NOM_AFF[enCourse.nom] || enCourse.nom) + ' reprend son poste' : ''}.`);
   enCourse = null; S.urgence = null; sauve();
+}
+// Retour de course (retour de Samuel, 13 déc. : le commis restait coincé à la porte) : il repasse la porte depuis le trottoir
+// et repart vers son poste ; son ancien but (cibleK) est oublié, sinon son chemin n'était jamais recalculé.
+function revientDeCourse(a) {
+  const dehors = { x: PORTE.x, y: SEUIL_RUE + 30 };
+  Object.assign(a, { x: dehors.x, y: dehors.y, chemin: null, cibleK: null, butService: null, retraitPate: null, poste: null, travail: null, pause: 0, tient: null, dir: 4 });
+  clients = clients.filter(c => !(c.employe && c.nom === a.nom));   // pas encore tout à fait sorti : pas de sosie
+  equipe.push(a);
 }
 function besoinsCommeHier() {   // de quoi refaire la consommation d'hier (au moins 30 portions des bases), par lots de 10
   const hier = S.hier || {};

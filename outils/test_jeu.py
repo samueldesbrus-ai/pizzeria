@@ -1483,6 +1483,65 @@ def t_fiche(nav):
     j.p.mouse.click(20, 400); assert j.js("document.querySelector('#fiche').hidden")
     j.fin()
 
+
+def t_retours_17dec(nav):
+    """Retours de Samuel du 13 déc. (fil du 17 déc.) : commis de retour de course, passe-plat de la cuisine agrandie, une serveuse
+    par pizza, rassemblement face à Marco, pizzas restantes données à l'équipe, compteurs du chapitre 2, répliques accordées
+    et salle réelle, toucher un meuble."""
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    # le commis part par la porte, revient et reprend son poste (il restait planté à la porte)
+    j.js("() => { S.vus.encaisse = 1; heureService = 12 * 60; S.argent = 500; engage('toni', 'toni'); }")
+    j.p.wait_for_timeout(1200)
+    assert j.js("() => courseUrgence('farine')")
+    assert j.js("() => clients.some(c => c.employe && c.nom === 'toni')"), 'on ne le voit pas sortir'
+    j.js("() => { S.urgence.reste = .05; }")
+    j.attend("equipe.some(a => a.nom === 'toni' && a.poste === 'plan')", 15)
+    # cuisine agrandie : la planche du passe-plat est un meuble, on ne la traverse plus
+    j.js("() => { S.achats.cloison = 1; S.achats.cuisine2 = 1; S.achats.serveuse2 = 1; rebatir(); }")
+    assert j.js("() => !libre(COMPTOIR_PASSE.x, COMPTOIR_PASSE.y) && !libre(COMPTOIR_PASSE.x - 60, COMPTOIR_PASSE.y - 20)")
+    # deux serveuses, une pizza sur la passe : une seule y va
+    j.js("() => { for (const n of ['giulia', 'lucia']) if (!equipe.some(a => a.nom === n)) engage(n, n); }")
+    j.attend("clients.some(c => c.etat === 'attend')", 25)
+    j.js("() => { const c = clients.find(c => c.etat === 'attend'); FOUR.passe.push({ r: c.commande, t: 0 }); }")
+    j.p.wait_for_timeout(500)
+    assert j.js("() => equipe.filter(a => metier(a) === 'serveuse' && (a.poste === 'passe' || a.client)).length") == 1
+    # le prix au chapitre 2 : en francs, avec un exemple
+    assert '2,50 F et 3,50 F' in j.js("CARTES.sys_prix.texte")
+    # les clients servis aujourd'hui comptent tout de suite pour le chapitre 2
+    assert j.js("() => { S.servisTotal = 10; journee().servis = 7; return servisCumul(); }") == 17
+    # répliques accordées : une dame, un ouvrier, une jeune fille sans le sou, une cliente fâchée
+    r = j.js("() => [pour({ nom: 'dame' }, REPONSES_SERVICE), pour({ nom: 'ouvrier' }, REPONSES_SERVICE), pour({ nom: 'jeunefemme' }, MOTS_MARCO), texteSansSou({ nom: 'lyceenne' }).titre, texteFache({ nom: 'mamie' }).titre, pour({ nom: 'mamie' }, HABITUES)]")
+    assert 'Je suis bien installée ici.' in r[0] and 'Je suis bien installé ici.' in r[1]
+    assert any('mademoiselle' in l for l in r[2]) and r[3] == 'Elle n’a pas un sou' and r[4] == 'Une cliente est partie'
+    assert not any('femme va jaser' in l for l in r[5]), 'une dame ne parle pas de « sa femme »'
+    # toucher la caisse : Marco y va tout seul
+    j.js("() => { heros.x = 470; heros.y = 1250; }"); j.p.wait_for_timeout(400)
+    pos = j.js("() => [(CAISSE.x - cam.x) * zoom, (CAISSE.y - 60 - cam.y) * zoom]")
+    j.p.mouse.click(pos[0], pos[1])
+    j.attend("zoneDe(heros) === 'caisse' && !allerA", 6)
+    j.capture('retours-toucher')
+    # le soir : l'équipe se met face à Marco (il regarde vers le haut), et reçoit les pizzas qui restent
+    j.js("() => { clients = []; FILE.length = 0; FOUR.passe.push({ r: 'margherita', t: 0 }, { r: 'margherita', t: 0 }); heros.x = 520; heros.y = 1150; heros.dir = 4; heureService = 22 * 60 + 1; }")
+    j.attend("soir && soir.etape === 'rassemble'", 5)
+    r = j.js("() => [...soir.places.values()].map(p => p.y - soir.centre.y)")
+    assert all(y < 0 for y in r), ('ils doivent être devant lui, du côté où il regarde', r)
+    j.attend("journee().partagees >= 2", 5)
+    assert j.js("moralDe('giulia')") == 6, j.js("[journee().partagees, moralDe('giulia'), S.moral]")
+    j.p.wait_for_timeout(1500); j.capture('retours-soir')
+    j.attend("CARTES.bilan && /pizzas restaient/.test(CARTES.bilan.texte)", 15)
+    j.fin()
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    # la salle réelle (deux tables) : deux dames à une table, un vieux monsieur à l'autre
+    r = j.js("""() => { const ts = [...TABLES].sort((a, b) => a.y - b.y); clients = []; for (const t of TABLES) for (const p of t.places) p.client = null;
+      ts[0].places[0].client = { nom: 'dame', etat: 'attend', commande: 'margherita', attente: 0 }; ts[0].places[1].client = { nom: 'bourgeoise', etat: 'attend', commande: 'margherita', attente: 0 };
+      ts.at(-1).places[0].client = { nom: 'monsieur', etat: 'mange', commande: 'margherita' };
+      const l = motsSalle('serveuse'); for (const t of TABLES) for (const p of t.places) p.client = null; return [l, ts.map(zoneTable)]; }""")
+    assert any(l.startswith('Les deux dames') for l in r[0]) and any('vieux monsieur' in l for l in r[0]), r[0][:6]
+    assert not any(' à les ' in l or 'la 3 ' in l for l in r[0])
+    j.fin()
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

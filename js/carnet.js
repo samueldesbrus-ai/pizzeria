@@ -108,6 +108,8 @@ function rendCarnet() {
         const r = document.createElement('div'); r.className = 'reglage-prix';
         const pas = S.prix?.[k] || 0;
         r.append(boutonCarnet('− 50 c', () => { changePrix(k, -1); rendCarnet(); }, pas <= -ecartMax(k)), boutonCarnet('+ 50 c', () => { changePrix(k, 1); rendCarnet(); }, pas >= ecartMax(k)));
+        const borne = document.createElement('small'); borne.className = 'bornes-prix';   // l'écart permis, en francs (retour de Samuel, 13 déc. : « 20 % » ne se comprenait pas)
+        borne.textContent = ` entre ${francs(rec.prix - ecartMax(k) * PAS_PRIX)} et ${francs(rec.prix + ecartMax(k) * PAS_PRIX)}`; r.append(borne);
         t.appendChild(r);
         }
       }

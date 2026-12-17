@@ -59,4 +59,6 @@ function lireEntree() {
   if (t.arrowleft || t.q || t.a) x -= 1; if (t.arrowright || t.d) x += 1; if (t.arrowup || t.z || t.w) y -= 1; if (t.arrowdown || t.s) y += 1;
   const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
   IN.x = x; IN.y = y;
+  if (x || y) allerA = null;   // le joystick reprend la main sur un meuble touché (js/toucher.js)
+  else if (allerA) guideMarco();
 }

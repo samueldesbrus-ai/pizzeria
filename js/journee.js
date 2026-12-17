@@ -61,22 +61,64 @@ function majSoir(dt) {
     if (clients.length) return;   // on attend que les derniers clients soient partis
     const centre = heros.y < (RESTAURANT === 'trattoria' ? SEUIL_RUE - 40 : 1480) ? { x: heros.x, y: heros.y } : { x: PORTE.x, y: 1380 };
     const presents = equipe.filter(a => !a.rentre);   // Mado est déjà rentrée (js/candidats.js)
-    const places = new Map(presents.map((a, i) => {
-      const n = presents.length, ang = Math.PI * (.15 + .7 * (n > 1 ? i / (n - 1) : .5));
-      return [a, { x: centre.x + Math.cos(ang) * 150, y: centre.y + 25 + Math.sin(ang) * 75 }];
-    }));
+    const places = placesDuRassemblement(centre, presents);
+    const restes = presents.length ? ramasseRestes() : 0;
     for (const a of equipe) { a.tient = null; a.travail = null; a.poste = null; a.chemin = null; a.pause = 0; }
-    soir = { etape: 'rassemble', t: 0, centre, places };
+    soir = { etape: 'rassemble', t: 0, centre, places, restes };
     annonce('22 h · On baisse le rideau. L’équipe se rassemble autour du patron.');
     giuliaSurLaVente();   // le soir de la vente (js/personnel.js)
     return;
   }
   soir.t += dt;
-  if (soir.etape === 'rassemble' && !bilanEnCours && (soir.t > 6 || equipe.every(a => a.rentre || dist(a, soir.places.get(a) || a) < 24))) ouvreBilan();
+  if (soir.etape === 'rassemble' && soir.restes && soir.t > 1.2) partageRestes();
+  if (soir.etape === 'rassemble' && !bilanEnCours && soir.t > (soir.apresPartage || 0) && (soir.t > 6 || equipe.every(a => a.rentre || dist(a, soir.places.get(a) || a) < 24))) ouvreBilan();
   if (soir.etape === 'depart') {
     equipe = equipe.filter(a => !a.parti);
     if (!equipe.length || soir.t > 8) { equipe = []; soir = { etape: 'nuit', t: 0 }; annonce('L’équipe est rentrée. La rue s’endort. « Aller au lit » quand tu veux.'); nuitFil(); }   // la première nuit : l'enveloppe (js/fil.js)
   }
+}
+// L'équipe se met en arc face à Marco, du côté où il regarde (retour de Samuel, 13 déc.) ; si ce côté est un mur ou un meuble,
+// on tourne peu à peu jusqu'au côté le plus dégagé. dir 0 = vers le bas, 2 = vers la droite, 4 = vers le haut (dirDe).
+function placesDuRassemblement(centre, presents, dir = heros.dir || 0) {
+  const n = presents.length, ouverture = Math.min(1.2, .28 * Math.max(1, n - 1));
+  const arc = th => presents.map((a, i) => {
+    const ang = th + (n > 1 ? (i / (n - 1) - .5) * 2 * ouverture : 0);
+    return { x: centre.x + Math.cos(ang) * 135, y: centre.y + 12 + Math.sin(ang) * 95 };
+  });
+  const base = (2 - dir) * Math.PI / 4;
+  let mieux = null, score = -1;
+  for (const d of [0, 1, -1, 2, -2, 3, -3, 4]) {
+    const pl = arc(base + d * Math.PI / 4), ok = pl.filter(p => libre(p.x, p.y, 14)).length;
+    if (ok > score) { mieux = pl; score = ok; }
+    if (ok === n) break;
+  }
+  return new Map(presents.map((a, i) => [a, mieux[i]]));
+}
+// Les pizzas qui restent le soir (retour de Samuel, 13 déc.) : sur la passe, dans les fours, en main. Marco les donne à l'équipe :
+// chacun gagne un cran de moral, et quelqu'un remercie. Les pâtons crus restent sur le plan pour demain.
+function ramasseRestes() {
+  let n = FOUR.passe.length; FOUR.passe = [];
+  for (const k of foursActifs()) { n += FOURS[k].dedans.filter(q => q.t >= RECETTES[q.r].four * .6).length; FOURS[k].dedans = []; }
+  for (const a of [heros, ...equipe]) if (a.tient?.k === 'pizza') { n++; a.tient = null; }
+  return n;
+}
+const EN_LETTRES = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+const enLettres = n => EN_LETTRES[n] || String(n);
+const MOTS_RESTES = {
+  marco: n => n > 1 ? [`Il en reste ${enLettres(n)}. Servez-vous, c’est pour vous !`, `${majuscule(enLettres(n))} pizzas de trop ce soir : à table, tout le monde !`, `On ne jette rien chez moi : ${enLettres(n)} pizzas, partagez-les.`]
+    : ['Il en reste une : partagez-la, c’est pour vous.', 'Une pizza de trop : elle est pour l’équipe !'],
+  merci: ['Merci, patron ! Ça, c’est une paye !', 'Vous êtes un chic type, patron.', 'Encore tiède ! Merci, Marco.', 'Ma mère dirait que vous nous gâtez.',
+    'Je la ramène à la maison, les petits vont être contents.', 'Ah, ça fait du bien après une journée pareille !', 'Vous allez nous faire grossir, patron !'],
+};
+function partageRestes() {
+  const n = soir.restes; soir.restes = 0;
+  const pres = equipe.filter(a => !a.rentre); if (!pres.length) return;
+  const qui = pres[Math.floor(Math.random() * pres.length)];
+  const don = [...MOTS_RESTES.marco(n), ...(n > 1 ? MUSE_RESTES.donN : MUSE_RESTES.don1)], merci = [...MOTS_RESTES.merci, ...(n > 1 ? MUSE_RESTES.recuN : MUSE_RESTES.recu1)];
+  bullesEquipe.push({ qui: heros, texte: replique(don), t: 0, duree: 2.6 }, { qui, texte: repliquePour(qui, merci, { femme: estFemme(qui), seul: true }), t: -2.6, duree: 3.2 });
+  for (const a of pres) { changeMoral(a.nom, 1); effets.push({ type: 'texte', txt: '♥', x: a.x, y: a.y - 150, t: 0 }); }
+  journee().partagees = (journee().partagees || 0) + n;
+  soir.apresPartage = soir.t + 5.4;   // le cahier attend la fin des bulles
 }
 function rassembleEmploye(a, dt) {   // appelé par l'IA des employés : true si le soir décide à sa place
   if (!soir || soir.etape === 'nuit') return false;
