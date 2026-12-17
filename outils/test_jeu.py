@@ -906,7 +906,16 @@ def t_fornace(nav):
     # 4. le four fini : prête, on inaugure
     j.js("nouveauJour()"); j.attend("document.querySelector('#carte.ouverte')")
     j.p.locator('#carte.ouverte .boutons button', has_text='Inaugurer').click()
-    j.p.wait_for_timeout(300); j.ferme_cartes()
+    j.p.wait_for_timeout(300)
+    # Giulia, engagée au boui-boui : une carte propose qu'elle suive Marco (choix de Samuel, 17 déc.)
+    j.attend("[...fileCartes, {id: document.querySelector('#carte.ouverte') && 'x'}].some(f => f.id === 'fornaceGiulia') || document.querySelector('#carte.ouverte h2')?.textContent === 'Et Giulia ?'", 5)
+    for _ in range(4):
+        if j.js("document.querySelector('#carte.ouverte h2')?.textContent") == 'Et Giulia ?': break
+        j.p.click('#carte.ouverte .boutons button'); j.p.wait_for_timeout(250)
+    j.capture('fornace-giulia')
+    j.p.locator('#carte.ouverte .boutons button', has_text='Viens avec moi').click(); j.p.wait_for_timeout(300)
+    assert j.js("mutationDe('giulia')?.vers") == 'trattoria', 'Giulia part demain pour La Fornace'
+    j.ferme_cartes()
     assert j.js("etapeFornace() === 'ouverte' && !!S.nouveauxCandidats && affluenceFornace() > 1 && autreRestaurant()?.id === 'pizzeria'"), j.js("[etapeFornace(), S.nouveauxCandidats]")
     j.js("() => { heros.x = PORTE.x + 160; heros.y = SEUIL_RUE + 100; }")
     j.p.wait_for_timeout(1500); j.capture('fornace-ouverte')
@@ -1427,8 +1436,16 @@ def t_suite(nav):
     jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'La table de famille'")
     t = j.js("document.querySelector('#carte p').textContent")
     assert 'bague' in t and 'Turinois' in t, t
-    j.capture('suite-table'); j.ferme_cartes()
+    j.capture('suite-table')
+    # l'écran de fin (choix de Samuel, 17 déc.) : le récit des choix, les chiffres, les fins découvertes
+    j.p.click("#carte.ouverte button:has-text('La fin')"); j.p.wait_for_timeout(300)
+    assert j.js("document.querySelector('#carte.ouverte h2')?.textContent") == 'La table de famille'
+    t = j.js("document.querySelector('#carte .extra.fin').innerText")
+    assert 'Fins découvertes : 1 sur 4' in t and 'bague' in t and 'Turinois' in t and 'clients servis' in t, t
+    assert j.js("[...document.querySelectorAll('#carte .boutons button')].map(b => b.textContent)") == ['Continuer à jouer', 'Nouvelle partie']
+    j.capture('suite-fin-ecran'); j.ferme_cartes()
     assert j.js("S.suite.fin") == 'table'
+    assert 'Fin : La table de famille' in j.js("(sauve(), resumePartie(PARTIE))"), j.js("resumePartie(PARTIE)")
     j.fin()
     # le patron des Boulevards : l'associé de Nino
     j = Partie(nav, '?direct&neuf')
