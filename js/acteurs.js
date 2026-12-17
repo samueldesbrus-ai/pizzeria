@@ -341,10 +341,15 @@ function suit(a, v, dt, accepte = () => true) {
   return !a.chemin?.length;
 }
 
+// Pas de redite (retour de Samuel, 13 déc.) : une réplique dite dans les dix dernières ne revient pas tant qu'il y en a d'autres.
+const dejaDites = [];
 function replique(choix) {
-  const disponibles = choix.filter(texte => texte !== derniereReplique.get(choix));
+  let disponibles = choix.filter(texte => texte !== derniereReplique.get(choix));
+  const neuves = disponibles.filter(texte => !dejaDites.includes(texte)); if (neuves.length) disponibles = neuves;
+  if (!disponibles.length) disponibles = choix;
   const texte = disponibles[Math.floor(Math.random() * disponibles.length)];
   derniereReplique.set(choix, texte);
+  dejaDites.push(texte); if (dejaDites.length > 10) dejaDites.shift();
   return texte;
 }
 

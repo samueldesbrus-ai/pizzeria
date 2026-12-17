@@ -216,7 +216,7 @@ function synchroniseQuartier() {
   }
   zoomQuartier.setAttribute('aria-pressed', String(eloigne));
   if (cible && !action) {
-    const txt = (cible.boutique ? 'Entrer chez ' : 'Saluer · ') + cible.nom;
+    const txt = cible.boutique ? 'Entrer chez ' + cible.nom : estFleuriste(cible) && offreFleuriste() ? 'Basilic ou fleurs · Madame Rose' : 'Saluer · ' + cible.nom;
     if (actionQuartier.textContent !== txt) actionQuartier.textContent = txt;
   }
   const fornace = !enPause && !action && !service && actionFornace();   // Madame Lefèvre, Pujol, l'inauguration (js/fornace.js)
@@ -240,5 +240,6 @@ actionQuartier.onclick = () => {
   else if (marchandProche()) ouvreBoutique('Pietro');
   else if (rueActive && quartier.cible(positionRue())?.boutique) { if (!entrePiece('giuseppe')) ouvreBoutique('Giuseppe'); }
   else if (aServirEpicerie()) servirEpicerie();
+  else if (rueActive && estFleuriste(quartier.cible(positionRue())) && offreFleuriste()) ouvreFleuriste();
   else if (rueActive) quartier.action(positionRue());
 };

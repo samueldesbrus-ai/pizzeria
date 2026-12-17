@@ -389,7 +389,7 @@ addEventListener('pagehide', sauve);
 function reputation() {
   let r = 1 + (a_('cloison') ? .25 : 0);
   for (const it of CATALOGUE) if (it.rep) r += it.rep * (it.place === 'mur' ? (a_(it.id) ? 1 : 0) : S.meubles.filter(m => m.type === it.id).length);
-  return Math.max(.5, r + (typeof repEquipe === 'function' ? repEquipe() : 0) + (S.bonusRep || 0) + (S.noteAccueil || 0) + repTemp.v);
+  return Math.max(.5, r + (typeof repEquipe === 'function' ? repEquipe() : 0) + (S.bonusRep || 0) + (S.noteAccueil || 0) + repTemp.v + (typeof fleursFraiches === 'function' && fleursFraiches() ? BOUQUETS_ROSE.rep : 0));
 }
 const capaciteAchetee = s => s.achats.four4 ? 4 : s.achats.four2 ? 2 : 1;
 const minimumFour = () => RESTAURANT === 'trattoria' || a_('cuisine2') || a_('renovation') ? 2 : 1;

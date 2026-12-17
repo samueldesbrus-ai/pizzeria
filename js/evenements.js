@@ -16,8 +16,15 @@ function annonce(txt) {
 const EVENEMENTS = {
   critique: { poids: 1, ok: () => TABLES.length >= 1,
     debut(e) { e.dur = 240; annonce('Rumeur : un critique gastronomique mange incognito dans le quartier…'); } },
-  touristes: { poids: 1, ok: () => true,
-    debut(e) { e.dur = 40; e.vagues = 0; prochaineArrivee = .5; annonce('Un car de touristes s’arrête devant ta pizzeria !'); } },
+  // Le car de touristes (retour de Samuel, 13 déc. : un car à 22 h, et pas plus de monde qu'avant) : seulement en plein service,
+  // jamais après 20 h 30 ; pendant une minute, les clients arrivent trois fois plus vite, tous touristes (pourboire +1 F) ;
+  // ceux qui ne trouvent pas de place achètent une part de Margherita à emporter (1 F la part, une pizza pour quatre parts).
+  touristes: { poids: 1, ok: () => !!momentDuJour()?.ouvert && heureService < 20 * 60 + 30 && restaurantOuvert(),
+    debut(e) { e.dur = 60; e.assis = 0; e.parts = 0; e.gain = 0; e.prochainePart = 2; MOD.arrivee = 3; prochaineArrivee = .5; annonce('Un car de touristes s’arrête devant ta pizzeria ! Une minute de cohue.'); },
+    fin(e) {
+      MOD.arrivee = 1;
+      if (e.assis || e.parts) annonce(`Le car repart : ${plurielS(e.assis, 'touriste')} à table${e.parts ? `, ${plurielS(e.parts, 'part')} à emporter (+ ${francs(e.gain)})` : ''}.`);
+    } },
   chat: { poids: 1.2, ok: () => true,
     debut(e) { e.dur = 60; chat = { x: bordDeRue(quartierPret() && versBordProche()), y: 1885, etat: 'entre', t: 0, pas: 0, vole: null }; chat.chemin = [{ x: PORTE.x, y: 1885 }, ...trajet({ x: PORTE.x, y: 1872 }, { x: 353, y: 662 })]; annonce('Un chat de gouttière s’est faufilé… surveille la passe !'); },
     fin() { chat = null; } },
@@ -26,12 +33,23 @@ const EVENEMENTS = {
     fin() { musicien = null; musique(false); } },
   pluie: { poids: 1, ok: () => true,
     debut(e) { e.dur = 70; MOD.arrivee = 1.7; MOD.ardoise = 0; pluieSon(true); annonce('Averse sur Paris ! Les passants viennent s’abriter chez toi.'); },
-    fin() { MOD.arrivee = 1; MOD.ardoise = 1; pluieSon(false); } },
+    fin() { MOD.arrivee = 1; MOD.ardoise = 1; pluieSon(false); finAverse = performance.now() / 1000; } },
   sanssou: { poids: 1, ok: () => clients.some(c => c.etat === 'attend' || c.etat === 'mange'),
     debut(e) { e.dur = 120; const c = clients.find(c => c.etat === 'mange') || clients.find(c => c.etat === 'attend'); c.sansSou = true; e.client = c; } },
   lettre: { poids: .8, ok: () => secretsTrouves() < SECRETS.length,
     debut(e) { e.dur = 1; lettreDeNaples(); } },
 };
+// un jour d'averses annoncées, l'averse tombe bien plus souvent (la pluie dont on parle est celle qu'on voit)
+const poidsEvt = k => EVENEMENTS[k].poids * (k === 'pluie' && meteoDuJour() === 'pluie' ? 5 : 1);
+const PART_A_EMPORTER = 1, PARTS_PAR_PIZZA = 4, PARTS_MAX = 12;
+function partAEmporter(e) {   // un touriste sans place : une part à emporter, servie au comptoir de la porte
+  if (e.parts >= PARTS_MAX || TABLES.flatMap(placesJeudi).length) return;
+  if (e.parts % PARTS_PAR_PIZZA === 0) { if (!faisable('margherita')) return; consomme('margherita'); }
+  e.parts++; e.gain += PART_A_EMPORTER;
+  S.argent += PART_A_EMPORTER; noteServi(PART_A_EMPORTER); son('caisse', .3);
+  effets.push({ type: 'texte', txt: `+${francs(PART_A_EMPORTER)} · une part à emporter`, x: PORTE.x, y: 1700, t: 0 });
+  effets.push({ type: 'flash', x: PORTE.x + (Math.random() - .5) * 120, y: 1760, t: 0 });
+}
 const journalEvts = [];   // les événements lancés depuis l'ouverture de la page (lu par les tests)
 function lanceEvt(id) {
   journalEvts.push(id);
@@ -50,13 +68,14 @@ function majEvt(dt) {
     prochainEvt -= dt; if (prochainEvt > 0) return;
     if (forceEvt) { if (EVENEMENTS[forceEvt].ok()) { const f = forceEvt; forceEvt = null; return lanceEvt(f); } prochainEvt = 2; return; }
     const ids = Object.keys(EVENEMENTS).filter(k => k !== dernierEvt && EVENEMENTS[k].ok());
-    let r = Math.random() * ids.reduce((s, k) => s + EVENEMENTS[k].poids, 0);
-    for (const k of ids) { r -= EVENEMENTS[k].poids; if (r <= 0) { lanceEvt(k); break; } }
+    let r = Math.random() * ids.reduce((s, k) => s + poidsEvt(k), 0);
+    for (const k of ids) { r -= poidsEvt(k); if (r <= 0) { lanceEvt(k); break; } }
     return;
   }
   const e = EVT; e.t += dt;
   if (e.id === 'touristes') {
     if (prochaineArrivee > 2.5) prochaineArrivee = 1.2 + Math.random() * 1.5;
+    if (e.t < e.dur && (e.prochainePart -= dt) <= 0) { e.prochainePart = 2.5 + Math.random() * 2; partAEmporter(e); }
     for (const c of clients) if (c.touriste && c.etat !== 'sort' && Math.random() < dt * .25) effets.push({ type: 'flash', x: c.x || 0, y: (c.place ? c.place.table.y - 150 : c.y - 120), t: 0 });
   }
   if (e.id === 'chat' && chat) majChat(dt);
@@ -69,7 +88,7 @@ function majEvt(dt) {
 // un client qui arrive pendant l'événement
 function marqueClient(c) {
   if (!EVT) return;
-  if (EVT.id === 'touristes' && EVT.t < EVT.dur) { c.touriste = true; const k = carteActive().includes('margherita') ? 'margherita' : carteActive()[0]; if (k !== c.commande && faisable(k)) { rend(c.commande); c.qualite = consomme(k); c.commande = k; } }
+  if (EVT.id === 'touristes' && EVT.t < EVT.dur) { c.touriste = true; EVT.assis = (EVT.assis || 0) + 1; const k = carteActive().includes('margherita') ? 'margherita' : carteActive()[0]; if (k !== c.commande && faisable(k)) { rend(c.commande); c.qualite = consomme(k); c.commande = k; } }
   if (EVT.id === 'critique' && !EVT.client && EVT.t > 8) { c.critique = true; EVT.client = c; }
 }
 // le moment où le client paie (ou part fâché)

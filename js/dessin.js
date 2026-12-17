@@ -764,6 +764,10 @@ function calqueSalle(temps, lh, principale, jointure) {
   }
   for (const t of TABLES) {
     const modele = modeleTable(t.m);
+    if (typeof fleursFraiches === 'function' && fleursFraiches() && IMG.bouquet) {   // les fleurs de Madame Rose, au milieu du plateau (derrière les assiettes sur une petite table)
+      const pl = modele.places, bx = pl.reduce((a, p) => a + p.plat[0], 0) / pl.length, by = pl.reduce((a, p) => a + p.plat[1], 0) / pl.length + (pl.length <= 2 ? 6 : 0);
+      L.push({ y: t.y - 59.5, f: () => obj('bouquet', t.x + bx, t.y + by, 30) });
+    }
     if (t.modele === 'lilas2') for (const { x, y, siege } of t.places) L.push({ y: y + 42, f: () => {
       cx.save();
       cx.translate(x, y); cx.scale(siege.miroir ? -1 : 1, 1);

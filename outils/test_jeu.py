@@ -1141,6 +1141,49 @@ def t_saisons(nav):
 
 
 
+def t_coherence(nav):
+    """Retours de Samuel du 13 déc. : la pluie dont on parle est celle qu'on voit, les tables citées existent,
+    le car de touristes amène du monde (et des parts à emporter), Madame Rose vend basilic et bouquets."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    # un jour d'averses annoncées, sans averse en cours : personne ne dit qu'il pleut
+    pluie = j.js("""() => { let jour = 1; while (meteoDuJour(jour) !== 'pluie') jour++; S.jour = jour; heureService = 12 * 60;
+      const avant = meteoVisible(); lanceEvt('pluie'); const pendant = meteoVisible(); return [avant, pendant, poidsEvt('pluie')]; }""")
+    assert pluie == ['gris', 'pluie', 5], pluie
+    assert j.js("() => { S.jour = 1; let j = 1; while (meteoDuJour(j) !== 'soleil') j++; S.jour = j; finAverse = -1e9; EVT = null; heureService = 21 * 60; return meteoVisible() === null; }")
+    # les répliques de service parlent des tables qui existent
+    salle = j.js("""() => { heureService = 12 * 60; const t = TABLES[0], p = t.places[0];
+      p.client = { etat: 'attend', commande: 'margherita', attente: 0 }; const l = motsSalle('serveuse'); p.client = null;
+      return { n: TABLES.length, l, vide: motsSalle('serveuse') }; }""")
+    assert salle['l'] and all('pain' not in x for x in salle['l']), salle
+    if salle['n'] == 1: assert any(x.startswith('La table attend sa Margherita') for x in salle['l']), salle
+    assert all(x.split()[1] in ('table', 'tables') or not x.startswith('La ') or int(x.split()[1]) <= salle['n'] for x in salle['l'] + salle['vide'] if x.startswith('La ')), salle
+    # pas de redite : dix répliques tirées d'une liste de six ne se répètent pas deux fois d'affilée
+    assert j.js("() => { const l = ['a','b','c','d','e','f'], v = []; for (let i = 0; i < 12; i++) v.push(replique(l)); return v.slice(0, 6).length === new Set(v.slice(0, 6)).size; }")
+    # le car de touristes : pas après 20 h 30, et une salle pleine vend des parts à emporter
+    assert j.js("() => { heureService = 21 * 60; return !EVENEMENTS.touristes.ok(); }")
+    car = j.js("""() => { heureService = 12 * 60; EVT = null; for (const k of Object.keys(reserve())) reserve()[k].maison = 40;
+      for (const t of TABLES) for (const p of t.places) p.client ||= { etat: 'mange', commande: 'margherita' };
+      lanceEvt('touristes'); const avant = S.argent; for (let i = 0; i < 6; i++) partAEmporter(EVT);
+      const r = { parts: EVT.parts, gain: S.argent - avant, mod: MOD.arrivee }; finEvt(); return r; }""")
+    assert car['parts'] == 6 and abs(car['gain'] - 6) < .01 and car['mod'] == 3, car
+    # Madame Rose : le basilic va dans la réserve, les bouquets sur les tables (réputation)
+    rose = j.js("""() => { for (const t of TABLES) for (const p of t.places) if (p.client && !p.client.x) p.client = null;
+      S.argent = 50; S.fleuriste = null; const leg = reserve().legumes.maison, rep = reputation();
+      ouvreFleuriste(); return { leg, rep, choix: [...document.querySelectorAll('#carte.ouverte .boutons button')].map(b => b.textContent) }; }""")
+    assert len(rose['choix']) == 3, rose
+    j.p.click('#carte.ouverte .boutons button >> nth=0'); j.p.wait_for_timeout(300)
+    assert j.js("() => reserve().legumes.maison") == rose['leg'] + 6
+    assert j.js("() => !offreFleuriste()")
+    j.js("() => { S.fleuriste = null; ouvreFleuriste(); }")
+    j.p.click('#carte.ouverte .boutons button >> nth=1'); j.p.wait_for_timeout(300)
+    assert j.js("() => fleursFraiches() && S.fleurs === S.jour + 2")
+    assert abs(j.js("() => reputation()") - rose['rep'] - .1) < .001
+    j.js("() => { heros.x = TABLES[0].x; heros.y = TABLES[0].y + 120; }")
+    j.p.wait_for_timeout(600); j.capture('coherence-bouquets')
+    j.fin()
+
+
 def jusqua_carte(j, js_cond, secondes=5):
     """Ferme les cartes d'une seule touche (ellipses de saison…) jusqu'à celle qu'on attend."""
     for _ in range(int(secondes * 4)):
