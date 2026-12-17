@@ -61,7 +61,7 @@ function maj(dt) {
   }
   quiPetrit = 0;
   if (RESTAURANT === 'trattoria') serviceTrattoria();
-  travaille(heros, dt);
+  if (!trattoriaFermee()) travaille(heros, dt);   // La Fornace pas encore ouverte : pas de pâte au plan (retour de Samuel, 13 déc.)
   if (RESTAURANT !== 'trattoria') servir(heros);
   for (const a of equipe) { ia(a, dt); travaille(a, dt); servir(a); }
   majAccueil(dt);

@@ -222,6 +222,7 @@ function dessineRueFace(temps) {
   figures.push({ y: BARRIERE.y, f: () => dessineBarriere(temps) });
   figures.push(...trottoir);
   if (typeof figuresCommercants === 'function') figuresCommercants(figures);   // Raymond, Carmela, Lulu, Germaine, Saïd (js/commercants.js)
+  figuresFornace(figures, temps, true);   // Madame Lefèvre devant la porte, le temps de la visite (js/fornace.js)
   figuresDecor(figures);
   figures.sort((a, b) => a.y - b.y);
   figuresDeNuit(() => figures.forEach(o => o.f()));
