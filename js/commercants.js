@@ -10,10 +10,13 @@
 // La rue se souvient (S.rue, commun aux deux maisons) : chaque choix change les répliques et a ses effets.
 
 const COMMERCANTS_A = [   // tranche de la rue A et place dans la tranche (devant sa boutique) ; tard : ferme à 22 h 30
+  // Deux seulement sur le trottoir (choix de Samuel, 17 déc. : « deux par rue, vrais échanges ») : Raymond (la notoriété) et Saïd
+  // (le dépannage, le troc). Carmela, Lulu et Germaine restent dans leur boutique (dedans: true) : leurs affaires passent
+  // par le café de Raymond, qui fait la commission (porteurAffaire).
   { id: 'raymond', nom: 'Raymond', boutique: 'Café des Acacias', tranche: 0, x: 600, tard: true },
-  { id: 'carmela', nom: 'Carmela', boutique: 'Épicerie italienne', tranche: 1, x: 1000 },
-  { id: 'lulu', nom: 'Lulu', boutique: 'Garage vélos', tranche: 2, x: 1240 },
-  { id: 'germaine', nom: 'Germaine', boutique: 'Bistrot du marché', tranche: 4, x: 1110 },
+  { id: 'carmela', nom: 'Carmela', boutique: 'Épicerie italienne', tranche: 1, x: 1000, dedans: true },
+  { id: 'lulu', nom: 'Lulu', boutique: 'Garage vélos', tranche: 2, x: 1240, dedans: true },
+  { id: 'germaine', nom: 'Germaine', boutique: 'Bistrot du marché', tranche: 4, x: 1110, dedans: true },
   { id: 'said', nom: 'Saïd', boutique: 'l’épicerie du coin', tranche: 5, x: 1000, tard: true },
 ].map(c => ({ ...c, y: SEUIL_RUE + 34, dir: 0, tour: 0 }));
 for (const c of COMMERCANTS_A) c.x += origineTranche(c.tranche);
@@ -23,7 +26,7 @@ function rueMemoire() { return S.rue ||= { choix: {}, attente: null, derniere: 0
 const choixRue = id => rueMemoire().choix[id];
 const dansRueA = () => rueFaceActive() && heros.y >= SEUIL_RUE && !dansPiece;
 const commercantOuvert = c => !nuitDehors() || (c.tard && heureService < 22 * 60 + 30);
-const commercantsVisibles = () => rueFaceActive() ? COMMERCANTS_A.filter(c => IMG[c.id] && commercantOuvert(c)) : [];
+const commercantsVisibles = () => rueFaceActive() ? COMMERCANTS_A.filter(c => !c.dedans && IMG[c.id] && commercantOuvert(c)) : [];
 function commercantProche() {
   if (!dansRueA() || virage) return null;
   return commercantsVisibles().find(c => Math.abs(heros.x - c.x) < 110 && Math.abs(heros.y - c.y) < 120) || null;
@@ -163,7 +166,8 @@ function dimancheDeCourse() {   // le Grand Prix des Acacias : le premier dimanc
   return S.jour >= j - 4 && S.jour < j ? j : null;
 }
 const affaireDe = id => AFFAIRES_A.find(a => a.id === id);
-function affaireEnAttente(qui) { if (!fornaceOuverte()) return null; const a = rueMemoire().attente; return a && affaireDe(a.id)?.qui === qui ? affaireDe(a.id) : null; }
+const porteurAffaire = a => COMMERCANTS_A.find(c => c.id === a.qui)?.dedans ? 'raymond' : a.qui;   // resté dans sa boutique : Raymond fait la commission
+function affaireEnAttente(qui) { if (!fornaceOuverte()) return null; const a = rueMemoire().attente, af = a && affaireDe(a.id); return af && porteurAffaire(af) === qui ? af : null; }
 
 function majCommercants(dt) {
   if (!rueFaceActive()) return;
@@ -182,7 +186,8 @@ function majCommercants(dt) {
 }
 function ouvreAffaire(a) {
   const c = COMMERCANTS_A.find(c => c.id === a.qui), r = rueMemoire();
-  CARTES.affaireRue = { sur: `${c.boutique} · ${c.nom}`, titre: a.titre, texte: a.texte, perso: c.id };
+  const commission = c.dedans ? `Raymond, derrière son zinc : « ${c.nom} est passé${c.id === 'lulu' ? '' : 'e'} au café, ${c.id === 'lulu' ? 'il' : 'elle'} te fait dire ceci. »\n` : '';
+  CARTES.affaireRue = { sur: `${c.boutique} · ${c.nom}`, titre: a.titre, texte: commission + a.texte, perso: c.id };
   carte('affaireRue', a.choix.filter(([, , , , prix]) => !prix || S.argent >= prix).map(([txt, cle, suite, relance, prix]) => ({ txt, act() {
     r.attente = null;
     if (cle === null) r.plusTard[a.id] = S.jour + (relance || 7);
@@ -273,11 +278,26 @@ function ouvreDepannage() {
   } })), { txt: ks.length ? 'Rien, merci' : 'Tant pis', act() {} }], true);
 }
 
+// ---------------- le troc avec Saïd (hors service) : une Margherita pour son déjeuner contre des légumes ----------------
+// Choix de Samuel du 17 déc. (« vrais échanges ») : proposé quand les légumes de la trattoria baissent, une fois par jour.
+const TROC_SAID = { legumes: 6 };
+const trocPossible = c => c?.id === 'said' && fornaceOuverte() && RESTAURANT === 'trattoria' && !enServiceRue() && !nuitDehors()
+  && rueMemoire().troc !== S.jour && stockDe('legumes') < 15 && faisable('margherita') && stockDe('legumes') + TROC_SAID.legumes <= placeReserve();
+function troqueSaid() {
+  const c = COMMERCANTS_A.find(c => c.id === 'said');
+  for (const [k, n] of Object.entries(COMPOSITION.margherita)) { const st = reserve()[k], it = Math.min(n, st.italie); st.italie -= it; st.maison -= n - it; }
+  range('legumes', TROC_SAID.legumes, 'maison'); rueMemoire().troc = S.jour; sauve(); son('caisse', .25);
+  bullesEquipe.push({ qui: heros, texte: 'Une Margherita contre tes légumes ?', t: 0, duree: 2.4 },
+    { qui: c, texte: 'Marché conclu ! Six portions, du jardin de mon cousin.', t: -2.4, duree: 3.4 });
+  annonce(`Saïd · une Margherita contre ${TROC_SAID.legumes} portions de légumes, rangées dans la réserve.`);
+}
+
 // ---------------- le bouton d'action dans la rue A ----------------
 function actionRueA() {   // le texte du bouton, ou '' ; Marco près d'un commerçant
   const c = commercantProche(); if (!c) return '';
   if (depannagePossible(c)) return 'Dépannage · Saïd';
   if (affaireEnAttente(c.id) && !enServiceRue() && !nuitDehors()) return 'Parler à ' + c.nom;
+  if (trocPossible(c)) return 'Troc · Saïd';
   return 'Saluer · ' + c.nom;
 }
 function agitRueA() {
@@ -285,6 +305,7 @@ function agitRueA() {
   const a = affaireEnAttente(c.id);
   if (depannagePossible(c)) ouvreDepannage();
   else if (a && !enServiceRue() && !nuitDehors()) ouvreAffaire(a);
+  else if (trocPossible(c)) troqueSaid();
   else salueCommercant(c);
   return true;
 }

@@ -14,16 +14,10 @@ const COMMERCES = [
     ['Bonjour, Madame Rose !', 'Bonjour, Marco. Du basilic pour le service ?'],
     ['Elles sont belles, vos fleurs.', 'Tiens, prends un bouquet pour tes tables.'],
   ] },
-  { x: 1925, nom: 'Le boulanger', perso: 'ouvrier', bonjour: [
-    ['Bonjour, Marcel ! Ça sent bon, par ici.', 'La première fournée est sortie !'],
-    ['Comment va le quartier ce matin ?', 'Tout le monde est passé pour une baguette.'],
-  ] },
-  { x: 2600, nom: 'Giuseppe', perso: 'moustachu', boutique: true, bonjour: [   // l'épicier et sa charrette : on y fait les courses
+  // Giuseppe tient la boutique de l'ancienne couturière (choix de Samuel, 17 déc.) ; le boulanger et la couturière ne sont plus
+  // dehors : deux commerçants par rue, avec de vrais échanges (Madame Rose : fleurs ou basilic ; Giuseppe : les courses).
+  { x: 2345, nom: 'Giuseppe', perso: 'moustachu', boutique: true, bonjour: [   // devant sa porte : on y fait les courses
     ['Bonjour, Giuseppe !', 'Marco ! Tout est arrivé de Naples ce matin.'],
-  ] },
-  { x: 2345, nom: 'La couturière', perso: 'jeunefemme', bonjour: [
-    ['Bonjour, Madeleine !', 'Marco ! J’ai recousu le bouton de ton tablier.'],
-    ['Vous avez encore de l’ouvrage ?', 'Un pantalon, trois ourlets et une robe pour dimanche.'],
   ] },
 ];
 const borne = (v, min, max) => Math.min(Math.max(v, min), max);
@@ -106,6 +100,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     const bas = .735, hauteur = 801;
     cx.drawImage(fond, fond.width * .169, 0, fond.width * .616, fond.height * bas,
       1080, SEUIL_RUE - hauteur, DEVANTURES.trattoria - 1080, hauteur);
+    if (typeof devantureGiuseppe === 'function') devantureGiuseppe(cx);   // l'épicerie de Giuseppe, chez l'ancienne couturière (js/decor.js)
     if (typeof devantureLilasDeNuit === 'function') devantureLilasDeNuit(cx, fond);   // la nuit : rideaux de fer, rideaux tirés aux fenêtres
     const atlas = img['balcons-lilas'];
     if (!atlas || nuitDehors()) return;   // la nuit, plus personne au balcon
