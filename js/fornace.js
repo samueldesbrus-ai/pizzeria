@@ -82,31 +82,40 @@ function matinFornace() {   // appelé par nouveauJour ; rend une phrase pour l'
 }
 
 // ---------------- la porte, depuis la rue ----------------
+// Retour de Samuel (13 déc.) : on ne visite pas seul. Madame Lefèvre attend devant la porte ; elle ouvre et fait visiter,
+// et la porte se referme quand Marco ressort sans avoir signé. Les clés ne sont à Marco qu'au bail.
 const visiteOuverte = () => !nuitDehors() && !(typeof soir !== 'undefined' && soir);
+const visiteAccompagnee = () => etapeFornace() === 'visite' && S.fornace.accompagne === S.jour && visiteOuverte();
 function peutEntrerFornace() {
   const etape = etapeFornace();
-  return etape === 'ouverte' || ((etape === 'travaux' || etape === 'prete') && !nuitDehors()) || (etape === 'visite' && visiteOuverte());
+  return etape === 'ouverte' || ((etape === 'travaux' || etape === 'prete') && !nuitDehors()) || visiteAccompagnee();
 }
 function porteFornace() {   // Marco pousse la porte de La Fornace : true s'il peut entrer, sinon une bulle
   if (peutEntrerFornace()) return true;
   const etape = etapeFornace();
   if (bullesEquipe.some(b => b.qui === heros)) return false;
   const l = etape === 'fermee' ? ['« Bail à céder. S’adresser à Madame Lefèvre. »', 'Une trattoria fermée… Quand le boui-boui tournera bien, qui sait.', 'Un four pareil, éteint. Quel gâchis.']
-    : etape === 'visite' ? ['Madame Lefèvre fait visiter en journée.'] : ['Le chantier est fermé pour la nuit.'];
+    : etape === 'visite' ? (visiteOuverte() ? ['C’est fermé à clé. Madame Lefèvre attend devant.', 'Madame Lefèvre a les clés.'] : ['Madame Lefèvre fait visiter en journée.'])
+    : ['Le chantier est fermé pour la nuit.'];
   bullesEquipe.push({ qui: heros, texte: l[Math.floor(Math.random() * l.length)], t: 0, duree: 2.8 });
   return false;
 }
 
 // ---------------- dans la salle : Madame Lefèvre, puis Pujol ----------------
 const PNJ_FORNACE = { x: 640, y: 1460 };
+const LEFEVRE_DEHORS = { x: PORTE.x + 150, y: SEUIL_RUE + 40, dehors: true };   // sur le trottoir, à droite de la porte
 function pnjFornace() {
   const etape = etapeFornace();
   if (RESTAURANT !== 'trattoria' || dansPiece) return null;
-  if (etape === 'visite') return { nom: LEFEVRE, titre: 'Madame Lefèvre', ...PNJ_FORNACE };
+  if (etape === 'visite') {
+    if (visiteAccompagnee()) return { nom: LEFEVRE, titre: 'Madame Lefèvre', ...PNJ_FORNACE };
+    return visiteOuverte() && rueFaceActive() ? { nom: LEFEVRE, titre: 'Madame Lefèvre', ...LEFEVRE_DEHORS } : null;
+  }
   if (etape === 'travaux' || etape === 'prete') return { nom: PUJOL, titre: 'Pujol · le fumiste', ...PNJ_FORNACE };
   return null;
 }
-const presDuPnj = p => p && heros.y < SEUIL_RUE && Math.hypot(heros.x - p.x, (heros.y - p.y) * 1.3) < 170;
+const presDuPnj = p => p && (p.dehors ? heros.y >= SEUIL_RUE && !virage && Math.abs(heros.x - p.x) < 140 && Math.abs(heros.y - p.y) < 130
+  : heros.y < SEUIL_RUE && Math.hypot(heros.x - p.x, (heros.y - p.y) * 1.3) < 170);
 function actionFornace() {   // le texte du bouton d'action, ou ''
   const p = pnjFornace(); if (!presDuPnj(p)) return '';
   const etape = etapeFornace();
@@ -117,12 +126,20 @@ function actionFornace() {   // le texte du bouton d'action, ou ''
 function agitFornace() {
   const p = pnjFornace(); if (!presDuPnj(p)) return false;
   const etape = etapeFornace();
-  if (etape === 'visite') carteBail();
+  if (etape === 'visite') p.dehors ? carteVisite() : carteBail();
   else if (etape === 'prete') inaugureFornace();
   else carteTravaux();
   return true;
 }
 
+function carteVisite() {   // devant la porte : Madame Lefèvre ouvre et fait visiter
+  CARTES.fornaceAccueil = { sur: 'Rue des Acacias', titre: 'Madame Lefèvre', perso: LEFEVRE,
+    texte: '« Ah, Monsieur Marco ! » Elle sort un trousseau de son sac. « Je vous fais le tour ? Ne faites pas attention à la poussière : le four, lui, n’a rien perdu. »' };
+  carte('fornaceAccueil', [{ txt: 'Visiter avec elle', act() {
+    S.fornace.accompagne = S.jour; partageFornace(); son('porte', .4);
+    annonce('Madame Lefèvre déverrouille la porte du 19. Entre, elle te suit.');
+  } }, { txt: 'Plus tard' }], true);
+}
 function carteBail() {
   const prix = FORNACE_PRIX.pasDePorte, manque = Math.ceil((prix - S.argent) * 2) / 2;
   CARTES.fornaceBail = { sur: 'La visite', titre: 'Le bail de La Fornace', perso: LEFEVRE,
@@ -214,6 +231,11 @@ function appliqueEnseigneFornace() {
 }
 function majFornace() {   // à chaque image
   appliqueEnseigneFornace();
+  // la visite finie sans bail : Marco ressort, Madame Lefèvre referme derrière lui et reprend sa place sur le trottoir
+  if (RESTAURANT === 'trattoria' && etapeFornace() === 'visite' && S.fornace.accompagne) {
+    if (heros.y < SEUIL_RUE) S.fornace.entre = 1;
+    else if (S.fornace.entre || S.fornace.accompagne !== S.jour) { delete S.fornace.accompagne; delete S.fornace.entre; partageFornace(); }
+  }
 }
 
 // ---------------- le dessin ----------------
@@ -223,11 +245,11 @@ function voileFornace() {   // la salle pas encore ouverte : poussière sur les 
   if (!k) return;
   cx.fillStyle = `rgba(120,108,92,${k})`; cx.fillRect(0, 0, LARGEUR_TRATTORIA, SEUIL_RUE);
 }
-function figuresFornace(L, temps) {   // Madame Lefèvre ou Pujol, dans la salle
-  const p = pnjFornace(); if (!p || !IMG[p.nom]) return;
+function figuresFornace(L, temps, dehors = false) {   // Madame Lefèvre ou Pujol, dans la salle ; Madame Lefèvre sur le trottoir (dehors)
+  const p = pnjFornace(); if (!p || !IMG[p.nom] || !!p.dehors !== dehors) return;
   const a = pnjFornace.acteur ||= acteur(p.nom, p.x, p.y);
   a.nom = p.nom; a.x = p.x; a.y = p.y;
-  a.dir = heros.y < SEUIL_RUE ? dirDe(heros.x - p.x, heros.y - p.y) : 0;
+  a.dir = (heros.y < SEUIL_RUE) !== !!p.dehors ? dirDe(heros.x - p.x, heros.y - p.y) : 0;
   L.push({ y: p.y, f: () => {
     dessineActeur(a, temps);
     texte(p.titre, p.x, p.y + 30, 18, '#fbf1de', '#4a2a18');
