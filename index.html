@@ -47,6 +47,28 @@
   #carnet .article.secret { background: rgba(184,54,42,.08); border-style: dashed; }
   #indice { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 28px); left: 0; right: 0; text-align: center;
     pointer-events: none; font-size: 16px; color: var(--creme); text-shadow: 0 2px 3px #000; transition: opacity .6s; }
+  #fiche { position: fixed; left: 8px; bottom: calc(env(safe-area-inset-bottom) + 12px); width: min(calc(100vw - 104px), 330px); z-index: 4;
+    background: var(--creme); border: 2px solid var(--brun); border-radius: 14px; padding: 8px 10px 8px; box-shadow: 0 4px 0 rgba(0,0,0,.3); font-size: 14px; }
+  #fiche[hidden] { display: none; }
+  #fiche .fermer { position: absolute; top: 0; right: 0; width: 44px; height: 44px; font: inherit; font-size: 26px; line-height: 1; background: none; border: 0; color: var(--brun); cursor: pointer; }
+  #fiche .tete { display: flex; gap: 8px; align-items: flex-start; padding-right: 30px; }
+  #fiche canvas { width: 54px; height: 65px; flex: none; }
+  #fiche h3 { margin: 0; font-size: 18px; }
+  #fiche .metier { font-size: 12px; color: var(--rouge); letter-spacing: .04em; }
+  #fiche .etat { font-style: italic; margin-top: 2px; }
+  #fiche .moral-l { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 2px; }
+  #fiche .jauge { width: 56px; height: 8px; border: 1.5px solid var(--brun); border-radius: 99px; overflow: hidden; background: #fffaf0; }
+  #fiche .jauge i { display: block; height: 100%; width: calc(var(--m, .5) * 100%); background: #d9a441; }
+  #fiche .jauge.haut i { background: var(--vert); } #fiche .jauge.bas i { background: var(--rouge); }
+  #fiche .lien { font-size: 12px; color: var(--vert); margin-top: 1px; }
+  #fiche .caractere { margin: 6px 0; font-size: 13px; line-height: 1.3; }
+  #fiche .phrases { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #fiche .phrases button { min-height: 44px; font: inherit; font-size: 14px; font-weight: bold; color: var(--brun); background: #fffaf0; border: 1.5px solid var(--brun); border-radius: 10px; padding: 3px 4px; cursor: pointer; line-height: 1.1; }
+  #fiche .phrases button small { display: block; font-weight: normal; font-size: 10.5px; opacity: .8; }
+  #fiche .phrases button:disabled { opacity: .45; }
+  #fiche .attente { font-size: 12px; min-height: 0; margin-top: 4px; text-align: center; }
+  #fiche .attente:empty { display: none; }
+  body:has(#fiche:not([hidden])) #alertes, body:has(#fiche:not([hidden])) #ouvrir { visibility: hidden; }
   #carte { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(30,15,5,.55); z-index: 5; }
   #carte.ouverte { display: flex; }
   #carte .c { width: min(86vw, 380px); background: var(--creme); border: 3px solid var(--brun); border-radius: 16px;
@@ -246,6 +268,10 @@
 <div id="indice">Glisse le doigt pour déplacer Marco</div>
 <div id="carte" role="dialog" aria-modal="true" aria-labelledby="titre-carte"><div class="c"><div class="sur"></div><h2 id="titre-carte"></h2><canvas width="220" height="260"></canvas><p></p><div class="boutons"></div></div></div>
 <div id="alertes" aria-live="polite"></div>
+<div id="fiche" role="dialog" aria-label="Fiche de l’employé" hidden><button class="fermer" type="button" aria-label="Fermer la fiche">×</button>
+  <div class="tete"><canvas width="90" height="108"></canvas><div><h3></h3><div class="metier"></div><div class="etat"></div>
+  <div class="moral-l"><span class="jauge"><i></i></span><span class="moral"></span></div><div class="lien" hidden></div></div></div>
+  <p class="caractere"></p><div class="phrases"></div><div class="attente" aria-live="polite"></div></div>
 <button id="btn-carnet" aria-label="Carnet du patron"><span>Carnet</span></button>
 <div id="carnet" role="dialog" aria-modal="true" aria-labelledby="titre-carnet"><div class="feuille">
   <div class="entete"><b id="titre-carnet">Carnet du patron</b><span class="solde"></span><button class="parties-btn">Parties</button><button class="fermer" aria-label="Fermer">×</button></div>
@@ -263,41 +289,42 @@
   <div class="transfert" hidden><p></p><textarea rows="5" spellcheck="false" autocomplete="off" aria-label="Code de la partie"></textarea><div class="boutons"><button class="ok">Copier</button><button class="annuler">Fermer</button></div></div></div>
 <div id="charge">Mamma mia… on allume le four</div>
 <!-- le jeu : scripts classiques qui partagent la même portée, chargés dans cet ordre -->
-<script defer src="js/quartier.js?v=20261213h"></script>
-<script defer src="js/base.js?v=20261213h"></script>
-<script defer src="js/medias.js?v=20261213h"></script>
-<script defer src="js/ecran.js?v=20261213h"></script>
-<script defer src="js/chemins.js?v=20261213h"></script>
-<script defer src="js/acteurs.js?v=20261213h"></script>
-<script defer src="js/candidats.js?v=20261213h"></script>
-<script defer src="js/postes.js?v=20261213h"></script>
-<script defer src="js/carnet.js?v=20261213h"></script>
-<script defer src="js/equipe.js?v=20261213h"></script>
-<script defer src="js/paroles.js?v=20261213h"></script>
-<script defer src="js/saisons.js?v=20261213h"></script>
-<script defer src="js/boucle.js?v=20261213h"></script>
-<script defer src="js/journee.js?v=20261213h"></script>
-<script defer src="js/maisons.js?v=20261213h"></script>
-<script defer src="js/personnel.js?v=20261213h"></script>
-<script defer src="js/reserve.js?v=20261213h"></script>
-<script defer src="js/economie.js?v=20261213h"></script>
-<script defer src="js/gestionnaire.js?v=20261213h"></script>
-<script defer src="js/paliers.js?v=20261213h"></script>
-<script defer src="js/evenements.js?v=20261213h"></script>
-<script defer src="js/epicerie.js?v=20261213h"></script>
-<script defer src="js/histoire.js?v=20261213h"></script>
-<script defer src="js/dessin.js?v=20261213h"></script>
-<script defer src="js/rue.js?v=20261213h"></script>
-<script defer src="js/ruefront.js?v=20261213h"></script>
-<script defer src="js/commercants.js?v=20261213h"></script>
-<script defer src="js/decor.js?v=20261213h"></script>
-<script defer src="js/pieces.js?v=20261213h"></script>
-<script defer src="js/fornace.js?v=20261213h"></script>
-<script defer src="js/ouverture.js?v=20261213h"></script>
-<script defer src="js/fil.js?v=20261213h"></script>
-<script defer src="js/suite.js?v=20261213h"></script>
-<script defer src="js/envie.js?v=20261213h"></script>
-<script defer src="js/demarrage.js?v=20261213h"></script>
-<script defer src="js/accueil.js?v=20261213h"></script>
+<script defer src="js/quartier.js?v=20261217a"></script>
+<script defer src="js/base.js?v=20261217a"></script>
+<script defer src="js/medias.js?v=20261217a"></script>
+<script defer src="js/ecran.js?v=20261217a"></script>
+<script defer src="js/chemins.js?v=20261217a"></script>
+<script defer src="js/acteurs.js?v=20261217a"></script>
+<script defer src="js/candidats.js?v=20261217a"></script>
+<script defer src="js/postes.js?v=20261217a"></script>
+<script defer src="js/carnet.js?v=20261217a"></script>
+<script defer src="js/equipe.js?v=20261217a"></script>
+<script defer src="js/paroles.js?v=20261217a"></script>
+<script defer src="js/fiche.js?v=20261217a"></script>
+<script defer src="js/saisons.js?v=20261217a"></script>
+<script defer src="js/boucle.js?v=20261217a"></script>
+<script defer src="js/journee.js?v=20261217a"></script>
+<script defer src="js/maisons.js?v=20261217a"></script>
+<script defer src="js/personnel.js?v=20261217a"></script>
+<script defer src="js/reserve.js?v=20261217a"></script>
+<script defer src="js/economie.js?v=20261217a"></script>
+<script defer src="js/gestionnaire.js?v=20261217a"></script>
+<script defer src="js/paliers.js?v=20261217a"></script>
+<script defer src="js/evenements.js?v=20261217a"></script>
+<script defer src="js/epicerie.js?v=20261217a"></script>
+<script defer src="js/histoire.js?v=20261217a"></script>
+<script defer src="js/dessin.js?v=20261217a"></script>
+<script defer src="js/rue.js?v=20261217a"></script>
+<script defer src="js/ruefront.js?v=20261217a"></script>
+<script defer src="js/commercants.js?v=20261217a"></script>
+<script defer src="js/decor.js?v=20261217a"></script>
+<script defer src="js/pieces.js?v=20261217a"></script>
+<script defer src="js/fornace.js?v=20261217a"></script>
+<script defer src="js/ouverture.js?v=20261217a"></script>
+<script defer src="js/fil.js?v=20261217a"></script>
+<script defer src="js/suite.js?v=20261217a"></script>
+<script defer src="js/envie.js?v=20261217a"></script>
+<script defer src="js/demarrage.js?v=20261217a"></script>
+<script defer src="js/accueil.js?v=20261217a"></script>
 </body>
 </html>

@@ -80,7 +80,7 @@ function maj(dt) {
   majPieces(dt);
   majFornace();   // le nom choisi passe sur l'enseigne (js/fornace.js)
   majOuverture();
-  majBullesEquipe(dt); majBavardages(dt);
+  majBullesEquipe(dt); majBavardages(dt); majFiche(dt);
   if (S.vus.encaisse) avanceJournee(dt);
   majReserve(dt);
   S.heureService = heureService;

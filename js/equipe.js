@@ -80,7 +80,7 @@ function va(a, but, dt) {
     a.chemin = trajet(a, but, true);
   }
   if (!a.chemin) { a.bouge = false; return false; }
-  return suit(a, role(a).v * moralEquipe(), dt);
+  return suit(a, role(a).v * moralEquipe() * entrain(a), dt);   // entrain : le moral et les mots du patron (js/fiche.js)
 }
 function ia(a, dt) {
   const r = role(a); a.t += dt;
@@ -145,7 +145,7 @@ function ia(a, dt) {
   if (poste) but = posteLibre(poste, a);
   const arrive = va(a, but, dt);
   a.poste = arrive && poste ? poste : null; if (a.poste) a.dir = POSTES[poste][0].dir;
-  const d = distraction(r);   // Nanard ne s'endort qu'hors service (js/candidats.js)
+  const d = distraction(r) * facteurDistrait(a);   // le moral, « Recadrer » (js/fiche.js)   // Nanard ne s'endort qu'hors service (js/candidats.js)
   if (!arrive && a.bouge && d && Math.random() < d * dt * .25) {
     a.pause = 1.6;
     const mots = MOTS_DISTRAITS[a.nom];

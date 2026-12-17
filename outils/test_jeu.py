@@ -1244,6 +1244,51 @@ def t_avis(nav):
     assert 0 < r['unFache'] < .05, ('un client fâché pèse, sans tout effacer', r)
     assert r['lent'] < 0, ('une vraie attente fait baisser l\'étoile', r)
 
+
+def t_fiche(nav):
+    """Toucher un employé ouvre sa fiche (caractère, état, moral) ; les quatre phrases ont un effet ; Bavarder fait parler Giulia."""
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes(); j.p.wait_for_timeout(600)
+    pos = j.js("""() => { const g = equipe.find(a => a.nom === 'giulia'); heros.x = g.x - 160; heros.y = g.y;
+      return [(g.x - cam.x) * zoom, (g.y - 80 - cam.y) * zoom]; }""")
+    j.p.wait_for_timeout(200)
+    pos = j.js("() => { const g = equipe.find(a => a.nom === 'giulia'); return [(g.x - cam.x) * zoom, (g.y - 80 - cam.y) * zoom]; }")
+    j.p.mouse.click(pos[0], pos[1])
+    j.attend("!document.querySelector('#fiche').hidden", 3)
+    assert j.js("document.querySelector('#fiche h3').textContent") == 'Giulia'
+    assert 'Vespa' in j.js("document.querySelector('#fiche .caractere').textContent")
+    assert j.js("document.querySelector('#fiche .etat').textContent"), 'pas d’état'
+    assert j.js("document.querySelectorAll('#fiche .phrases button').length") == 4
+    j.capture('fiche-giulia')
+    # Féliciter : le moral monte, Marco et Giulia se répondent en bulles, puis il faut attendre
+    j.p.click('#fiche .phrases button[data-id="felicite"]')
+    r = j.js("() => [moralDe('giulia'), bullesEquipe.length, document.querySelector('#fiche .phrases button').disabled]")
+    assert r == [7, 2, True], r
+    j.p.wait_for_timeout(2800); j.capture('fiche-bulles')
+    # une seconde fois le même jour : plus d'effet
+    j.js("() => { const g = equipe.find(a => a.nom === 'giulia'); g.dernierMot = -999; }")
+    j.p.wait_for_timeout(500)
+    j.p.click('#fiche .phrases button[data-id="felicite"]')
+    assert j.js("moralDe('giulia')") == 7
+    # Recadrer : plus de distraction pendant deux minutes, le moral baisse
+    j.js("() => { const g = equipe.find(a => a.nom === 'giulia'); g.dernierMot = -999; }"); j.p.wait_for_timeout(500)
+    j.p.click('#fiche .phrases button[data-id="recadre"]')
+    r = j.js("() => { const g = equipe.find(a => a.nom === 'giulia'); return [moralDe('giulia'), facteurDistrait(g), entrain(g) > 1]; }")
+    assert r == [5, 0, True], r
+    # Bavarder au calme : Giulia parle (ses fils avancent par ligneGiulia)
+    e0 = j.js("() => { heureService = 15 * 60; const g = equipe.find(a => a.nom === 'giulia'); g.dernierMot = -999; return etatGiulia().echanges; }")
+    j.p.wait_for_timeout(500)
+    if j.js("momentParole()") == 'service': j.js("() => { S.moments = null; }")
+    j.p.click('#fiche .phrases button[data-id="bavarde"]')
+    assert j.js("etatGiulia().echanges") >= e0 + (1 if j.js("momentParole()") != 'service' else 0)
+    # le matin suivant, le moral revient vers le neutre
+    assert j.js("() => { S.moral.giulia = 9; matinMoral(); return S.moral.giulia; }") == 8
+    # la croix ferme ; toucher ailleurs ferme aussi
+    j.p.click('#fiche .fermer'); assert j.js("document.querySelector('#fiche').hidden")
+    j.p.mouse.click(pos[0], pos[1]); j.attend("!document.querySelector('#fiche').hidden", 3)
+    j.p.mouse.click(20, 400); assert j.js("document.querySelector('#fiche').hidden")
+    j.fin()
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':

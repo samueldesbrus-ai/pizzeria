@@ -33,6 +33,7 @@ Pas de module : les scripts de `js/` sont classiques, partagent la même portée
 | `postes.js` | Travail aux postes, service, chantiers, cartes pédagogiques. |
 | `carnet.js` | Carnet du patron, pose libre, déplacer / améliorer / revendre. |
 | `candidats.js` | Les dix nouveaux candidats (rôles, carte d'embauche, portraits d'emprunt, « part à »). |
+| `fiche.js` | La fiche d'un employé qu'on touche : caractère, état, moral, quatre phrases. |
 | `equipe.js` | Guidage du premier service, employés, joueur automatique. |
 | `boucle.js` | `maj(dt)` : une image de jeu. |
 | `evenements.js` | Événements aléatoires. |
@@ -408,3 +409,13 @@ Bilan du 13 déc. (https://claude.ai/artifact/D4MzRnrC8mcvHBv1mmgdhs) : le pilot
 - Les cinq parties (`PARTIES`) : 1 le boui-boui (1er juin) ; 2 La Fornace, à l'inauguration → juillet ; 3 le triporteur, après la carte « Fin de la première saison » (`saisonFinie`, js/suite.js ; à défaut chapitre 3) → septembre ; 4 l'épicerie, chapitre 4 → octobre ; 5 les Grands Boulevards, chapitre 5 → décembre (guirlandes de Noël). Les `quand` des parties 3 à 5 attendent que l'histoire les remplace ; l'histoire peut aussi appeler `ouvrePartie(n)`. `partieHistoire()` dit où on en est.
 - `S.saison = { partie, decalage, depuis }`, commun aux deux maisons (`COMMUNS`). `S.jour` reste le nombre de jours joués (loyers, météo, mode, Nino, lettres) ; seule la date bouge : `dateDuJour` ajoute `decalage`, `jourDate` le retire. Saut par semaines entières vers le premier jour du mois visé ou juste après : jeudis, dimanches et samedis de loyer restent justes. Les semaines sautées ne coûtent ni loyer ni salaire.
 - Une ellipse par matin au plus, et au moins 5 jours joués par partie (sauf `ouvrePartie`). Une ancienne sauvegarde déjà avancée saute d'un coup à la partie atteinte (une seule carte) ; les essais (`?essai-quartier`, `?tout`) se placent sans carte, sauf avec `?saisons`. Test `saisons`.
+
+## La fiche d'un employé (js/fiche.js) — choix de Samuel, 13 déc. (« phrases prêtes avec un effet »)
+- Un toucher bref (moins de 8 px et 0,35 s) sur un employé (`employeSous`, boîte autour de la silhouette) ouvre un petit encart en bas à gauche (`#fiche`) : portrait, nom, métier et salaire, ce qu'il fait en direct (`etatActuel`, mis à jour toutes les 0,4 s), son moral (jauge), son caractère (`SUR_LA_CARTE`) ; pour Giulia, où en est la relation (`giuliaLien`, d'après `S.giulia.pas`). Le jeu continue. La croix, un toucher ailleurs, le Carnet ou une carte la ferment. Détection dans `lache` (js/ecran.js), donc le joystick n'est pas gêné.
+- **Moral** `S.moral[nom]`, 0 à 10, neutre 5 : pas ×0,9 à ×1,1 (`entrain`, dans `va`) et distraction ×1,5 à ×0,5 (`facteurDistrait`, dans `ia`). Chaque matin il revient d'un cran vers 5 ; un soir impayé le baisse d'un cran (`matinMoral`, dans `nouveauJour`).
+- **Quatre phrases** (Marco parle en bulle, la réponse suit 2,4 s après ; 40 s de jeu entre deux phrases à la même personne) :
+  - Encourager : ×1,12 pendant 60 s (×1,05 si le moral est sous 3) ; moral +1 la première fois du jour.
+  - Féliciter : moral +2, une fois par jour (ensuite « Vous me l'avez déjà dit »).
+  - Recadrer : plus aucune distraction pendant 2 min et ×1,05, mais moral −2 (−3 la deuxième fois du jour) ; Giulia se ferme un peu (deux échanges de moins avant son prochain fil).
+  - Bavarder : en service, elle refuse et perd 2 s ; au calme, moral +1 la première fois du jour et une vraie réplique (`ligneEquipe`) ; pour Giulia, `ligneGiulia` : ses fils de confidences peuvent avancer.
+- Chiffres à régler par l'Économie. Test `fiche`.

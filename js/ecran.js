@@ -23,7 +23,7 @@ cv.addEventListener('pointerdown', e => {
     if (i !== -1) choisitCrochet(i);
     return;
   }
-  Object.assign(doigt, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY });
+  Object.assign(doigt, { t0: performance.now(), id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY });
   cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
@@ -39,6 +39,8 @@ const lache = e => {
   if (pose && e.type === 'pointerup' && Math.hypot(e.clientX - doigt.ox, e.clientY - doigt.oy) < 7) {
     pose.x = cam.x + e.clientX / zoom; pose.y = cam.y + e.clientY / zoom;
   }
+  // un toucher bref, sans glisser : la fiche de l'employé touché (js/fiche.js)
+  if (!pose && e.type === 'pointerup' && Math.hypot(e.clientX - doigt.ox, e.clientY - doigt.oy) < 8 && performance.now() - doigt.t0 < 350) toucheMonde(e.clientX, e.clientY);
   doigt.id = null;
 };
 cv.addEventListener('pointerup', lache); cv.addEventListener('pointercancel', lache);

@@ -209,6 +209,7 @@ function nouveauJour() {
   bilanEnCours = false; soir = null;
   const mutations = appliqueMutations();   // ceux qui changent de maison (js/personnel.js)
   equipe = []; preparePersonnel();   // l'équipe arrive pour la journée
+  matinMoral();   // le moral revient vers le neutre, les phrases du patron repartent à zéro (js/fiche.js)
   matinSaison();   // une nouvelle partie de l'histoire : carte « Septembre 1964 », le calendrier saute (js/saisons.js)
   arriveesDuMatin.filter(m => m.vers === RESTAURANT).forEach((m, i) => ditEnArrivant(m.nom, phraseArrivee(m.nom, m.vers), 1 + i * 3));   // ceux qui changent de maison
   if (!S.quartierDebloque && RESTAURANT === 'pizzeria') {   // le deuxième matin, le quartier vient à Marco
