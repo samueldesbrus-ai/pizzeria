@@ -65,7 +65,7 @@ const charge = n => chargementsImages[n] ||= new Promise(ok => {
 const rechargeSiManque = n => { if (!IMG[n] && META && (META.objets[n] || META.persos[n]) && !chargementsImages[n]) charge(n); };
 
 /* ---------------- sons ---------------- */
-const SONS_LISTE = ['construit', 'niveau', 'carte', 'decouverte', 'bourse', 'clochette', 'porte', 'ding', 'caisse', 'petrir', 'brule', 'salle-calme', 'salle-pleine'];
+const SONS_LISTE = ['construit', 'niveau', 'carte', 'decouverte', 'bourse', 'clochette', 'porte', 'ding', 'caisse', 'petrir', 'brule', 'piece', 'salle-calme', 'salle-pleine'];
 let AC = null, MAITRE = null; const BUF = {}, BOUCLES = {};
 /* Réglages du joueur (bilan du 13 déc.) : le son et les vibrations, communs aux trois parties, réglés depuis l'accueil. */
 const REGLAGES = (() => { const d = { son: true, vibre: true }; try { return { ...d, ...JSON.parse(localStorage.getItem('pizzeria.reglages') || '{}') }; } catch (e) { return d; } })();

@@ -6,6 +6,13 @@
 const carnetEl = document.getElementById('carnet'), btnCarnet = document.getElementById('btn-carnet');
 let carnetOuvert = false, ongletCarnet = 'meubles';
 btnCarnet.onclick = () => { if (!pose) { initSon(); ouvreCarnet(); } };
+// Engagé le soir ou la nuit (retour de Samuel, 13 déc.) : il ne se met pas au travail tout de suite, il vient le lendemain matin
+// (l'équipe du jour est refaite chaque matin d'après les embauches, js/rue.js preparePersonnel).
+const horsJournee = () => !!soir || !momentDuJour();
+function prendPoste(nom, arrive) {
+  if (horsJournee()) { annonce(`Marché conclu : ${NOM_AFF[nom] || nom} prend son poste demain matin.`); return; }
+  arrive(); ditEnArrivant(nom);
+}
 function quitteCarnet() {
   fermeCarnet();
   btnCarnet.focus({ preventScroll: true });
@@ -108,6 +115,8 @@ function rendCarnet() {
         const r = document.createElement('div'); r.className = 'reglage-prix';
         const pas = S.prix?.[k] || 0;
         r.append(boutonCarnet('− 50 c', () => { changePrix(k, -1); rendCarnet(); }, pas <= -ecartMax(k)), boutonCarnet('+ 50 c', () => { changePrix(k, 1); rendCarnet(); }, pas >= ecartMax(k)));
+        const borne = document.createElement('small'); borne.className = 'bornes-prix';   // l'écart permis, en francs (retour de Samuel, 13 déc. : « 20 % » ne se comprenait pas)
+        borne.textContent = ` entre ${francs(rec.prix - ecartMax(k) * PAS_PRIX)} et ${francs(rec.prix + ecartMax(k) * PAS_PRIX)}`; r.append(borne);
         t.appendChild(r);
         }
       }
@@ -278,7 +287,7 @@ function achete(it, ou) {
     carte(m, candidats.map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
       S.argent -= prix; S.achats[it.id] = 1;
       S.equipe = S.equipe || {}; S.equipe[it.id] = n;
-      engage(it.id, n); ditEnArrivant(n); sauve();
+      prendPoste(n, () => engage(it.id, n)); sauve();
     } })), true);
     return;
   }
@@ -287,7 +296,7 @@ function achete(it, ou) {
     const libres = pizzaiolosLibres(); carteEmbauche('pizzaiolo', libres);
     carte('pizzaiolo', libres.map(n => ({ txt: `${NOM_AFF[n]} · ${francs(prix)}`, perso: n, act: () => {
       S.argent -= prix; S.achats.pizzaiolo = 1; S.pizzaiolo = n;
-      embauche(n); ditEnArrivant(n); sauve();
+      prendPoste(n, () => embauche(n)); sauve();
     } })), true);
     return;
   }
@@ -295,7 +304,7 @@ function achete(it, ou) {
   if (it.cat === 'materiel') son('construit', .6);
   if (it.id === 'lino') {   // Lino, ou Aldo, son frère, quand Lino a déjà son four ailleurs
     const n = secondFourLibre(); if (n !== 'lino') (S.equipe ||= {}).lino = n;
-    embauche(n, POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y); ditEnArrivant(n);
+    prendPoste(n, () => embauche(n, POSTES.fourAnnexe[0].x, POSTES.fourAnnexe[0].y));
     if (n !== 'lino') annonce('Lino travaille ailleurs : Aldo, son frère aîné, prend le second four.');
   }
   if (it.id === 'cuisine2') { rebatir(); son('construit', .7); fermeCarnet(); carte('cuisine2'); }

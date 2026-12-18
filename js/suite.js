@@ -73,12 +73,15 @@ function giuliaParLHistoire() {
 }
 
 // ---------------- la bague de la nonna : les mandats (envoyés de la poste de Mlle Simone, rue du Temple) ----------------
-function choixMandats(apres) {   // les boutons d'une lettre de Naples, quand il reste quelque chose à racheter
+function choixMandats(apres, non) {   // les boutons d'une lettre de Naples, quand il reste quelque chose à racheter
   const reste = detteRestante(), l = [];
   if (!reste) return [{ txt: apres || 'Ranger la lettre' }];
-  for (const m of [50, 100]) if (m <= reste + 1e-9 && S.argent >= m) l.push({ txt: `Envoyer un mandat · ${francs(m)}`, act: () => envoieMandat(m) });
-  if (reste < 50 && S.argent >= reste) l.push({ txt: `Le dernier mandat · ${francs(reste)}`, act: () => envoieMandat(reste) });
-  l.push({ txt: l.length ? 'Pas cette semaine' : `Pas de quoi (reste ${francs(reste)})` });
+  for (const m of [50, 100]) if (m < reste - 1e-9 && S.argent >= m) l.push({ txt: `Envoyer un mandat · ${francs(m)}`, act: () => envoieMandat(m) });
+  // tout le reste d'un coup quand la caisse le permet (parcours du 17 déc. : avec 50 ou 100 F par dimanche, la bague n'était
+  // jamais rachetée avant les Boulevards, les dimanches étant pris aussi par la fin de saison et la petite maison)
+  if (S.argent >= reste) l.push({ txt: `${reste > 100 ? 'Tout racheter' : 'Le dernier mandat'} · ${francs(reste)}`, act: () => envoieMandat(reste) });
+  if (non) l.unshift({ txt: non });   // la première lettre : la promesse d'abord
+  else l.push({ txt: l.length ? 'Pas cette semaine' : `Pas de quoi (reste ${francs(reste)})` });
   return l;
 }
 function envoieMandat(m) {
@@ -131,7 +134,7 @@ function finDePremiereSaison() {   // un dimanche, chapitre 3 atteint et La Forn
   const bague = !reste ? 'Dans sa poche, la carte postale de la Mamma : la bague est à son doigt.'
     : (f.mandats ? `Dans sa poche, le reçu d’un mandat. Il reste ${francs(reste)} à rendre à la via Toledo.` : `La bague de la nonna dort toujours via Toledo. ${francs(reste)}.`);
   CARTES.suiteSaison = { sur: 'Dimanche · Fin de la première saison', titre: 'Ce qui est à lui', perso: 'marco',
-    texte: `Les deux rideaux sont baissés. Marco fait le tour du quartier, rue des Lilas puis rue des Acacias, et compte ce qui est à lui : deux fours, une enseigne, ${nb > 1 ? nb + ' personnes qui comptent' : nb ? 'une personne qui compte' : 'personne d’autre pour compter'} sur lui. ${nino} ${giulia} ${bague} En rentrant, Lulu lui fait signe : au fond du garage, sous une bâche, il y a un vieux triporteur.` };
+    texte: `Les deux rideaux sont baissés. Marco fait le tour du quartier, rue des Lilas puis rue des Acacias, et compte ce qui est à lui : deux fours, une enseigne, ${nb > 1 ? enLettres(nb) + ' personnes qui comptent' : nb ? 'une personne qui compte' : 'personne d’autre pour compter'} sur lui. ${nino} ${giulia} ${bague} En rentrant, Lulu lui fait signe : au fond du garage, sous une bâche, il y a un vieux triporteur.` };
   carte('suiteSaison', [{ txt: 'L’été commence' }], true);
 }
 
@@ -301,7 +304,7 @@ function inaugurationBoulevards() {
       texte: `Au milieu de la salle aux miroirs, une seule table est dressée pour la famille. ${mamma} ${giulia}${nino} Marco reste debout, le torchon sur l’épaule. Il n’a pas faim. Il les regarde manger.` };
   }
   sauve();
-  carte('suiteFin', [{ txt: 'Continuer à jouer' }], true);
+  carte('suiteFin', [{ txt: 'La fin de l’histoire', act: ecranDeFin }], true);
 }
 function finPetiteMaison() {
   const s = suite(); s.fin = 'petite'; sauve();
@@ -310,7 +313,46 @@ function finPetiteMaison() {
     ? `Dimanche, ${lieu} garde son rideau baissé. Sur la porte, une affichette écrite à la main : « Fermé pour mariage ». Madame Rose lance du riz, Raymond a fermé son café, Lulu a décoré le triporteur. ` + (bagueRachetee() ? 'La Mamma pleure dans son mouchoir. Puis elle enlève la bague de la nonna et la passe au doigt de Giulia.' : 'De Naples, un télégramme : « Pas sans la bague. Embrasse-la pour moi. » Giulia le garde dans son corsage toute la journée.')
     : `Marco a dit non aux Boulevards. Le dimanche, il fait la pizza pour Raymond, Lulu et Madame Rose, dans ${lieu} fermé aux autres. ` + (bagueRachetee() ? 'La Mamma est là, à la place du chef, et elle critique la pâte. ' : '') + 'C’est assez. C’est même beaucoup.';
   CARTES.suiteFin = { sur: 'Un dimanche, dans le quartier', titre: 'La petite maison', perso: 'marco', texte };
-  carte('suiteFin', [{ txt: 'Continuer à jouer' }], true);
+  carte('suiteFin', [{ txt: 'La fin de l’histoire', act: ecranDeFin }], true);
+}
+
+// ---------------- l'écran de fin (choix de Samuel, 17 déc. : « un écran de fin ») ----------------
+// Après la carte d'une fin : le récit de ses choix, ses chiffres, les fins découvertes (toutes parties confondues), puis
+// « Continuer à jouer » ou « Nouvelle partie » (l'accueil, pour choisir un emplacement). La faillite (le retour à Naples) compte aussi.
+const FINS = { table: 'La table de famille', patron: 'Le patron des Boulevards', petite: 'La petite maison', naples: 'Le retour à Naples' };
+function finsDecouvertes(id) {   // localStorage commun aux trois parties
+  let l = []; try { l = JSON.parse(localStorage.getItem('pizzeria.fins') || '[]'); } catch (e) {}
+  if (id && !l.includes(id)) { l.push(id); try { localStorage.setItem('pizzeria.fins', JSON.stringify(l)); } catch (e) {} }
+  return l;
+}
+function recitDeFin() {   // les fils de la partie, une phrase chacun
+  const s = suite(), h = histoireNino(), oui = ouiTotal(), l = [];
+  l.push(h?.issue === 'pacte' ? 'Nino : tu as gardé sa table du jeudi.' : h?.issue === 'rupture' ? 'Nino : tu as rompu l’accord.'
+    : h?.issue === 'epicerie' ? 'Nino : tu as refusé ses caisses et ouvert le rayon aux habitués.' : 'Nino : il n’a jamais eu prise sur toi.');
+  if (oui) l.push(`${majuscule(enLettres(oui))} fois, tu lui as dit oui.`.replace('Une fois', 'Une seule fois'));
+  l.push(s.giuliaPartie ? 'Giulia : elle a rendu son tablier.' : giuliaProche() ? 'Giulia : elle est restée à tes côtés, et plus encore.'
+    : giuliaEngagee() ? 'Giulia : elle a servi chez toi, sans plus.' : 'Giulia : elle a travaillé ailleurs.');
+  if (s.pere) l.push(s.pere === 'goute' ? 'Son père, le Turinois, a mangé ta meilleure Margherita.' : 'Son père, le Turinois, est reparti sans un mot.');
+  const reste = detteRestante();
+  l.push(bagueRachetee() ? `La bague de la nonna : rachetée${fil().mandats ? ` en ${plurielS(fil().mandats, 'mandat')}` : ''}.` : `La bague de la nonna : il restait ${francs(reste ?? SUITE_PRIX.dette)} à rendre.`);
+  if (s.tri?.de) l.push(s.tri.de === 'nino' ? 'Le triporteur : « tombé d’un camion ».' : 'Le triporteur : celui de Lulu, freins réglés.');
+  if (s.epi?.factures) l.push(s.epi.factures === 'sans' ? 'L’épicerie : de l’huile sans factures.' : 'L’épicerie : chaque bocal avec sa facture.');
+  return l;
+}
+function ecranDeFin() {
+  const id = suite().fin, vues = finsDecouvertes(id);
+  const chiffres = [`${plurielS(S.jour || 1, 'jour')} de travail, jusqu’au ${dateDuJour().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+    `${servisCumul()} clients servis · ★ ${virguleEtoile(repChapitre())}`, `${francs(S.argent)} en caisse · ${plurielS(nomsEngages().length, 'employé')}`];
+  CARTES.finEcran = { sur: 'Fin', titre: FINS[id] || 'Fin', classe: 'ellipse', texte: 'Paris, 1964. Ce que Marco a fait de sa saison :',
+    contenu: x => {
+      x.className = 'extra fin';
+      const ul = document.createElement('ul'); for (const t of recitDeFin()) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+      const c = document.createElement('p'); c.className = 'chiffres'; c.textContent = chiffres.join('\n');
+      const f = document.createElement('p'); f.className = 'fins';
+      f.textContent = `Fins découvertes : ${vues.filter(k => FINS[k]).length} sur ${Object.keys(FINS).length}\n` + Object.keys(FINS).map(k => vues.includes(k) ? FINS[k] : '? ? ?').join(' · ');
+      x.append(ul, c, f);
+    } };
+  carte('finEcran', [{ txt: 'Continuer à jouer' }, { txt: 'Nouvelle partie', act: () => { sauve(); location.replace(location.pathname); } }], true);
 }
 
 // ---------------- le matin ----------------
@@ -320,7 +362,7 @@ function matinSuite() {
   if (giuliaParLHistoire() || fil().lettreJour === S.jour) return '';   // le dimanche, la lettre de Naples suffit
   const s = suite();
   if (!s.saison && fil().finVue) { s.saison = S.jour; s.mammaVenue = true; sauve(); }   // ancienne fin de saison, avec la Mamma
-  if (!s.saison) return '';
+  if (!s.saison || s.saison === S.jour) return '';   // le matin de la fin de saison, sa carte suffit (le triporteur attend l'ellipse de septembre)
   for (const k of ['tri', 'epi']) if (s[k]?.etape && ['achete', 'reprise'].includes(s[k].etape)) s[k].jours = (s[k].jours || 0) + 1;
   if (s.tri?.etape !== 'achete') { matinTriporteur(); return ''; }
   if (matinTriporteur() || (S.chapitre || 1) < 4) return '';   // les paquets de Nino, le père de Giulia

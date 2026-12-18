@@ -79,6 +79,7 @@ const samedisPasses = j => Math.floor((j + 1) / 7);   // le jour 6 est le premie
 function faillite(id = RESTAURANT) {
   S.faillites = (S.faillites || 0) + 1;
   if (S.faillites >= 2) {
+    if (typeof finsDecouvertes === 'function') finsDecouvertes('naples');   // l'écran de fin compte les fins découvertes (js/suite.js)
     CARTES.faillite = { sur: 'Paris, un matin gris', titre: 'Le rideau reste baissé', perso: 'marco',
       texte: 'Une deuxième fois, il n’y a plus rien à vendre. Marco rend les clés à Madame Lefèvre et prend le train pour Naples. Sur le quai, Giulia ne dit rien ; elle lui glisse une enveloppe dans la poche. Il ne l’ouvrira qu’après Lyon.' };
     carte('faillite', [{ txt: 'Recommencer', act: () => { try { localStorage.removeItem(cleRestaurant('pizzeria')); localStorage.removeItem(cleRestaurant('trattoria')); localStorage.removeItem(CLE_MAISON + '.caisse'); } catch (e) {} location.reload(); } }], true);
@@ -115,7 +116,7 @@ function repChapitre() {   // l'étoile qui compte pour l'ascension : la mieux n
 const CHAPITRES = [
   { nom: 'Vivre de son travail', fin: () => (S.serieGains || 0) >= 3,
     mot: 'Trois soirs de suite, la caisse a fini plus lourde que le matin. Marco ne compte plus chaque pièce. Il se surprend à regarder la salle comme une maison.' },
-  { nom: 'Faire marcher la boutique', fin: () => repChapitre() >= ETOILE_CHAPITRE && (S.servisTotal || 0) >= 80,
+  { nom: 'Faire marcher la boutique', fin: () => repChapitre() >= ETOILE_CHAPITRE && servisCumul() >= 80,
     mot: 'On vient de loin, maintenant, pour sa pâte. Marco pense à ceux qui travaillent avec lui. Giulia rit d’un client ; il voudrait que ce rire reste dans la maison.' },
   { nom: 'Faire vivre ses amis', fin: () => equipe.length + (autreRestaurant() ? equipeDe(autreRestaurant().s).length : 0) >= 3 && (S.serieSalaires || 0) >= 5 && suitePrete(3),   // les employés des deux maisons ; le triporteur livre depuis 4 jours (js/suite.js)
     mot: 'Cinq soirs que tout le monde est payé à l’heure. Toni s’est acheté une montre. Marco pense à la Mamma, à ce qu’il laissera un jour. Et à qui il le laissera.' },

@@ -111,8 +111,8 @@ function toucheMonde(sx, sy) {
   if (enPause || pose) return false;
   const a = employeSous(sx / zoom + cam.x, sy / zoom + cam.y);
   if (a) { ouvreFiche(a); return true; }
-  if (ficheDe) fermeFiche();
-  return false;
+  if (ficheDe) { fermeFiche(); return false; }
+  return typeof toucheMeuble === 'function' && toucheMeuble(sx, sy);   // un meuble touché : Marco y va (js/toucher.js)
 }
 function ouvreFiche(a) {
   ficheDe = a; initSon(); son('clic', .3);

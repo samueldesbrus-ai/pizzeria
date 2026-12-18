@@ -20,7 +20,7 @@ const EVENEMENTS = {
   // jamais après 20 h 30 ; pendant une minute, les clients arrivent trois fois plus vite, tous touristes (pourboire +1 F) ;
   // ceux qui ne trouvent pas de place achètent une part de Margherita à emporter (1 F la part, une pizza pour quatre parts).
   touristes: { poids: 1, ok: () => !!momentDuJour()?.ouvert && heureService < 20 * 60 + 30 && restaurantOuvert(),
-    debut(e) { e.dur = 60; e.assis = 0; e.parts = 0; e.gain = 0; e.prochainePart = 2; MOD.arrivee = 3; prochaineArrivee = .5; annonce('Un car de touristes s’arrête devant ta pizzeria ! Une minute de cohue.'); },
+    debut(e) { e.dur = 60; e.assis = 0; e.parts = 0; e.gain = 0; e.prochainePart = 2; MOD.arrivee = 3; prochaineArrivee = .5; annonce('Un car de touristes s’arrête devant ta pizzeria ! Une minute de cohue.'); carDeTouristes(); },
     fin(e) {
       MOD.arrivee = 1;
       if (e.assis || e.parts) annonce(`Le car repart : ${plurielS(e.assis, 'touriste')} à table${e.parts ? `, ${plurielS(e.parts, 'part')} à emporter (+ ${francs(e.gain)})` : ''}.`);
@@ -50,6 +50,26 @@ function partAEmporter(e) {   // un touriste sans place : une part à emporter, 
   effets.push({ type: 'texte', txt: `+${francs(PART_A_EMPORTER)} · une part à emporter`, x: PORTE.x, y: 1700, t: 0 });
   effets.push({ type: 'flash', x: PORTE.x + (Math.random() - .5) * 120, y: 1760, t: 0 });
 }
+// minutes de jeu qui restent au service en cours (0 hors service ; avant le premier encaissement, le service n'a pas de fin)
+const resteService = () => { if (!S.vus.encaisse) return 999; const m = momentDuJour(); return m?.ouvert ? m.fin - heureService : 0; };
+// Le car déverse d'abord ses passagers dans la salle (en plus des arrivées × 3 et des parts à emporter) : une place libre = un touriste (au plus six), en file depuis le bord de la rue.
+function carDeTouristes() {
+  const carte = carteActive(), places = TABLES.flatMap(placesJeudi).slice(0, 6);
+  if (!carte.length || !carteServie().length) return 0;
+  const presents = personnagesPresents();
+  const noms = [...['touriste', 'anglaise'], ...[...PERSOS_CLIENTS].sort(() => Math.random() - .5), ...(IMG['clients-paris'] ? Object.keys(FREQ_PARISIENS).filter(n => PARISIENS[n]) : [])]
+    .filter((n, i, l) => l.indexOf(n) === i && (IMG[n] || PARISIENS[n]) && !COUPLE[n] && !presents.has(n) && n !== 'magicien' && n !== 'critique');
+  const gauche = quartierPret() && !rueFaceActive() ? versBordProche() : Math.random() < .5;
+  let n = 0;
+  for (const p of places) {
+    const nom = noms.shift(); if (!nom) break;
+    const k = carte.includes('margherita') && faisable('margherita') ? 'margherita' : commandeClient(nom, carte);
+    const c = arrivee(nom, p, gauche, k, n, false); if (!c) continue;
+    installeClient(c); n++;
+  }
+  if (n) effets.push({ type: 'texte', txt: n > 1 ? n + ' touristes d’un coup !' : 'Un touriste !', x: PORTE.x, y: 1700, t: 0 });
+  return n;
+}
 const journalEvts = [];   // les événements lancés depuis l'ouverture de la page (lu par les tests)
 function lanceEvt(id) {
   journalEvts.push(id);
@@ -64,7 +84,7 @@ function majEvt(dt) {
   if (repTemp.t > 0) { repTemp.t -= dt; if (repTemp.t <= 0) repTemp.v = 0; }
   if (!S.vus.encaisse) return;
   if (!EVT) {
-    if (!restaurantOuvert() && !forceEvt) return;   // pas d'événement quand le restaurant est fermé
+    if ((!restaurantOuvert() || resteService() < 25) && !forceEvt) return;   // pas d'événement restaurant fermé, ni dans la dernière demi-heure
     prochainEvt -= dt; if (prochainEvt > 0) return;
     if (forceEvt) { if (EVENEMENTS[forceEvt].ok()) { const f = forceEvt; forceEvt = null; return lanceEvt(f); } prochainEvt = 2; return; }
     const ids = Object.keys(EVENEMENTS).filter(k => k !== dernierEvt && EVENEMENTS[k].ok());
@@ -114,10 +134,11 @@ function bilanClient(c, fache) {
 }
 function payeSansSou(c) {
   CAISSE.par = null; const i = FILE.indexOf(c); if (i >= 0) FILE.splice(i, 1); FILE.forEach((d, k) => { d.chemin = trajet(d, slotFile(k)); d.etat = 'vers_caisse'; });
-  CARTES.sanssou = { sur: 'Embarras', titre: 'Il n’a pas un sou', perso: c.nom, texte: 'Il fouille ses poches, rougit… vides. « Je peux faire la plonge, patron ? »' };
+  const t = texteSansSou(c);   // il ou elle, et l'époque (js/repliques.js)
+  CARTES.sanssou = { sur: 'Embarras', titre: t.titre, perso: c.nom, texte: t.texte };
   carte('sanssou', [
-    { txt: 'La plonge !', act: () => { clients = clients.filter(x => x !== c); const a = embauche(c.nom, c.x, c.y); a.role = { petrit: 1, v: 210, petrir: 1.3, aide: 1 }; a.label = 'Plonge'; a.fin = 30; annonce('Il pétrit la pâte pour payer sa pizza.'); } },
-    { txt: 'Laisse filer', act: () => { c.etat = 'sort'; sortie(c); S.bonusRep = (S.bonusRep || 0) + .05; annonce('Tout le quartier parle de ta générosité. ★ +0,05'); } }], true);
+    { txt: 'La plonge !', act: () => { clients = clients.filter(x => x !== c); const a = embauche(c.nom, c.x, c.y); a.role = { petrit: 1, v: 210, petrir: 1.3, aide: 1 }; a.label = 'Plonge'; a.fin = 30; annonce(t.plonge); } },
+    { txt: 'Laisse filer', act: () => { c.etat = 'sort'; sortie(c); S.bonusRep = (S.bonusRep || 0) + .05; annonce(t.file); } }], true);
   if (EVT && EVT.id === 'sanssou') EVT.dur = 0;
 }
 function lettreDeNaples() {

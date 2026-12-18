@@ -274,7 +274,7 @@ def t_coin(nav):
     j.capture('coin-lilas')
     avant = j.js("S.argent")
     j.js("() => { window.__dt = []; let t0 = performance.now(); const f = t => { __dt.push(t - t0); t0 = t; if (__dt.length < 90) requestAnimationFrame(f); }; requestAnimationFrame(f); }")
-    j.js("() => { for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
+    j.js("() => { for (let i = 0; i < 40 && RESTAURANT === 'pizzeria' && !virage; i++) bougeMarco(12, 0); }")
     assert j.js("() => !!virage && virage.vers === 'trattoria'"), 'au bout de la rue des Lilas, Marco prend la rue de côté'
     j.attend("virage && virage.phase === 'monte' && virage.vue.s < .7", 5)
     assert j.js("() => heros.dir === 4 && RESTAURANT === 'pizzeria'"), 'il s\'enfonce de dos dans la rue de côté'
@@ -354,6 +354,12 @@ def t_giuseppe(nav):
     j.p.click('#quartier-action')
     j.attend("boutique === 'Giuseppe'", 3); j.capture('giuseppe')
     j.js("quitteBoutique(); fermeCarnet?.()")
+    # derrière la devanture : on longe le mur du bas, caché jusqu'aux épaules (retour de Samuel, 13 déc.)
+    j.js("Object.assign(heros, {x: 300, y: Y_PIECE + 1150}); for (let i = 0; i < 20; i++) bougeDansPiece(0, 12)")
+    assert j.js("dansPiece && heros.y - Y_PIECE > 1200"), 'on passe derrière le mur du bas'
+    j.p.wait_for_timeout(300); j.capture('giuseppe-derriere-mur')
+    # sous la porte, le linteau (store, enseigne) passe devant Marco
+    j.js("Object.assign(heros, {x: 527, y: Y_PIECE + 1330})"); j.p.wait_for_timeout(300); j.capture('giuseppe-linteau')
     j.js("Object.assign(heros, {x: 527, y: Y_PIECE + 1300}); for (let i = 0; i < 40 && dansPiece; i++) bougeDansPiece(0, 12)")
     assert not j.js("!!dansPiece"), 'on ressort par la porte'
     assert j.js("heros.y >= SEUIL_RUE && heros.y < 2200"), 'de retour sur le trottoir'
@@ -417,7 +423,7 @@ def t_jambes(nav):
           window.__zone = () => { const x = Math.round((__pl.x + 33 - cam.x) * zoom * dpr), y = Math.round((__pl.y + 10 - cam.y) * zoom * dpr);
             return Array.from(cx.getImageData(x, y, Math.round(14 * zoom * dpr), Math.round(20 * zoom * dpr)).data); }; }""", [modele, n])
         j.p.wait_for_timeout(300); vide = j.js('__zone()')
-        for nom in ['ouvrier', 'marin', 'chanteuse', 'agent']:
+        for nom in ['ouvrier', 'marin', 'chanteuse', 'agent', 'poete', 'moustachu', 'maman', 'elegante', 'disquaire', 'lyceenne', 'couturiere', 'concierge', 'bourgeoise']:
             j.js("""nom => { clients = clients.filter(c => c.place !== __pl);
               const c = { nom, x: __pl.x, y: __pl.y, dir: 0, pas: 0, place: __pl, etat: 'attend', t: 0, attente: 0, commande: 'margherita', qualite: 1 };
               __pl.client = c; clients.push(c); }""", nom)
@@ -425,6 +431,22 @@ def t_jambes(nav):
             ecart = max(abs(a - b) for a, b in zip(vide, j.js('__zone()')))
             assert ecart < 12, f'{modele} : les jambes de {nom} dépassent de la chaise (écart {ecart})'
         j.capture('jambes-' + modele); j.fin()
+
+
+def t_poses_assises(nav):
+    """Les neuf poses assises Copilot (17 déc.) : chaque client a ses trois vues (assis et il mange), et s'assoit à toutes les tables de la trattoria."""
+    noms = ['poete', 'moustachu', 'maman', 'elegante', 'disquaire', 'lyceenne', 'couturiere', 'concierge', 'bourgeoise']
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&vitesse=0.0001')
+    j.ferme_cartes(); j.p.wait_for_timeout(800)
+    for nom in noms:
+        assert j.js("n => ['face', 'profil', 'dos'].every(v => ASSIS[n]?.[v]?.length === 2)", nom), f'{nom} : six images assises'
+    j.js("""noms => { clients = []; let i = 0;
+      for (const t of TABLES) for (const pl of t.places) { const nom = noms[i++ % noms.length];
+        const c = { nom, x: pl.x, y: pl.y, dir: 0, pas: 0, place: pl, etat: i % 2 ? 'attend' : 'mange', t: 0, attente: 0, commande: 'margherita', qualite: 1 };
+        pl.client = c; clients.push(c); }
+      heros.x = TABLES[0].x; heros.y = TABLES[0].y + 120; }""", noms)
+    j.p.wait_for_timeout(600)
+    j.capture('poses-assises'); j.fin()
 
 
 def t_trottoir(nav):
@@ -761,7 +783,7 @@ def t_boutons(nav):
     j.capture('boutons-epicerie')
     j.js("sortDePiece()")
     # rue des Acacias (de face) : la façade est entière, pas de loupe inutile
-    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
+    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 40 && RESTAURANT === 'pizzeria' && !virage; i++) bougeMarco(12, 0); }")
     j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 10)
     j.p.wait_for_timeout(300)
     assert j.js("document.getElementById('quartier-zoom').hidden"), 'loupe sans effet dans la rue des Acacias'
@@ -813,7 +835,7 @@ def t_fornace(nav):
     j.ferme_cartes()
     j.attend("quartierPret() && rueAPrete()", 30)
     assert j.js("autreRestaurant() === null"), 'La Fornace fermée ne compte pas comme une maison'
-    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 20 && RESTAURANT === 'pizzeria'; i++) bougeMarco(12, 0); }")
+    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 40 && RESTAURANT === 'pizzeria' && !virage; i++) bougeMarco(12, 0); }")
     j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 8)
     assert j.js("equipe.length === 0 && lesMaisons().every(m => m.id === 'pizzeria')"), 'personne à La Fornace fermée'
     j.js("heureService = 12 * 60")
@@ -884,7 +906,16 @@ def t_fornace(nav):
     # 4. le four fini : prête, on inaugure
     j.js("nouveauJour()"); j.attend("document.querySelector('#carte.ouverte')")
     j.p.locator('#carte.ouverte .boutons button', has_text='Inaugurer').click()
-    j.p.wait_for_timeout(300); j.ferme_cartes()
+    j.p.wait_for_timeout(300)
+    # Giulia, engagée au boui-boui : une carte propose qu'elle suive Marco (choix de Samuel, 17 déc.)
+    j.attend("[...fileCartes, {id: document.querySelector('#carte.ouverte') && 'x'}].some(f => f.id === 'fornaceGiulia') || document.querySelector('#carte.ouverte h2')?.textContent === 'Et Giulia ?'", 5)
+    for _ in range(4):
+        if j.js("document.querySelector('#carte.ouverte h2')?.textContent") == 'Et Giulia ?': break
+        j.p.click('#carte.ouverte .boutons button'); j.p.wait_for_timeout(250)
+    j.capture('fornace-giulia')
+    j.p.locator('#carte.ouverte .boutons button', has_text='Viens avec moi').click(); j.p.wait_for_timeout(300)
+    assert j.js("mutationDe('giulia')?.vers") == 'trattoria', 'Giulia part demain pour La Fornace'
+    j.ferme_cartes()
     assert j.js("etapeFornace() === 'ouverte' && !!S.nouveauxCandidats && affluenceFornace() > 1 && autreRestaurant()?.id === 'pizzeria'"), j.js("[etapeFornace(), S.nouveauxCandidats]")
     j.js("() => { heros.x = PORTE.x + 160; heros.y = SEUIL_RUE + 100; }")
     j.p.wait_for_timeout(1500); j.capture('fornace-ouverte')
@@ -1372,6 +1403,9 @@ def t_suite(nav):
     jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'Ce qui est à lui'")
     t = j.js("document.querySelector('#carte p').textContent")
     assert 'train' not in t and '200' in t, t
+    assert j.js("!fileCartes.some(f => f.id === 'suiteTri')"), 'le triporteur attend le lendemain de la fin de saison'
+    # la bague d'un coup quand la caisse le permet (parcours du 17 déc. : sinon jamais rachetée avant les Boulevards)
+    assert j.js("(() => { const a = S.argent; S.argent = 500; const t = choixMandats().map(b => b.txt); S.argent = a; return t; })()")[-2].startswith('Tout racheter')
     j.capture('suite-saison'); j.ferme_cartes()
     assert j.js("partieDeLaSuite()") == 3
     # partie 3 : le triporteur, les livraisons au cahier
@@ -1402,8 +1436,16 @@ def t_suite(nav):
     jusqua_carte(j, "document.querySelector('#carte.ouverte h2')?.textContent === 'La table de famille'")
     t = j.js("document.querySelector('#carte p').textContent")
     assert 'bague' in t and 'Turinois' in t, t
-    j.capture('suite-table'); j.ferme_cartes()
+    j.capture('suite-table')
+    # l'écran de fin (choix de Samuel, 17 déc.) : le récit des choix, les chiffres, les fins découvertes
+    j.p.click("#carte.ouverte button:has-text('La fin')"); j.p.wait_for_timeout(300)
+    assert j.js("document.querySelector('#carte.ouverte h2')?.textContent") == 'La table de famille'
+    t = j.js("document.querySelector('#carte .extra.fin').innerText")
+    assert 'Fins découvertes : 1 sur 4' in t and 'bague' in t and 'Turinois' in t and 'clients servis' in t, t
+    assert j.js("[...document.querySelectorAll('#carte .boutons button')].map(b => b.textContent)") == ['Continuer à jouer', 'Nouvelle partie']
+    j.capture('suite-fin-ecran'); j.ferme_cartes()
     assert j.js("S.suite.fin") == 'table'
+    assert 'Fin : La table de famille' in j.js("(sauve(), resumePartie(PARTIE))"), j.js("resumePartie(PARTIE)")
     j.fin()
     # le patron des Boulevards : l'associé de Nino
     j = Partie(nav, '?direct&neuf')
@@ -1481,6 +1523,100 @@ def t_fiche(nav):
     j.p.click('#fiche .fermer'); assert j.js("document.querySelector('#fiche').hidden")
     j.p.mouse.click(pos[0], pos[1]); j.attend("!document.querySelector('#fiche').hidden", 3)
     j.p.mouse.click(20, 400); assert j.js("document.querySelector('#fiche').hidden")
+def t_soir_13dec(nav):
+    """Retours du test du 13 déc. au soir : la pizza de la serveuse ne disparaît plus, pas de car de touristes en fin de service
+    et un car remplit la salle, embauche de nuit pour le lendemain, pots de la rue des Acacias."""
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    # la serveuse tenait la pizza d'un client que Marco a servi avant elle : elle la rapporte sur la passe
+    r = j.js("""(() => { S.vus.encaisse = 1; heureService = 12 * 60; clients = []; FILE.length = 0; const g = embauche('giulia');
+      S.achats.giulia = 1; (S.equipe ||= {}).giulia = 'giulia';
+      const k = carteActive()[0], c = { nom: 'x', etat: 'attend', commande: k, attente: 0, place: { table: TABLES[0] || { x: 400, y: 1200 } } };
+      clients.push(c); g.tient = { k: 'pizza', r: k }; reserveCommande(c, g);
+      sert(c, heros); clients = clients.filter(x => x !== c);
+      const avant = FOUR.passe.length;
+      for (let i = 0; i < 400 && g.tient; i++) { ia(g, 1 / 30); travaille(g, 1 / 30); }
+      return { tient: !!g.tient, passe: FOUR.passe.length - avant }; })()""")
+    assert not r['tient'] and r['passe'] == 1, ('la pizza retourne sur la passe', r)
+    # le car de touristes : jamais dans la dernière heure ; il remplit toutes les places libres d'un coup
+    j.js("() => { FOUR.passe = []; equipe = []; clients = []; heureService = 21 * 60 + 15; }")
+    assert not j.js("EVENEMENTS.touristes.ok()"), 'pas de car à 21 h 15'
+    r = j.js("""(() => { heureService = 19 * 60; S.stock && 0; const libres = TABLES.flatMap(placesJeudi).length;
+      const ok = EVENEMENTS.touristes.ok(); const avant = clients.length; lanceEvt('touristes');
+      return { ok, libres, venus: clients.length - avant, touristes: clients.filter(c => c.touriste).length }; })()""")
+    assert r['ok'] and r['libres'] >= 1 and r['venus'] == min(r['libres'], 6) and r['touristes'] == r['venus'], r
+    # embauché la nuit : il vient le lendemain matin
+    j.js("() => { finEvt(); clients = []; soir = { etape: 'nuit', t: 0 }; heureService = 23 * 60; }")
+    j.js("prendPoste('enzo', () => embauche('enzo'))")
+    assert not j.js("equipe.some(a => a.nom === 'enzo')"), 'pas au travail la nuit'
+    j.js("() => { soir = null; heureService = 12 * 60; }")
+    j.fin()
+    # dans la rue des Acacias
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria')
+    j.ferme_cartes()
+    j.attend("rueFaceActive()", 30)
+    # dans la rue des Acacias, Marco ne monte plus jusqu'au pied de la façade hors de la porte (pots de fleurs)
+    j.js("() => { heros.x = -667; heros.y = SEUIL_RUE + 60; for (let i = 0; i < 30; i++) bougeMarco(0, -12); }")
+    assert j.js("heros.y >= SEUIL_RUE + MARGE_FACADE - .1"), j.js("heros.y - SEUIL_RUE")
+    j.fin()
+
+
+def t_retours_17dec(nav):
+    """Retours de Samuel du 13 déc. (fil du 17 déc.) : commis de retour de course, passe-plat de la cuisine agrandie, une serveuse
+    par pizza, rassemblement face à Marco, pizzas restantes données à l'équipe, compteurs du chapitre 2, répliques accordées
+    et salle réelle, toucher un meuble."""
+    j = Partie(nav, '?direct&neuf')
+    j.ferme_cartes()
+    # le commis part par la porte, revient et reprend son poste (il restait planté à la porte)
+    j.js("() => { S.vus.encaisse = 1; heureService = 12 * 60; S.argent = 500; engage('toni', 'toni'); }")
+    j.p.wait_for_timeout(1200)
+    assert j.js("() => courseUrgence('farine')")
+    assert j.js("() => clients.some(c => c.employe && c.nom === 'toni')"), 'on ne le voit pas sortir'
+    j.js("() => { S.urgence.reste = .05; }")
+    j.attend("equipe.some(a => a.nom === 'toni' && a.poste === 'plan')", 15)
+    # cuisine agrandie : la planche du passe-plat est un meuble, on ne la traverse plus
+    j.js("() => { S.achats.cloison = 1; S.achats.cuisine2 = 1; S.achats.serveuse2 = 1; rebatir(); }")
+    assert j.js("() => !libre(COMPTOIR_PASSE.x, COMPTOIR_PASSE.y) && !libre(COMPTOIR_PASSE.x - 60, COMPTOIR_PASSE.y - 20)")
+    # deux serveuses, une pizza sur la passe : une seule y va
+    j.js("() => { for (const n of ['giulia', 'lucia']) if (!equipe.some(a => a.nom === n)) engage(n, n); }")
+    j.attend("clients.some(c => c.etat === 'attend')", 25)
+    j.js("() => { const c = clients.find(c => c.etat === 'attend'); FOUR.passe.push({ r: c.commande, t: 0 }); }")
+    j.p.wait_for_timeout(500)
+    assert j.js("() => equipe.filter(a => metier(a) === 'serveuse' && (a.poste === 'passe' || a.client)).length") == 1
+    # le prix au chapitre 2 : en francs, avec un exemple
+    assert '2,50 F et 3,50 F' in j.js("CARTES.sys_prix.texte")
+    # les clients servis aujourd'hui comptent tout de suite pour le chapitre 2
+    assert j.js("() => { S.servisTotal = 10; journee().servis = 7; return servisCumul(); }") == 17
+    # répliques accordées : une dame, un ouvrier, une jeune fille sans le sou, une cliente fâchée
+    r = j.js("() => [pour({ nom: 'dame' }, REPONSES_SERVICE), pour({ nom: 'ouvrier' }, REPONSES_SERVICE), pour({ nom: 'jeunefemme' }, MOTS_MARCO), texteSansSou({ nom: 'lyceenne' }).titre, texteFache({ nom: 'mamie' }).titre, pour({ nom: 'mamie' }, HABITUES)]")
+    assert 'Je suis bien installée ici.' in r[0] and 'Je suis bien installé ici.' in r[1]
+    assert any('mademoiselle' in l for l in r[2]) and r[3] == 'Elle n’a pas un sou' and r[4] == 'Une cliente est partie'
+    assert not any('femme va jaser' in l for l in r[5]), 'une dame ne parle pas de « sa femme »'
+    # toucher la caisse : Marco y va tout seul
+    j.js("() => { heros.x = 470; heros.y = 1250; }"); j.p.wait_for_timeout(400)
+    pos = j.js("() => [(CAISSE.x - cam.x) * zoom, (CAISSE.y - 60 - cam.y) * zoom]")
+    j.p.mouse.click(pos[0], pos[1])
+    j.attend("zoneDe(heros) === 'caisse' && !allerA", 6)
+    j.capture('retours-toucher')
+    # le soir : l'équipe se met face à Marco (il regarde vers le haut), et reçoit les pizzas qui restent
+    j.js("() => { clients = []; FILE.length = 0; FOUR.passe.push({ r: 'margherita', t: 0 }, { r: 'margherita', t: 0 }); heros.x = 520; heros.y = 1150; heros.dir = 4; heureService = 22 * 60 + 1; }")
+    j.attend("soir && soir.etape === 'rassemble'", 5)
+    r = j.js("() => [...soir.places.values()].map(p => p.y - soir.centre.y)")
+    assert all(y < 0 for y in r), ('ils doivent être devant lui, du côté où il regarde', r)
+    j.attend("journee().partagees >= 2", 5)
+    assert j.js("moralDe('giulia')") == 6, j.js("[journee().partagees, moralDe('giulia'), S.moral]")
+    j.p.wait_for_timeout(1500); j.capture('retours-soir')
+    j.attend("CARTES.bilan && /pizzas restaient/.test(CARTES.bilan.texte)", 15)
+    j.fin()
+    j = Partie(nav, '?direct&essai-quartier')
+    j.ferme_cartes()
+    # la salle réelle (deux tables) : deux dames à une table, un vieux monsieur à l'autre
+    r = j.js("""() => { const ts = [...TABLES].sort((a, b) => a.y - b.y); clients = []; for (const t of TABLES) for (const p of t.places) p.client = null;
+      ts[0].places[0].client = { nom: 'dame', etat: 'attend', commande: 'margherita', attente: 0 }; ts[0].places[1].client = { nom: 'bourgeoise', etat: 'attend', commande: 'margherita', attente: 0 };
+      ts.at(-1).places[0].client = { nom: 'monsieur', etat: 'mange', commande: 'margherita' };
+      const l = motsSalle('serveuse'); for (const t of TABLES) for (const p of t.places) p.client = null; return [l, ts.map(zoneTable)]; }""")
+    assert any(l.startswith('Les deux dames') for l in r[0]) and any('vieux monsieur' in l for l in r[0]), r[0][:6]
+    assert not any(' à les ' in l or 'la 3 ' in l for l in r[0])
     j.fin()
 
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}

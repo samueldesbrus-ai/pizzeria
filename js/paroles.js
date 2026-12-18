@@ -146,29 +146,7 @@ const GIULIA_FROIDE = ['Je compte sur la paie de ce soir, patron.', 'On verra ce
 // La salle telle qu'elle est (retour de Samuel, 13 déc. : « la trois voudrait du pain » alors qu'il n'y a qu'une table) :
 // les tables sont numérotées de 1 à n, du fond vers la porte puis de gauche à droite ; avec une seule table, on dit « la table ».
 const numeroTable = t => [...TABLES].sort((a, b) => a.y - b.y || a.x - b.x).indexOf(t) + 1;
-function motsSalle(metier) {
-  const seule = TABLES.length === 1, nomT = t => seule ? 'La table' : `La ${numeroTable(t)}`, l = [];
-  for (const t of TABLES) for (const p of t.places) {
-    const c = p.client; if (!c || !RECETTES[c.commande]) continue;
-    const piz = RECETTES[c.commande].nom;
-    if (c.etat === 'attend') {
-      if (metier === 'pizzaiolo' || metier === 'commis') l.push(`Une ${piz} pour ${seule ? 'la table' : 'la ' + numeroTable(t)}, ça vient !`);
-      else {
-        l.push(`${nomT(t)} attend sa ${piz}.`);
-        if ((c.attente || 0) > R.patienceTable * .5) l.push(`${nomT(t)} s’impatiente, Marco !`, `Vite, ${nomT(t).toLowerCase()} attend depuis longtemps.`);
-      }
-    } else if (c.etat === 'mange' && metier !== 'pizzaiolo' && metier !== 'commis') {
-      l.push(`${nomT(t)} se régale.`, `${nomT(t)} redemande de l’eau.`, `${nomT(t)} dit que la ${piz} est parfaite.`);
-    }
-  }
-  if (metier !== 'pizzaiolo' && metier !== 'commis') {
-    const libres = TABLES.filter(t => t.places.every(p => !p.client));
-    if (TABLES.length && libres.length === TABLES.length) l.push(seule ? 'La table est libre. Pourvu qu’il vienne quelqu’un.' : 'Toutes les tables sont libres. On souffle.');
-    else if (libres.length && !seule) l.push(`La ${numeroTable(libres[0])} est libre, je la prépare.`);
-    if (typeof FILE !== 'undefined' && FILE.length) l.push(FILE.length > 1 ? `${FILE.length} clients attendent pour payer.` : 'Quelqu’un attend pour payer.');
-  }
-  return l;
-}
+// motsSalle (les tables réelles, leurs zones et leurs convives) : js/repliques.js
 
 function etatGiulia() { return S.giulia ||= { jours: [], fils: {}, dernierPas: 0, pas: 0, echanges: 0 }; }
 // Giulia : renvoie [sa réplique, réponse de Marco ?] ; fait avancer ses fils
@@ -206,7 +184,7 @@ function ligneEquipe(a) {
     const l = LES_AUTRES_VOIENT[a.nom] || LES_AUTRES_VOIENT[metier]; if (l) return [replique(l)];
   }
   const perso = PAROLES_EQUIPE[a.nom]?.[moment], general = PAROLES_EQUIPE[metier]?.[moment] || [];
-  let choix = [...(perso || []), ...general];
+  let choix = lignesEmploye(a, [...(perso || []), ...general, ...(MUSE_EQUIPE[a.nom]?.[moment] || []), ...(PLUS_EQUIPE[metier]?.[moment] || [])]);   // accordées à qui parle (js/repliques.js)
   if (moment === 'service') { const l = motsSalle(metier); if (l.length && Math.random() < .7) choix = l; }
   if (moment === 'calme' && Math.random() < .3) choix = motsEpoque();
   if (moment === 'matin' && Math.random() < .35) {
@@ -259,23 +237,15 @@ function motDuSoir(gain) {
 
 // ---------------- clients : habitués, météo, attente, salle pleine, l'époque ----------------
 function compteVisite(nom) { (S.visites ||= {})[nom] = (S.visites[nom] || 0) + 1; }
-const HABITUES = ['Comme d’habitude, Marco !', 'Me revoilà, patron !', 'Troisième fois cette semaine. Ma femme va jaser.', 'Ma table est libre ?'];
-const MOTS_METEO_CLIENTS = {
-  soleil: ['Belle journée, hein !', 'Quel soleil dehors !'],
-  chaleur: ['Quelle chaleur ! Vous avez de l’eau fraîche ?', 'On étouffe, dehors.'],
-  gris: ['Paris est tout gris aujourd’hui.', 'Un peu de chaleur, ça fait du bien.'],
-  pluie: ['Quel temps de chien !', 'Je sèche un peu chez vous.', 'J’ai oublié mon parapluie.'],
-  neige: ['Une pizza bien chaude, par ce froid !', 'J’ai de la neige jusque dans les chaussettes.', 'Près du four, c’est le paradis.'],
-};
-const IMPATIENCE = ['Elle arrive, ma pizza ?', 'J’ai le temps de lire tout le journal.', 'On m’a oublié, je crois.'];
-const SALLE_PLEINE = ['Quel monde aujourd’hui !', 'Vous allez devoir agrandir, Marco.', 'Tout le quartier est là !'];
+// HABITUES, MOTS_METEO_CLIENTS, IMPATIENCE, SALLE_PLEINE : js/repliques.js (accordées à qui parle)
 // ce qu'un client dit quand Marco passe, selon le contexte (sinon les salutations habituelles)
 function motClient(c) {
   const occupees = TABLES.reduce((n, t) => n + t.places.filter(p => p.client).length, 0), total = TABLES.reduce((n, t) => n + t.places.length, 0);
-  if (c.etat === 'attend' && (c.attente || 0) > R.patienceTable * .55) return IMPATIENCE;
+  if (c.etat === 'attend' && (c.attente || 0) > R.patienceTable * .55) return Math.random() < .5 ? IMPATIENCE : MUSE_IMPATIENCE;
   if ((S.visites?.[c.nom] || 0) >= 3 && !c.reconnu) { c.reconnu = true; return HABITUES; }
   if (total && occupees / total > .8 && Math.random() < .5) return SALLE_PLEINE;
   const mode = typeof motsModeClient === 'function' && motsModeClient(); if (mode && Math.random() < .45) return mode;
+  const plus = motsClientPlus(c); if (plus && Math.random() < .6) return plus;   // qui il est, sa table, le prix (js/repliques.js)
   const r = Math.random();
   if (r < .3 && MOTS_METEO_CLIENTS[meteoVisible()]) return MOTS_METEO_CLIENTS[meteoVisible()];
   if (r < .55 && motsEpoque().length) return motsEpoque();
@@ -283,16 +253,7 @@ function motClient(c) {
 }
 
 // ---------------- clients entre eux ----------------
-const BAVARDAGES = [
-  ['Tu as vu le prix du ticket de métro ?', 'Ne m’en parle pas.'],
-  ['On va au cinéma après ?', 'Si ce n’est pas un western.'],
-  ['Ta mère vient dimanche ?', 'Hélas.'],
-  ['Elle est bonne, hein ?', 'Meilleure qu’à Naples, il paraît.'],
-  ['Tu me passes le sel ?', 'Sur une pizza ? Barbare.'],
-  ['Il est mignon, le patron.', 'Mange, va.'],
-  ['On partage le dessert ?', 'Il n’y a pas de dessert.'],
-  ['Tu crois qu’il pleuvra ?', 'Il pleut toujours le dimanche.'],
-];
+// BAVARDAGES (selon qui est à table : couple, deux dames, deux messieurs, jeunes) : js/repliques.js
 let bavardage = null, prochainBavardage = 25;
 function majBavardages(dt) {
   if (bavardage && (bavardage.t += dt) > 6) bavardage = null;
@@ -300,9 +261,12 @@ function majBavardages(dt) {
   prochainBavardage = 28 + Math.random() * 20;
   const tables = TABLES.map(t => t.places.filter(p => p.client?.etat === 'mange')).filter(ps => ps.length >= 2);
   if (!tables.length) return;
-  const ps = tables[Math.floor(Math.random() * tables.length)];
-  const epoque = motsEpoque(), echange = Math.random() < .3 && epoque.length ? [replique(epoque), replique(['Ah, ça !', 'Tu m’étonnes.', 'Moi, je préfère Brassens.'])] : replique(BAVARDAGES);
-  bavardage = { a: ps[0], b: ps[1], lignes: echange, t: 0 };
+  let [pa, pb] = tables[Math.floor(Math.random() * tables.length)];
+  const epoque = motsEpoque(), echange = Math.random() < .3 && epoque.length ? [replique(epoque), replique(['Ah, ça !', 'Tu m’étonnes.', 'Moi, je préfère Brassens.'])] : bavardagePour(pa.client, pb.client);
+  // dans un couple, chacun dit sa ligne (« C'est moi qui invite » : lui ; « Je veux un compte en banque à mon nom » : elle)
+  const femmeA = estFemme(pa.client);
+  if ((PREMIER_HOMME.has(echange[0]) && femmeA) || (PREMIERE_FEMME.has(echange[0]) && !femmeA && estFemme(pb.client))) [pa, pb] = [pb, pa];
+  bavardage = { a: pa, b: pb, lignes: echange, t: 0 };
 }
 function dessineBavardage() {
   if (!bavardage) return;

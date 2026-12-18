@@ -41,6 +41,8 @@ function obstacles(meubles = S.meubles) {
   const l = CAISSE.l || 58;
   const o = [{ x0: CAISSE.x - l, x1: CAISSE.x + l, y0: CAISSE.y - 50, y1: CAISSE.y + 2 }];
   for (const k of stationsActives()) o.push(empreinte(emplacementStation(k)));
+  // Cuisine agrandie (retour de Samuel, 13 déc.) : le mur s'ouvre, mais la planche du passe-plat reste un meuble qu'on contourne.
+  if (RESTAURANT !== 'trattoria' && a_('cuisine2')) { const { x, y, largeur, profondeur } = COMPTOIR_PASSE; o.push({ x0: x - largeur / 2, x1: x + largeur / 2, y0: y - profondeur + 10, y1: y + 14 }); }
   if (RESTAURANT === 'trattoria') {
     o.push(...COMPTOIRS_LILAS);
     if (S.epicerie?.ouverte) o.push(...MOBILIER_EPICERIE);

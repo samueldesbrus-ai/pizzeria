@@ -68,7 +68,7 @@ function maj(dt) {
   boucleSon('petrir', quiPetrit ? .4 : 0);
   for (const k of foursActifs()) for (const q of FOURS[k].dedans) { const av = q.t; q.t += dt; const f = RECETTES[q.r].four; if (av < f && q.t >= f) son('ding', .35); }
   for (const p of FOUR.passe) p.t += dt;
-  const froides = FOUR.passe.filter(p => p.t > 45);
+  const froides = momentDuJour() ? FOUR.passe.filter(p => p.t > 45) : [];   // après le service du soir, les restes sont gardés pour l'équipe (js/journee.js)
   if (froides.length) { FOUR.passe = FOUR.passe.filter(p => p.t <= 45); effets.push({ type: 'texte', txt: 'Froide, jetée', x: COMPTOIR_PASSE.x, y: COMPTOIR_PASSE.y - 40, t: 0, rouge: 1 }); }
   for (const k of foursActifs()) {
     const four = FOURS[k], pizzas = four.dedans.filter(q => q.premiere || q.t < RECETTES[q.r].four + R.brule);   // la toute première ne brûle pas (js/ouverture.js)
@@ -103,7 +103,7 @@ function maj(dt) {
         }
       }
     }
-    else if (c.etat === 'attend') { c.attente += dt * (c.accueilli ? .8 : 1) / (MOD.patience * (equipe.some(e => e.nom === 'paulette') ? 1.2 : 1) * spectacleFour()); if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
+    else if (c.etat === 'attend') { c.attente += dt * (c.accueilli ? .8 : 1) / (MOD.patience * (equipe.some(e => e.nom === 'paulette') ? 1.2 : 1) * spectacleFour()); if (c.attente > R.patienceTable) { c.etat = 'fache'; sortie(c); Object.assign(CARTES.fache, texteFache(c)); carte('fache'); bilanClient(c, true); } }
     else if (c.etat === 'mange') {
       if (c.nom === 'magicien' && c.t >= 1.8 && !c.tourMagie) {
         c.tourMagie = Math.random() < .5 ? 'lapin' : 'disparue';
@@ -114,7 +114,7 @@ function maj(dt) {
       if (c.t > (c.premier ? OUVERTURE.repas : R.repas) + (c.tourMagie ? 2.4 : 0)) versCaisse(c);
     }
     else if (c.etat === 'vers_caisse') { if (suit(c, R.vClient, dt)) { c.etat = 'file'; c.tf = c.tf || 0; c.dir = 4; } }
-    else if (c.etat === 'file') { c.tf += dt; if (c.tf > R.patienceFile * (FILE[0] === c ? 1.6 : 1)) { c.etat = 'fache'; sortie(c); carte('fache'); bilanClient(c, true); } }
+    else if (c.etat === 'file') { c.tf += dt; if (c.tf > R.patienceFile * (FILE[0] === c ? 1.6 : 1)) { c.etat = 'fache'; sortie(c); Object.assign(CARTES.fache, texteFache(c)); carte('fache'); bilanClient(c, true); } }
     else if (c.etat === 'sort' || c.etat === 'fache') { if (suit(c, R.vClient * 1.1, dt)) c.fini = true; }
   }
   clients = clients.filter(c => !c.fini);

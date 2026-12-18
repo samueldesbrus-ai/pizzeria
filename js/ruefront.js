@@ -125,8 +125,12 @@ function bougeRueFace(dx, dy) {
     const l = lampadaires().find(l => Math.abs(x - l.x) < 20);
     yy = heros.y + (heros.y > l.y - 3 ? 1 : -1) * Math.max(4, Math.abs(dx));
   }
-  if (!contreLampadaire(heros.x, yy)) heros.y = borne(yy, SEUIL_RUE, BANDE_Y1 + 14);
+  // Hors de la porte, Marco reste un peu en avant du pied des façades, au niveau du pied des pots, vélos et scooters peints
+  // (retour de Samuel, 13 déc. : « j'ai l'impression de voler devant les pots de fleurs ») ; en sortant de la porte, il y descend en douceur.
+  const haut = heros.x >= PORTE_Z.x0 && heros.x <= PORTE_Z.x1 ? SEUIL_RUE : Math.min(SEUIL_RUE + MARGE_FACADE, Math.max(SEUIL_RUE, heros.y + 6));
+  if (!contreLampadaire(heros.x, yy)) heros.y = borne(yy, haut, BANDE_Y1 + 14);
 }
+const MARGE_FACADE = 30;
 // Les badauds : des passants qui ralentissent devant La Fornace, lisent l'ardoise ou regardent la vitrine, puis passent leur chemin.
 // Pour l'ambiance seulement : ce ne sont pas des clients, ils ne comptent nulle part.
 let badauds = [], prochainBadaud = 12;
@@ -289,13 +293,17 @@ function dessineBarriere(temps) {   // deux tréteaux, deux planches à bandes r
 // Tourner le coin (demande de Samuel, 11 déc.) : Marco va au bout, monte dans la rue de côté, de dos, de plus en plus petit, la caméra s'approche ;
 // puis on le retrouve au fond de la rue de côté de l'autre rue, de face, qui revient vers nous pendant que la caméra recule. Même taille de personnages des deux côtés.
 const COIN_LILAS = DEVANTURES.trattoria - 40;        // dans la rue des Lilas, la dernière façade (au-delà : l'angle)
-const RUELLE = { x0: 0, x1: 200, fuite: { x: 203, y: 668 }, pied: { x: 150, y: 833 } };   // la rue de côté sur la tranche du Café (coordonnées de l'image)
+// Le chemin passe à gauche du réverbère du coin (pied à x 153-188, y 780 dans l'image) : avant le 17 déc., il le traversait
+// (retour de Samuel : « il fonce dans le lampadaire puis il ressort du lampadaire »).
+const RUELLE = { x0: 0, x1: 200, fuite: { x: 190, y: 668 }, pied: { x: 72, y: 838 } };   // la rue de côté sur la tranche du Café (coordonnées de l'image)
 const COINS = {   // pour chaque rue : où Marco se place au coin (pied), le point de fuite de la rue de côté (fuite), et son ordonnée « d'horizon »
   trattoria: { pied: { x: origineTranche(0) + RUELLE.pied.x, y: imgY(RUELLE.pied.y) }, fuite: { x: origineTranche(0) + RUELLE.fuite.x, y: imgY(RUELLE.fuite.y) } },
   pizzeria: { pied: { x: COIN_LILAS + 40 + (RUELLE.x1 - RUELLE.pied.x), y: SEUIL_RUE + 110 }, fuite: { x: COIN_LILAS + 40 + (RUELLE.x1 - RUELLE.fuite.x) + 6, y: SEUIL_RUE - (800 - RUELLE.fuite.y) } },
 };
 const FIN_LILAS = COINS.pizzeria.pied.x + 10;        // Marco ne va pas plus loin à droite dans la rue des Lilas
-const T_RUELLE = 1.25, T_FONDU = .35, LOIN = .16, ZOOM_RUELLE = 1.9;
+// Il ne rapetisse plus jusqu'à n'être qu'un point (« il disparaît en tout petit, ça fait bizarre ») : il s'arrête aux deux cinquièmes
+// de sa taille, et un fondu plus long enchaîne avec l'autre rue, où il repart de la même taille.
+const T_RUELLE = 1.1, T_FONDU = .6, LOIN = .42, ZOOM_RUELLE = 1.6;
 let virage = null, marcoCache = false;
 function dessineAngleLilas() {   // au bout droit de la rue des Lilas : la rue de côté, prise sur la tranche du Café et retournée (sans le Café)
   const im = IMG['rue-a1'], x0 = COIN_LILAS + 40, l = RUELLE.x1 - RUELLE.x0;
@@ -365,7 +373,6 @@ function marcoDansRuelle(dessine) {   // Marco dessiné à sa place dans la rue 
   const v = virage?.vue;
   if (!v) return dessine();
   cx.save(); cx.translate(heros.x + v.dx, heros.y + v.dy); cx.scale(v.s, v.s); cx.translate(-heros.x, -heros.y);
-  if (v.s < .3) cx.globalAlpha *= Math.max(0, (v.s - LOIN) / (.3 - LOIN)) * .7 + .3;
   dessine();
   cx.restore();
 }

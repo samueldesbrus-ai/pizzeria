@@ -70,20 +70,7 @@ function departRueA(dep, gauche = Math.random() < .5) {
   return [dep, ...trajet(dep, bord), { x: horsVueRueA(gauche), y: VOIE_FACE_SORTIE }];
 }
 const SALUTATIONS_PREMIERS_CLIENTS = 3;
-const SALUTATIONS = ['Bonjour, patron !', 'Bien le bonjour, Marco !', 'Buongiorno, Marco !', 'Bonjour, monsieur !',
-  'Bonjour, je peux m’asseoir ici ?', 'Salut, Marco !', 'Bonjour chez vous !', 'Un petit bonjour, patron !'];
-const MOTS_MARCO = ['Bonjour, bienvenue chez moi !', 'Installez-vous, je suis à vous.', 'Bonjour, prenez vos aises !',
-  'Bienvenue ! Je m’occupe de vous.', 'Buongiorno ! Faites comme chez vous.'];
-const MOTS_SALLE = ['Ça sent bon en entrant !', 'On est bien ici.', 'J’aime bien ce petit coin.',
-  'Ça réchauffe, le feu du four.', 'On est mieux ici que dehors !', 'Quel plaisir de s’asseoir.'];
-const QUESTIONS_SERVICE = ['Tout va bien à cette table ?', 'Est-ce qu’il vous manque quelque chose ?',
-  'Je m’occupe de vous. Ça va jusque-là ?', 'Vous êtes bien installés ?'];
-const REPONSES_SERVICE = ['Oui, merci de passer !', 'Ça va très bien, merci.', 'Je suis bien installé ici.', 'Merci, je peux patienter.'];
-const QUESTIONS_PIZZA = ['Alors, elle vous plaît ?', 'Tout se passe bien ?', 'C’est bon ? La pâte vous plaît ?',
-  'La cuisson vous convient ?', 'Alors, qu’en dites-vous ?'];
-const REPONSES_PIZZA = ['Oui, c’est très bon !', 'La pâte est bien croustillante.', 'J’aime beaucoup la sauce.',
-  'Elle est parfaite comme ça.', 'J’en reprendrai volontiers.', 'Ça valait la peine d’attendre !'];
-const MOTS_CUISSON = ['Voilà votre pizza. Bon appétit !', 'Et voilà, tout juste sortie du four !', 'Bon appétit, régalez-vous !'];
+// Salutations, questions de Marco, réponses des clients : js/repliques.js (accordées à qui parle).
 const derniereReplique = new Map();
 let conversation = null, clientSalue = null, tempsConversation = 0, prochaineSalutation = 0;
 const embauche = (nom, x = 464, y = 1465) => { const a = acteur(nom, x, y); degage(a); equipe.push(a); return a; };
@@ -312,12 +299,21 @@ function sortie(c) {
   libereCommande(c);
   const i = FILE.indexOf(c); if (i >= 0) { FILE.splice(i, 1); FILE.forEach((d, k) => { if (d.etat === 'file' || d.etat === 'vers_caisse') { d.chemin = trajet(d, slotFile(k)); d.etat = 'vers_caisse'; } }); }
 }
+// Se tourner sans clignoter (retour de Samuel, 13 déc. : « clignotements dans les déplacements ») : à l'arrivée sur un point,
+// bousculé par un voisin, le personnage changeait de direction d'une image à l'autre (jusqu'à 12 fois par seconde devant le four).
+// On ne se retourne qu'en marchant vraiment (plus de 10 du but) et après un court temps, sauf pour un vrai demi-tour.
+const ecartDir = (a, b) => Math.min((a - b + 8) % 8, (b - a + 8) % 8);
+function tourne(a, nd, d, dt) {
+  a.tDir = (a.tDir || 0) + dt;
+  if (nd === a.dir) return;
+  if (a.dir === undefined || (d > 10 && (a.tDir > .14 || ecartDir(nd, a.dir) >= 3))) { a.dir = nd; a.tDir = 0; }
+}
 function marche(a, cible, v, dt) {
   const dx = cible.x - a.x, dy = cible.y - a.y, d = Math.hypot(dx, dy);
   if (!d) return true;
   const pas = Math.min(d, v * dt);
   if (pas > 0) {
-    a.x += dx / d * pas; a.y += dy / d * pas; a.dir = dirDe(dx, dy);
+    a.x += dx / d * pas; a.y += dy / d * pas; tourne(a, dirDe(dx, dy), d, dt);
     avancePas(a, pas); a.bouge = true;
   }
   if (pas < d) return false;
@@ -341,7 +337,7 @@ function suit(a, v, dt, accepte = () => true) {
   return !a.chemin?.length;
 }
 
-// Pas de redite (retour de Samuel, 13 déc.) : une réplique dite dans les dix dernières ne revient pas tant qu'il y en a d'autres.
+// Pas de redite (retour de Samuel, 13 déc.) : une réplique dite dans les trente dernières ne revient pas tant qu'il y en a d'autres.
 const dejaDites = [];
 function replique(choix) {
   let disponibles = choix.filter(texte => texte !== derniereReplique.get(choix));
@@ -349,12 +345,12 @@ function replique(choix) {
   if (!disponibles.length) disponibles = choix;
   const texte = disponibles[Math.floor(Math.random() * disponibles.length)];
   derniereReplique.set(choix, texte);
-  dejaDites.push(texte); if (dejaDites.length > 10) dejaDites.shift();
+  dejaDites.push(texte); if (dejaDites.length > 30) dejaDites.shift();
   return texte;
 }
 
 function parleTable(client, marco, choix, reponses) {
-  conversation = { client, marco, texte: replique(choix), reponses, reste: reponses ? 1.9 : 2.45 };
+  conversation = { client, marco, texte: replique(pour(client, choix)), reponses, reste: reponses ? 1.9 : 2.45 };
 }
 
 function majAccueil(dt) {

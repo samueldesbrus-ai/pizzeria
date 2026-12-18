@@ -290,7 +290,21 @@ function inaugureFornace() {
   CARTES.fornaceInauguration = { sur: 'Rue des Acacias', titre: `Inauguration de ${nomFornace()}`, perso: 'raymond',
     texte: 'Raymond apporte une caisse de vin, Carmela des olives, Lulu des ballons. Tout le quartier vient goûter : la salle va se remplir. Madame Lefèvre lève son verre : « Le loyer, c’est samedi prochain. »' };
   carte('fornaceInauguration', undefined, true);
+  giuliaSuitMarco();
   arriveeCandidats();   // les candidats frappent à la porte (js/candidats.js)
+}
+
+// Giulia engagée au boui-boui : une carte propose qu'elle suive Marco (choix de Samuel, 17 déc.). Son fil de cœur
+// n'avance que dans la maison où est Marco ; sans cette carte, il s'arrêtait sans que le jeu le dise.
+function giuliaSuitMarco() {
+  const bouiboui = RESTAURANT === 'pizzeria' ? S : autreRestaurant()?.s;
+  if (!bouiboui || !personnesDe(bouiboui).some(p => p.nom === 'giulia') || mutationDe('giulia') || !peutAller('giulia', 'trattoria')) return;
+  CARTES.fornaceGiulia = { sur: `Inauguration de ${nomFornace()}`, titre: 'Et Giulia ?', perso: 'giulia',
+    texte: `Giulia regarde la nouvelle salle depuis la porte, son tablier plié sur le bras. « Alors c’est ici que tu seras, maintenant. » Elle ne demande rien. Elle attend.` };
+  carte('fornaceGiulia', [
+    { txt: 'Viens avec moi, Giulia', perso: 'giulia', act: () => { envoie('giulia', 'trattoria'); annonce(`Giulia sourit : « Demain matin, rue des Acacias. » Elle servira à ${nomFornace()}.`); } },
+    { txt: 'Garde le boui-boui', act: () => annonce('« Quelqu’un doit bien tenir la rue des Lilas. » Elle reste au boui-boui. Tu pourras la faire venir plus tard (Carnet › Équipe).') },
+  ], true);
 }
 
 // Le nom choisi va sur l'enseigne de la trattoria (sa sauvegarde) quand le peintre a fini

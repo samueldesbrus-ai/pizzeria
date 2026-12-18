@@ -16,7 +16,7 @@ const COMMERCES = [
   ] },
   // Giuseppe tient la boutique de l'ancienne couturière (choix de Samuel, 17 déc.) ; le boulanger et la couturière ne sont plus
   // dehors : deux commerçants par rue, avec de vrais échanges (Madame Rose : fleurs ou basilic ; Giuseppe : les courses).
-  { x: 2345, nom: 'Giuseppe', perso: 'moustachu', boutique: true, bonjour: [   // devant sa porte : on y fait les courses
+  { x: 2345, nom: 'Giuseppe', perso: 'giuseppe', boutique: true, bonjour: [   // devant sa porte : on y fait les courses
     ['Bonjour, Giuseppe !', 'Marco ! Tout est arrivé de Naples ce matin.'],
   ] },
 ];

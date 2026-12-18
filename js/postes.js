@@ -36,7 +36,18 @@ function reserveCommande(c, a) {
   a.client = c;
 }
 const occupe = (sp, a) => [heros, ...equipe].some(b => b !== a && dist(b, sp) < 24);
-function posteLibre(nom, a) { return POSTES[nom].find(sp => !occupe(sp, a)) || POSTES[nom][0]; }
+function posteLibre(nom, a) {
+  const sp = POSTES[nom].find(sp => !occupe(sp, a)); if (sp) return sp;
+  // Toutes les places prises (deux commis au plan, et la pizzaiola qui vient chercher sa pâte) : une place libre le long du meuble,
+  // dans sa zone. Avant, elle visait la place d'un autre et tremblait contre lui (retour de Samuel, 13 déc. : clignotements).
+  const loin = p => [heros, ...equipe].every(b => b === a || Math.hypot(b.x - p.x, (b.y - p.y) * 1.6) >= ECART + 4);
+  const proches = [];
+  for (const r of ZONES[nom]?.r || []) for (let x = r.x0 + 16; x <= r.x1 - 16; x += 11) {
+    const p = { x, y: Math.round((r.y0 + r.y1) / 2), dir: ZONES[nom].dir };
+    if (libre(p.x, p.y, 6) && loin(p)) proches.push(p);
+  }
+  return proches.sort((p, q) => dist(a, p) - dist(a, q))[0] || POSTES[nom][0];
+}
 function travaille(a, dt) {
   const r = role(a);
   if (a.travail === 'enfourne') { a.tTravail += dt; if (a.tTravail > R.enfourner) a.travail = null; return; }
@@ -124,7 +135,7 @@ function clientAServir(a) {
         const y = Math.max(cible.y0, Math.min(cible.y1, a.y));
         return [.25, .5, .75].some(f => dans(o, a.x + (x - a.x) * f, a.y + (y - a.y) * f));
       }) : dist(a, { x: t.x, y: t.y - 50 }) < 165;
-    const d = dist(a, c.place);
+    const d = dist(a, c.place) + (c.reserve && c.reserve !== a ? 1e4 : 0);   // Marco sert d'abord ceux qu'aucune serveuse n'a pris en charge
     if (atteint && d < distance) { choix = c; distance = d; }
   }
   return choix;
