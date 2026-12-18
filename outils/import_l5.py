@@ -47,6 +47,7 @@ PERSOS = [   # nom (= planches/l5/<nom>.png et a/<nom>.webp), hauteur dans le mo
     ('raymond', 140), ('carmela', 138), ('lulu', 142), ('germaine', 130), ('said', 140),
     ('simone', 136), ('gaston', 136), ('szwarc', 132), ('aubry', 140),
     ('firmin', 136), ('paolo', 120), ('odette', 138),
+    ('giuseppe', 134),   # le vieux Giuseppe validé par Samuel (dossier de Muse, 15 déc.) : 8 directions immobiles, pas de marche
 ]
 choix = set(sys.argv[1:])
 meta = json.load(open(os.path.join(A, 'sprites.json')))

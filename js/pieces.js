@@ -14,7 +14,7 @@ const PIECES = {
     // La devanture repasse devant Marco, sauf l'ouverture de la porte, sous le linteau (store et enseigne restent devant lui).
     devant: [1118, 1432], ouverture: [452, 548, 1218],   // (y, puis x0, x1, haut de l'ouverture, dans la peinture)
     comptoir: [322, 472],                          // le comptoir repasse devant les jambes de Giuseppe
-    pnj: () => ({ nom: 'moustachu', x: 601, y: 401, titre: 'Giuseppe · l’épicerie' }),
+    pnj: () => ({ nom: IMG.giuseppe ? 'giuseppe' : 'moustachu', x: 601, y: 401, titre: 'Giuseppe · l’épicerie' }),   // le vieux Giuseppe validé (a/giuseppe)
     ouverte: () => !nuitDehors() && !(typeof soir !== 'undefined' && soir),
     fermee: 'Giuseppe baisse son rideau : à demain, Marco !',
     action: { txt: () => 'Faire les courses · Giuseppe', ici: (x, y) => y < 650 && x > 260 && x < 930, fait: () => ouvreBoutique('Giuseppe') },
