@@ -5,7 +5,7 @@ Sans argument, tous les tests s'enchaînent. Chaque test a son propre navigateur
 Le jeu est servi depuis le dépôt par un petit serveur local lancé ici même.
 Les scripts du jeu (js/) partagent la portée globale : les tests lisent directement heros, S, clients, etc.
 """
-import functools, http.server, socketserver, sys, threading, time
+import functools, http.server, os, socketserver, sys, threading, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -42,6 +42,16 @@ class Partie:
             if not b: break
             b.click(); self.p.wait_for_timeout(250)
     def capture(self, nom): self.p.screenshot(path=str(CAPTURES / f'{nom}.png'))
+    def lit_bilan(self):
+        """Le bilan en 4 temps (19 déc.) : lit les quatre cartes, clique Suite, rend titres et texte concaténé."""
+        titres, textes = [], []
+        for i in range(4):
+            self.attend(f"document.querySelector('#carte.ouverte .sur')?.textContent.includes('· {i + 1}/4')", 10)
+            titres.append(self.js("document.querySelector('#carte h2').textContent"))
+            textes.append(self.js("document.querySelector('#carte p').textContent"))
+            if i < 3:
+                self.p.click('#carte .boutons button'); self.p.wait_for_timeout(200)
+        return titres, '\n'.join(textes)
     def fin(self):
         assert not self.erreurs, self.erreurs
         self.ctx.close()
@@ -144,7 +154,9 @@ def t_journee(nav):
     j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
     j.js("clients.length = 0"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
     assert 'baisse le rideau' in j.js("document.querySelector('#carte .sur').textContent"), 'carte du bilan'
-    j.capture('bilan'); j.p.click('#carte .boutons button')
+    j.capture('bilan'); titres, texte = j.lit_bilan()
+    assert titres == ['La journée', 'La paye et les dettes', 'Les comptes', 'Le mot du soir'] and 'Demain : ' in texte, (titres, texte)
+    j.p.click('#carte .boutons button')
     j.attend("soir?.etape === 'nuit'", 15); j.p.wait_for_timeout(1500); j.capture('nuit')
     # la première nuit : l'enveloppe sans timbre (js/fil.js)
     assert 'enveloppe' in j.js("document.querySelector('#carte.ouverte h2')?.textContent || ''"), 'enveloppe du premier soir'
@@ -186,8 +198,7 @@ def t_economie(nav):
     # la caisse est vide : Marco choisit qui il paie (personne ne peut l'être), puis le cahier
     assert j.js("!!document.querySelector('#carte .choix-paye')"), 'carte du choix'
     j.p.click('#carte .boutons button')
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Le cahier de comptes'", 5)
-    texte = j.js("document.querySelector('#carte p').textContent")
+    titres, texte = j.lit_bilan()
     assert 'Salaires' in texte and 'grise mine' in texte, texte
     j.capture('bilan-economie'); j.p.click('#carte .boutons button')
     j.attend("soir?.etape === 'nuit' && !equipe.length", 15)
@@ -268,8 +279,8 @@ def t_coin(nav):
     j = Partie(nav, '?direct&essai-quartier')
     j.ferme_cartes()
     j.attend("quartierPret() && rueAPrete()", 30)
-    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; }")
-    j.attend("RUE_A.every((_, i) => IMG['rue-a' + (i + 1)] instanceof ImageBitmap)", 10)   # tranches décodées d'avance : pas d'arrêt sur image au coin
+    j.js("() => { heros.x = FIN_LILAS - 120; heros.y = SEUIL_RUE + 120; }")
+    j.attend("RUE_A.every((_, i) => IMG['rue-a' + (i + 1)] instanceof ImageBitmap) && IMG['angle-lilas'] instanceof ImageBitmap", 15)   # tranches + angle décodés d'avance : pas d'arrêt sur image au coin
     j.p.wait_for_timeout(400)
     j.capture('coin-lilas')
     avant = j.js("S.argent")
@@ -509,7 +520,7 @@ def t_bilan_deux(nav):
     assert r[0] > 0 and abs(r[0] - r[1]) <= 1 and r[2] and r[3] and r[4] == 1 and r[5] == 0, r
     # le bilan : toute la paye, les deux loyers, un cahier en deux parties
     j.js("clients.length = 0; prochaineArrivee = 1e9"); j.attend("document.getElementById('carte').classList.contains('ouverte')", 10)
-    texte = j.js("document.querySelector('#carte p').textContent")
+    titres, texte = j.lit_bilan()
     for bout in ['— Le boui-boui, avec Marco —', '— La trattoria, sans Marco —', '— Total —', 'Salaires : − 64', 'Toni', 'Firmin', 'Enzo', 'Loyer : − 50', 'Loyer : − 12', 'Ardoise de l’épicier : − 5', 'à la trattoria']:
         assert bout in texte, (bout, texte)
     j.capture('bilan-deux'); j.p.click('#carte .boutons button')
@@ -526,8 +537,7 @@ def t_bilan_deux(nav):
     assert coches.count(True) >= 1 and not all(coches), coches
     j.capture('bilan-choix')
     j.p.click('#carte .boutons button')
-    j.attend("document.querySelector('#carte.ouverte h2')?.textContent === 'Le cahier de comptes'", 5)
-    texte = j.js("document.querySelector('#carte p').textContent")
+    titres, texte = j.lit_bilan()
     assert 'grise mine' in texte, texte
     assert j.js("autreRestaurant().s.impayes") == 1, 'l’équipe de la trattoria compte un soir impayé'
     j.p.click('#carte .boutons button'); j.attend("soir?.etape === 'nuit'", 15)
@@ -729,6 +739,7 @@ def t_candidats(nav):
     assert j.js("salairesDuSoir()") == paye, 'Mado est payée'
     # la vente : Nino est venu, deux repreneurs ; Monsieur Carlo paie une fois et demie et compte comme un « oui »
     j.js("() => { fermeCarte(); bilanEnCours = false; soir = null; heureService = 9 * 60; S.histoireMarco = { scene: 'lettre', repas: 0, prochain: 5, commandes: 0 }; }")
+    j.ferme_cartes()   # les 4 temps du bilan (19 déc.) se ferment avant la carte de vente
     prix = j.js("repriseBouiboui()"); argent = j.js("S.argent"); indem = j.js("planVente().indemnites")
     j.js("confirmeVente()")
     boutons = j.js("[...document.querySelectorAll('#carte.ouverte .boutons button')].map(b => b.textContent)")
@@ -783,7 +794,7 @@ def t_boutons(nav):
     j.capture('boutons-epicerie')
     j.js("sortDePiece()")
     # rue des Acacias (de face) : la façade est entière, pas de loupe inutile
-    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 40 && RESTAURANT === 'pizzeria' && !virage; i++) bougeMarco(12, 0); }")
+    j.js("() => { heros.x = FIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 40 && RESTAURANT === 'pizzeria' && !virage; i++) bougeMarco(12, 0); }")
     j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 10)
     j.p.wait_for_timeout(300)
     assert j.js("document.getElementById('quartier-zoom').hidden"), 'loupe sans effet dans la rue des Acacias'
@@ -835,7 +846,7 @@ def t_fornace(nav):
     j.ferme_cartes()
     j.attend("quartierPret() && rueAPrete()", 30)
     assert j.js("autreRestaurant() === null"), 'La Fornace fermée ne compte pas comme une maison'
-    j.js("() => { heros.x = COIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 40 && RESTAURANT === 'pizzeria' && !virage; i++) bougeMarco(12, 0); }")
+    j.js("() => { heros.x = FIN_LILAS - 120; heros.y = SEUIL_RUE + 120; for (let i = 0; i < 40 && RESTAURANT === 'pizzeria' && !virage; i++) bougeMarco(12, 0); }")
     j.attend("RESTAURANT === 'trattoria' && rueFaceActive() && !virage", 8)
     assert j.js("equipe.length === 0 && lesMaisons().every(m => m.id === 'pizzeria')"), 'personne à La Fornace fermée'
     j.js("heureService = 12 * 60")
@@ -892,7 +903,7 @@ def t_fornace(nav):
     j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')")
     j.p.locator('#carte.ouverte .boutons button', has_text='Le décor').click()
     j.attend("document.querySelector('#carte.ouverte') && document.querySelector('#carte.ouverte').textContent.includes('Faïences')")
-    assert j.js("[...document.querySelectorAll('#carte.ouverte .boutons button')].some(b => b.textContent.includes('Terre cuite') && b.textContent.includes('bientôt'))")
+    assert j.js("DECORS_FORNACE.terracotta.pret && DECORS_FORNACE.faience.pret && [...document.querySelectorAll('#carte.ouverte .boutons button')].every(b => !b.textContent.includes('bientôt')) && document.querySelectorAll('#carte.ouverte figure img').length === 3"), 'les 3 décors livrés, aperçus visibles'
     j.capture('fornace-decor')
     j.p.locator('#carte.ouverte .boutons button', has_text='Sauge').click()
     j.p.click('#quartier-action'); j.attend("document.querySelector('#carte.ouverte')")
@@ -1032,7 +1043,8 @@ def t_fil(nav):
     # le soir 1 : le cahier finit sur une promesse, puis l'enveloppe
     j.js("heureService = 1319.5"); j.attend("!momentDuJour()", 10)
     j.js("clients.length = 0"); j.attend("document.querySelector('#carte.ouverte')", 10)
-    assert 'Demain : ' in j.js("document.querySelector('#carte p').textContent"), 'promesse du soir'
+    titres, texte = j.lit_bilan()
+    assert 'Demain : ' in texte.splitlines()[-1], 'promesse du soir en dernière ligne'
     j.capture('fil-cahier'); j.p.click('#carte .boutons button')
     j.attend("soir?.etape === 'nuit' && document.querySelector('#carte.ouverte')", 15)
     j.p.click("#carte button:has-text('farine')")
@@ -1509,7 +1521,7 @@ def t_avis(nav):
 def t_fiche(nav):
     """Toucher un employé ouvre sa fiche (caractère, état, moral) ; les quatre phrases ont un effet ; Bavarder fait parler Giulia."""
     j = Partie(nav, '?direct&essai-quartier')
-    j.ferme_cartes(); j.p.wait_for_timeout(600)
+    j.ferme_cartes(); j.attend("equipe.some(a => a.nom === 'giulia')", 15); j.p.wait_for_timeout(600)
     pos = j.js("""() => { const g = equipe.find(a => a.nom === 'giulia'); heros.x = g.x - 160; heros.y = g.y;
       return [(g.x - cam.x) * zoom, (g.y - 80 - cam.y) * zoom]; }""")
     j.p.wait_for_timeout(200)
@@ -1644,13 +1656,99 @@ def t_retours_17dec(nav):
     assert not any(' à les ' in l or 'la 3 ' in l for l in r[0])
     j.fin()
 
+def t_coince(nav):
+    """Employé coincé (19 déc.) : chemin annulé ou but injoignable, il réessaie ; sans progrès, il repart par un autre chemin."""
+    j = Partie(nav, '?direct&essai-quartier&olive&restaurant=trattoria&vitesse=3')
+    j.ferme_cartes()
+    # régression : cibleK déjà posé et chemin annulé (rassemblement du soir) -> il doit repartir, pas rester planté
+    r = j.js("""() => { const a = equipe[0] || heros; const but = { x: 700, y: 1500 };
+      Object.assign(a, { x: 300, y: 1500, chemin: null, cibleK: Math.round(but.x) + ',' + Math.round(but.y), bloc: undefined });
+      let arrive = false; for (let i = 0; i < 600 && !arrive; i++) arrive = va(a, but, 1 / 30);
+      return { arrive, x: Math.round(a.x), y: Math.round(a.y) }; }""")
+    assert r['arrive'], r
+    # autre chemin : le disque interdit est contourné, sans lui le trajet est direct
+    r = j.js("""() => { const a = { x: 300, y: 1500 }, b = { x: 900, y: 1500 }, evite = { x: 600, y: 1500, r: 90 };
+      const direct = trajet(a, b, true), detour = trajet(a, b, true, evite);
+      const loin = p => Math.hypot(p.x - evite.x, p.y - evite.y);
+      return { direct: direct.length, detour: detour && detour.length, minDetour: detour && Math.min(...detour.slice(0, -1).map(loin)) }; }""")
+    assert r['direct'] == 1 and r['detour'] > 1 and r['minDetour'] >= 80, r
+    # sans progrès (on le replace sans cesse) : un essai de détour est compté, puis il arrive quand on le laisse
+    r = j.js("""() => { const a = equipe[0] || heros; const but = { x: 900, y: 1500 };
+      Object.assign(a, { x: 300, y: 1500, chemin: null, cibleK: null, bloc: undefined });
+      for (let i = 0; i < 200; i++) { va(a, but, 1 / 30); a.x = 300; a.y = 1500; }
+      const essais = a.bloc.essais + (a.bloc.repos > 0 ? 3 : 0);
+      let arrive = false; for (let i = 0; i < 900 && !arrive; i++) arrive = va(a, but, 1 / 30);
+      return { essais, arrive }; }""")
+    assert r['essais'] >= 1 and r['arrive'], r
+    j.fin()
+
+
+def t_assistance(nav):
+    """Option Assistance (19 déc.) : activée par défaut, coupée elle éteint alertes et pastilles, persistée, guidage intact."""
+    j = Partie(nav, '?neuf')
+    boutons = j.js("[...document.querySelectorAll('#accueil .reglages button')].map(b => b.textContent)")
+    assert 'Assistance : oui' in boutons, boutons
+    j.p.click("#accueil .reglages button:has-text('Assistance')")
+    assert j.js("JSON.parse(localStorage.getItem('pizzeria.reglages')).assistance === false")
+    j.p.reload(); j.attend("document.querySelector('#accueil .reglages button')", 10)
+    assert 'Assistance : non' in j.js("[...document.querySelectorAll('#accueil .reglages button')].map(b => b.textContent)")
+    j.js("regle('assistance', true)")
+    j.p.locator('#accueil .partie').first.locator('button.jouer').click(force=True)
+    j.attend("document.querySelector('#carte.ouverte')"); j.ferme_cartes()
+    # conditions d'alerte + pastille : réserve basse, paye impossible, pizza prête hors champ
+    j.js("""() => { S.vus.encaisse = 1; S.chapitre = 2; S.jour = 10; S.systemes = { courses: 1 }; S.argent = 0; heureService = 720; reserve().farine = { maison: 0, italie: 0 };
+      FOUR.dedans.push({ r: 'margherita', t: RECETTES.margherita.four + 1 }); Object.assign(heros, { x: 120, y: 1700 }); }""")
+    j.p.wait_for_timeout(600)
+    assert j.js("alertesDuMoment().length > 0 && ciblesHorsChamp().length > 0"), 'assistance activée : alertes et pastilles'
+    j.js("regle('assistance', false)"); j.p.wait_for_timeout(600)
+    assert j.js("alertesDuMoment().length === 0 && ciblesHorsChamp().length === 0 && pastillesVues === 0"), 'assistance coupée : plus rien'
+    assert j.js("!!document.getElementById('objectif').textContent"), 'le guidage/envie reste'
+    j.js("regle('assistance', true)"); j.p.wait_for_timeout(600)
+    assert j.js("alertesDuMoment().length > 0"), 'assistance rallumée : les alertes reviennent'
+    j.fin()
+
+
+def t_bilan_quatre(nav):
+    """Bilan du soir en 4 temps (19 déc.) : quatre cartes, argent pris une seule fois, rechargement sans double paye."""
+    j = Partie(nav, '?direct&neuf&vitesse=4')
+    j.ferme_cartes()
+    j.js("S.vus.encaisse = 1; S.argent = 100; heureService = 1319.5")
+    j.attend("!momentDuJour()", 10)
+    j.js("clients.length = 0")
+    titres, texte = j.lit_bilan()
+    assert titres == ['La journée', 'La paye et les dettes', 'Les comptes', 'Le mot du soir'], titres
+    assert 'Demain : ' in texte.splitlines()[-1] and 'Personne à payer' in texte, texte
+    argent = j.js("S.argent")
+    assert j.js("S.bilanFait === journee().jour"), 'bilanFait posé dès le calcul'
+    j.p.goto(f'http://127.0.0.1:{PORT}/?direct'); j.attend("typeof S !== 'undefined' && !!IMG['fond-n1']", 20); j.p.wait_for_timeout(800)   # sans ?neuf : la sauvegarde doit être relue
+    assert j.js("S.argent") == argent, 'rechargement pendant le bilan : pas de double paye'
+    j.fin()
+
+
+def t_histoire_sprites(nav):
+    """Personnages d'histoire (19 déc.) : planches 8 directions branchées, Giuseppe et Rose marchent, Lefèvre/Pujol leurs portraits."""
+    j = Partie(nav, '?direct&essai-quartier&vitesse=3')
+    j.ferme_cartes()
+    j.attend("quartierPret() && ['giuseppe','nino','pardessus','lefevre','rose','pujol'].every(n => IMG[n] && META.persos[n].rows === 8 && META.persos[n].cols === 4)", 20)
+    assert j.js("LEFEVRE === 'lefevre' && PUJOL === 'pujol' && COMMERCES.find(c => c.nom === 'La fleuriste').perso === 'rose'")
+    # Giuseppe patrouille devant sa boutique : il bouge vraiment, avec des cadres de marche
+    j.js("Object.assign(heros, {x: 400, y: 2000})")
+    x0 = j.js("quartier && COMMERCES.length && (() => { const v = quartier.cible({x: 2345, y: 1886}); return v ? v.x : null; })()")
+    j.p.wait_for_timeout(2500)
+    bouge = j.js("(() => { const v = quartier.cible({x: 2345, y: 1886}); return v && (v.bouge || Math.abs(v.x - 2345) > 4); })()")
+    assert bouge, 'Giuseppe marche devant sa boutique'
+    j.capture('histoire-rue')
+    j.fin()
+
+
 TESTS = {n[2:]: f for n, f in globals().items() if n.startswith('t_')}
 
 if __name__ == '__main__':
     choisis = sys.argv[1:] or list(TESTS)
     srv = serveur(); echecs = 0
     with sync_playwright() as pw:
-        nav = pw.chromium.launch(args=['--no-sandbox'])
+        exe = os.environ.get('PLAYWRIGHT_CHROMIUM_PATH')   # Chromium système ou Chrome for Testing, si le téléchargement Playwright est bloqué
+        nav = pw.chromium.launch(args=['--no-sandbox', '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults'], executable_path=exe or None)   # t_sauvegarde sert le jeu sous pizzeria.test
         for nom in choisis:
             t0 = time.time()
             try:
