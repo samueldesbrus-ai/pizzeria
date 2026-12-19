@@ -103,7 +103,7 @@ function colleCode(acc, n) {
 }
 function rendReglages(acc) {
   const z = acc.querySelector('.reglages'); z.innerHTML = '';
-  const lignes = [['son', 'Son'], ...(navigator.vibrate ? [['vibre', 'Vibrations']] : [])];
+  const lignes = [['son', 'Son'], ...(navigator.vibrate ? [['vibre', 'Vibrations']] : []), ['assistance', 'Assistance']];   // alertes réserve/paye et pastilles au bord de l'écran
   for (const [k, nom] of lignes) {
     const b = document.createElement('button'); b.className = 'reglage' + (REGLAGES[k] ? '' : ' non');
     b.textContent = `${nom} : ${REGLAGES[k] ? 'oui' : 'non'}`; b.setAttribute('aria-pressed', REGLAGES[k]);

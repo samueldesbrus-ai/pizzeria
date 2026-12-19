@@ -39,7 +39,9 @@ function nettoieAlpha(img) {
 }
 const passantsDetoures = new Set(['facteur', 'livreur', 'mamie', 'touriste', 'agent',   // fonds déjà transparents : pas de nettoyage du blanc
   'raymond', 'carmela', 'lulu', 'germaine', 'said', 'simone', 'gaston', 'szwarc', 'aubry', 'firmin', 'paolo', 'odette',   // lot 5
-  'yvette', 'mireille', 'conchita', 'ginette', 'nanard', 'vito', 'henri', 'gennaro', 'mado', 'aldo']);   // lot 6 (js/candidats.js)
+  'yvette', 'mireille', 'conchita', 'ginette', 'nanard', 'vito', 'henri', 'gennaro', 'mado', 'aldo',   // lot 6 (js/candidats.js)
+  'giuseppe', 'nino', 'pardessus', 'lefevre', 'rose', 'pujol',   // histoire (19 déc.) : fond déjà détouré à l'import (outils/import_histoire.py)
+  'employe', 'fleuriste', 'yeye', 'mecanicien', 'pianiste', 'antiquaire', 'artiste', 'monsieurEcharpe', 'cycliste', 'infirmiere', 'magicien', 'lino']);   // parisiens 8 directions (19 déc.)
 // Une image ratée (réseau du téléphone qui flanche, Safari à court de mémoire) se redemande : trois essais espacés,
 // puis plus tard encore si le dessin la réclame (voir rechargeSiManque). Avant, un seul échec la perdait jusqu'au rechargement de la page
 // (le plan de travail du boui-boui avait disparu ainsi).
@@ -57,7 +59,7 @@ const charge = n => chargementsImages[n] ||= new Promise(ok => {
       if (essaisImages[n] < 3) setTimeout(essai, 800 * essaisImages[n]);
       else { setTimeout(() => delete chargementsImages[n], 5000); ok(); }   // on pourra la redemander dans quelques secondes
     };
-    i.src = `a/${n}.webp` + (essaisImages[n] ? `?essai=${essaisImages[n]}` : '');
+    i.src = `a/${n}.webp?v=20261219b` + (essaisImages[n] ? `&essai=${essaisImages[n]}` : '');   // version : une image remplacée sous le même nom ne doit pas rester en cache
   };
   essai();
 });
@@ -67,8 +69,8 @@ const rechargeSiManque = n => { if (!IMG[n] && META && (META.objets[n] || META.p
 /* ---------------- sons ---------------- */
 const SONS_LISTE = ['construit', 'niveau', 'carte', 'decouverte', 'bourse', 'clochette', 'porte', 'ding', 'caisse', 'petrir', 'brule', 'piece', 'salle-calme', 'salle-pleine'];
 let AC = null, MAITRE = null; const BUF = {}, BOUCLES = {};
-/* Réglages du joueur (bilan du 13 déc.) : le son et les vibrations, communs aux trois parties, réglés depuis l'accueil. */
-const REGLAGES = (() => { const d = { son: true, vibre: true }; try { return { ...d, ...JSON.parse(localStorage.getItem('pizzeria.reglages') || '{}') }; } catch (e) { return d; } })();
+/* Réglages du joueur : son, vibrations et assistance (alertes + pastilles au bord, 19 déc., activée par défaut), communs aux trois parties, réglés depuis l'accueil. */
+const REGLAGES = (() => { const d = { son: true, vibre: true, assistance: true }; try { return { ...d, ...JSON.parse(localStorage.getItem('pizzeria.reglages') || '{}') }; } catch (e) { return d; } })();
 function regle(k, v) {
   REGLAGES[k] = v; try { localStorage.setItem('pizzeria.reglages', JSON.stringify(REGLAGES)); } catch (e) {}
   if (k === 'son' && MAITRE) MAITRE.gain.value = v ? 1 : 0;

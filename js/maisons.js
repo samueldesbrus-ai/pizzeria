@@ -214,67 +214,80 @@ function regleBilan(dettes) {
   const f = v => v.toFixed(2).replace('.', ',');
   const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   const lignes = [], faillites = [], giulia = [];
+  // Bilan en 4 temps (19 déc.) : mêmes lignes, mêmes chiffres, présentés en quatre cartes.
+  // lignes garde l'ordre historique (CARTES.bilan, texte complet) ; les temps répartissent l'affichage.
+  const temps = { journee: [], paye: [], comptes: [], mot: [] };
+  const pose = (t, ...ls) => { lignes.push(...ls); temps[t].push(...ls); };
   let impaye = 0, tousPayes = true;
   for (const m of maisons) {
     const mj = maisonDuJour(m.id), avecMarco = mj.avec > 0 || (ouvertAujourdhui(m.id) && !mj.sans);
-    if (deux) lignes.push(`— ${majuscule(LA_MAISON[m.id])}, ${avecMarco ? 'avec' : 'sans'} Marco —`);
+    if (deux) { pose('journee', `— ${majuscule(LA_MAISON[m.id])}, ${avecMarco ? 'avec' : 'sans'} Marco —`); temps.paye.push(`— ${majuscule(LA_MAISON[m.id])} —`); }
     const servis = mj.avec + mj.sans;
     if (deux) {
-      if (servis || !mj.ferme) lignes.push(pl(servis, 'client') + ' servi' + (servis > 1 ? 's' : '') + (mj.avec && mj.sans ? ` (${mj.sans} sans Marco)` : '') + '.');
-      if (mj.ferme) lignes.push(`${mj.avec ? 'Sans Marco, rideau baissé' : 'Rideau baissé'} : « Fermé, le patron est à côté » (il faut un pizzaiolo et une serveuse).`);
-      if (mj.fermeTot) lignes.push(`Plus de ${INGREDIENTS[mj.fermeTot.manque]?.nom.toLowerCase() || 'rien'} à ${Math.floor(mj.fermeTot.heure / 60)} h : ${LA_MAISON[m.id]} a fermé plus tôt.`);
-      lignes.push(`Recettes : ${francs(arrondiF(mj.recettes))}`);
+      if (servis || !mj.ferme) pose('journee', pl(servis, 'client') + ' servi' + (servis > 1 ? 's' : '') + (mj.avec && mj.sans ? ` (${mj.sans} sans Marco)` : '') + '.');
+      if (mj.ferme) pose('journee', `${mj.avec ? 'Sans Marco, rideau baissé' : 'Rideau baissé'} : « Fermé, le patron est à côté » (il faut un pizzaiolo et une serveuse).`);
+      if (mj.fermeTot) pose('journee', `Plus de ${INGREDIENTS[mj.fermeTot.manque]?.nom.toLowerCase() || 'rien'} à ${Math.floor(mj.fermeTot.heure / 60)} h : ${LA_MAISON[m.id]} a fermé plus tôt.`);
+      pose('journee', `Recettes : ${francs(arrondiF(mj.recettes))}`);
     }
     const sal = dettes.filter(d => d.maison === m.id && d.type === 'salaire');
     if (sal.length) {
       const du = sal.reduce((t, d) => t + d.montant, 0), verse = sal.filter(d => d.paye).reduce((t, d) => t + d.montant, 0);
-      lignes.push(`Salaires : − ${francs(verse)}${verse < du ? ' sur ' + francs(du) : ''} (${sal.map(d => d.nom).join(', ')})`);
+      pose('paye', `Salaires : − ${francs(verse)}${verse < du ? ' sur ' + francs(du) : ''} (${sal.map(d => d.nom).join(', ')})`);
       const nonPayes = sal.filter(d => !d.paye);
       if (nonPayes.length) {
         impaye += du - verse; tousPayes = false;
         m.s.impayes = (m.s.impayes || 0) + 1;
         if (nonPayes.some(d => d.qui === 'giulia')) { m.s.giuliaImpayee = (m.s.giuliaImpayee || 0) + 1; giulia.push(1); }
-      } else if (m.s.impayes) { m.s.impayes--; if (!m.s.impayes) lignes.push(`Tout le monde est payé : l’équipe ${deux ? deLa(m.id) + ' ' : ''}retrouve le sourire.`); }
+      } else if (m.s.impayes) { m.s.impayes--; if (!m.s.impayes) pose('paye', `Tout le monde est payé : l’équipe ${deux ? deLa(m.id) + ' ' : ''}retrouve le sourire.`); }
     }
     for (const d of dettes.filter(d => d.maison === m.id && d.type === 'loyer')) {
       const r = regleLoyer(m.s, m.id, d.loyer, d.paye, '');
-      lignes.push(r.ligne); if (r.faillite) faillites.push(m.id);
+      pose('paye', r.ligne); if (r.faillite) faillites.push(m.id);
     }
     if (!dettes.some(d => d.maison === m.id && d.type === 'loyer')) loyerDu(m.s, m.id);   // note le samedi passé, même sans loyer dû
   }
   // le total
-  if (deux) lignes.push('— Total —');
-  else lignes.unshift(pl(j.servis, 'client') + ' servi' + (j.servis > 1 ? 's' : '') + (j.faches ? `, ${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}` : '') + '.', `Recettes : ${francs(j.recettes)}`);
-  if (deux && j.faches) lignes.push(`${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}.`);
+  if (deux) pose('comptes', '— Total —');
+  else { const l0 = pl(j.servis, 'client') + ' servi' + (j.servis > 1 ? 's' : '') + (j.faches ? `, ${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}` : '') + '.', l1 = `Recettes : ${francs(j.recettes)}`;
+    lignes.unshift(l0, l1); temps.journee.push(l0, l1); }
+  if (deux && j.faches) pose('journee', `${pl(j.faches, 'client')} reparti${j.faches > 1 ? 's' : ''} fâché${j.faches > 1 ? 's' : ''}.`);
   const depenses = Math.max(0, j.argentDebut + j.recettes + (j.vente || 0) - S.argent), solde = S.argent - j.argentDebut;
   const autres = Math.max(0, depenses - j.courses - paye - rembourse - (j.indemnites || 0) - (j.fornace || 0));
-  if (j.vente) lignes.push(`Vente du boui-boui : + ${francs(j.vente)}`, `Marco : « ${penseeVente(j.repreneur || 'rodrigues')} »`);   // la pensée du cahier (js/personnel.js)
-  if (j.indemnites) lignes.push(`Indemnités de départ : − ${francs(j.indemnites)}`);
-  if (j.fornace) lignes.push(`La Fornace, bail et travaux : − ${francs(j.fornace)}`);   // js/fornace.js
-  if (j.courses) lignes.push(`Courses : − ${francs(j.courses)}`);
-  if (autres >= .05) lignes.push(`Achats pour la salle : − ${francs(autres)}`);
-  if (rembourse) lignes.push(`Ardoise de l’épicier : − ${francs(rembourse)}` + (credit.du ? `, il reste ${francs(credit.du)}` : ', soldée'));
+  if (j.vente) pose('comptes', `Vente du boui-boui : + ${francs(j.vente)}`, `Marco : « ${penseeVente(j.repreneur || 'rodrigues')} »`);   // la pensée du cahier (js/personnel.js)
+  if (j.indemnites) pose('comptes', `Indemnités de départ : − ${francs(j.indemnites)}`);
+  if (j.fornace) pose('comptes', `La Fornace, bail et travaux : − ${francs(j.fornace)}`);   // js/fornace.js
+  if (j.courses) pose('comptes', `Courses : − ${francs(j.courses)}`);
+  if (autres >= .05) pose('comptes', `Achats pour la salle : − ${francs(autres)}`);
+  if (rembourse) pose('paye', `Ardoise de l’épicier : − ${francs(rembourse)}` + (credit.du ? `, il reste ${francs(credit.du)}` : ', soldée'));
   const rep = reputation(), ecart = j.repDebut == null ? 0 : rep - j.repDebut;
   const etoiles = `★ ${f(rep)}` + (Math.abs(ecart) >= .01 ? ` (${ecart > 0 ? '+' : '−'}${f(Math.abs(ecart))})` : '');
   const autre = maisons.find(m => !m.ici);
-  lignes.push(`${solde >= 0 ? 'Gagné' : 'Perdu'} aujourd’hui : ${francs(Math.abs(arrondiF(solde)))} · ` + (!maisons.some(m => m.ici) && autre ? `★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : autre ? `${etoiles} ${aLa(RESTAURANT)}, ★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : etoiles));
-  if (impaye) lignes.push(`Pas de quoi payer tout le monde : il manque ${francs(impaye)}. L’équipe fait grise mine et travaillera moins vite.`);
-  if (giulia.length) lignes.push('Giulia ne dit rien. Mais elle s’en souviendra.');
-  if (j.partagees) lignes.push(`${j.partagees > 1 ? j.partagees + ' pizzas restaient' : 'Une pizza restait'} : Marco ${j.partagees > 1 ? 'les a données' : 'l’a donnée'} à l’équipe, qui a le sourire.`);
-  const mot = motDuSoir(solde); if (mot) lignes.push(mot);   // un mot de l'équipe rassemblée autour du chef
+  pose('comptes', `${solde >= 0 ? 'Gagné' : 'Perdu'} aujourd’hui : ${francs(Math.abs(arrondiF(solde)))} · ` + (!maisons.some(m => m.ici) && autre ? `★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : autre ? `${etoiles} ${aLa(RESTAURANT)}, ★ ${f(chezMaison(autre, reputation))} ${aLa(autre.id)}` : etoiles));
+  if (impaye) pose('paye', `Pas de quoi payer tout le monde : il manque ${francs(impaye)}. L’équipe fait grise mine et travaillera moins vite.`);
+  if (giulia.length) pose('paye', 'Giulia ne dit rien. Mais elle s’en souviendra.');
+  if (j.partagees) pose('mot', `${j.partagees > 1 ? j.partagees + ' pizzas restaient' : 'Une pizza restait'} : Marco ${j.partagees > 1 ? 'les a données' : 'l’a donnée'} à l’équipe, qui a le sourire.`);
+  const mot = motDuSoir(solde); if (mot) pose('mot', mot);   // un mot de l'équipe rassemblée autour du chef
   if (!j.servisComptes) { S.servisTotal = (S.servisTotal || 0) + j.servis; j.servisComptes = 1; }   // une seule fois par soir (servisCumul, js/envie.js)
   // le chapitre compte l'exploitation seule (décision de Samuel, 11 déc.) : recettes moins courses, salaires et loyers dus ; les meubles achetés n'en font pas un soir perdu
   const exploitation = j.recettes - (j.courses || 0) - dettes.filter(d => d.type === 'salaire' || d.type === 'loyer').reduce((t, d) => t + (d.montant || 0), 0);
-  lignes.push(...lignesSuite());
-  const pensee = chapitreDuSoir(exploitation, tousPayes); if (pensee) lignes.push(pensee);   // l'ascension de Marco : une pensée, pas une liste
-  lignes.push(...filDuSoir(), 'Demain : ' + promesseDuSoir());   // le fil de Naples et la promesse du soir (js/fil.js, js/envie.js)
+  pose('mot', ...lignesSuite());
+  const pensee = chapitreDuSoir(exploitation, tousPayes); if (pensee) pose('mot', pensee);   // l'ascension de Marco : une pensée, pas une liste
+  pose('mot', ...filDuSoir(), 'Demain : ' + promesseDuSoir());   // le fil de Naples et la promesse du soir (js/fil.js, js/envie.js)
   // faillite : loyer d'une maison impayé deux samedis, ou son équipe impayée trois soirs, caisse vide et plus de crédit
   for (const m of maisons) if ((m.s.impayes || 0) >= 3 && S.argent < 1 && !creditPossible() && !faillites.includes(m.id)) faillites.push(m.id);
   S.failliteAVenir = faillites.length ? faillites : false;
   for (const m of maisons) m.s.hier = { ...maisonDuJour(m.id).conso };
   if (autre) { partageCommuns(S, autre.s); sauveAutre(autre); }
+  // L'argent est déjà pris ci-dessus : poser bilanFait dès maintenant, sinon recharger pendant
+  // les quatre temps relançait le bilan et payait deux fois (risque préexistant, allongé par les 4 cartes).
+  S.bilanFait = j.jour;
   CARTES.bilan = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau`, titre: 'Le cahier de comptes', texte: lignes.join('\n') };
-  carte('bilan', [{ txt: impaye ? 'Fermer sans tout payer' : 'Payer et fermer', act: payeEtFerme }], true);
+  if (!temps.paye.some(l => !l.startsWith('— '))) temps.paye = ['Personne à payer ce soir.'];
+  const titres = ['La journée', 'La paye et les dettes', 'Les comptes', 'Le mot du soir'];
+  [temps.journee, temps.paye, temps.comptes, temps.mot].forEach((ls, i) => {
+    CARTES['bilan' + (i + 1)] = { sur: `Jour ${j.jour} · 22 h, on baisse le rideau · ${i + 1}/4`, titre: titres[i], texte: ls.join('\n') };
+    carte('bilan' + (i + 1), i < 3 ? [{ txt: 'Suite' }] : [{ txt: impaye ? 'Fermer sans tout payer' : 'Payer et fermer', act: payeEtFerme }], true);
+  });
   sauve();
 }
 

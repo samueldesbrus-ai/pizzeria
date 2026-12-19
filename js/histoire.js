@@ -43,7 +43,9 @@ function visiteMarco() {
     ]],
   };
   const [titre, texte, options] = scenes[scene];
-  CARTES.passeMarco = { sur: `Les affaires de famille · ${dateCourte()}`, titre, texte, perso: 'marco' };
+  const qui = ['rupture', 'pacte'].includes(scene) ? 'pardessus' : 'nino';   // leurs vraies planches (19 déc.)
+  IMG[qui] || charge(qui);
+  CARTES.passeMarco = { sur: `Les affaires de famille · ${dateCourte()}`, titre, texte, perso: qui };
   carte('passeMarco', options.map(([txt, act]) => ({ txt, act })), true);
 }
 
@@ -76,7 +78,8 @@ function placesJeudi(t) {
   return t === tableDuJeudi() ? [] : t.places.filter(p => !p.client);
 }
 function carteJeudi(titre, texte, choix) {
-  CARTES.jeudi = { sur: 'Les affaires de famille · Le jeudi au fond', titre, texte };
+  IMG.nino || charge('nino');
+  CARTES.jeudi = { sur: 'Les affaires de famille · Le jeudi au fond', titre, texte, perso: 'nino' };
   carte('jeudi', choix, true);
 }
 function decritJeudi() {

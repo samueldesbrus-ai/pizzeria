@@ -14,7 +14,7 @@ function lampadaires() {
     return l;
   }
   const jointure = quartierPret(), ori = DEVANTURES[RESTAURANT] || 0;
-  const debut = jointure ? 0 : ori, fin = jointure ? (RUE_FACE ? COIN_LILAS : LARGEUR_QUARTIER) : ori + largeurSalle();
+  const debut = jointure ? 0 : ori, fin = jointure ? LARGEUR_QUARTIER : ori + largeurSalle();   // réverbères aussi devant la brasserie d'angle
   const l = [];
   for (let x = 240; x < fin - 60; x += PAS_LAMPES) if (x >= debut) l.push({ x: x - ori, y: Y_LAMPES });
   return l;
@@ -125,7 +125,7 @@ const NUIT_LILAS = {
 // dessinée par Copilot (a/devanture-giuseppe), l'enseigne est repeinte et la vitrine montre ses rayons (images de l'intérieur).
 const BOUTIQUE_GIUSEPPE = { enseigne: [794, 309, 270, 33], vitrine: [883, 352, 178, 122] };   // dans la peinture recadrée (x − 306)
 function devantureGiuseppe(g) {
-  if (IMG['devanture-giuseppe']) return;   // la vraie devanture est peinte dans l'image de la rue
+  return;   // 19 déc. : « ALIMENTARI · GIUSEPPE » est peinte dans a/rue-lilas (retouche rue-lilas-giuseppe) ; le repeint provisoire est retiré
   const { enseigne: [ex, ey, el, eh], vitrine: [vx, vy, vl, vh] } = BOUTIQUE_GIUSEPPE;
   g.save(); g.translate(1080, SEUIL_RUE - 801); g.scale((DEVANTURES.trattoria - 1080) / 1115, 801 / 532);
   const fond = g.createLinearGradient(0, ey, 0, ey + eh);

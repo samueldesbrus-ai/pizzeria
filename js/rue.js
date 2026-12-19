@@ -11,7 +11,7 @@ const quartierPret = () => quartierDebloque(S) && !!IMG['rue-lilas'] && !rueFace
 const positionRue = () => ({ x: DEVANTURES[RESTAURANT] + heros.x, y: heros.y });
 const idSousPosition = x => Object.keys(DEVANTURES).find(id => x >= DEVANTURES[id] && x <= DEVANTURES[id] + largeurSalle(id));
 const demandeQuartier = () => { if (RUE_FACE) chargeRueA(); return chargementRue ||= Promise.all(
-  ['quai-nino', 'quai-pardessus-assis', 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'epicerie-giuseppe', 'giuseppe', 'reserve-trattoria', 'firmin', 'paolo', 'odette', 'professeur', 'etudiant', 'secretaire', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
+  ['quai-nino', 'quai-pardessus-assis', 'ep-rayon-vide', 'ep-rayon-plein', 'ep-balance', 'ep-huile', 'ep-pates', 'ep-bocaux', 'ep-sac', 'rue-lilas', 'sol-lilas', 'trattoria-olive', 'table-lilas', 'chaise-lilas', 'comptoir-lilas', 'caisse-lilas', 'four-lilas', 'four-lilas-chaud', 'plan-lilas', 'petite-table-lilas', 'chaise-lilas-dos', 'balcons-lilas', 'epicerie-giuseppe', 'giuseppe', 'nino', 'pardessus', 'lefevre', 'rose', 'pujol', 'reserve-trattoria', 'firmin', 'paolo', 'odette', 'professeur', 'etudiant', 'secretaire', 'chien', 'pigeon', 'livreur', 'touriste', 'dame', 'ouvrier', 'mamie', 'agent', 'facteur', 'jeunefemme', 'monsieur', 'fond-n1b'].map(charge)
 ); };
 
 function salleEnMemoire(id) {
@@ -106,7 +106,7 @@ function bougeMarco(dx, dy) {
   if (rueFaceActive()) return bougeRueFace(dx, dy);
   if (!quartierPret() || heros.y < SEUIL_RUE) { bouge(heros, dx, dy); return; }
   let x = positionRue().x;
-  if (RUE_FACE && ((dx > 0 && x + dx > FIN_LILAS) || (dy < -Math.abs(dx) && x > COIN_LILAS - 60))) { auCoin('trattoria'); return; }   // la rue de côté, au bout : la rue des Acacias
+  if (RUE_FACE && ((dx > 0 && x + dx > FIN_LILAS) || (dy < -Math.abs(dx) && x > FIN_LILAS - 130))) { auCoin('trattoria'); return; }   // la rue de côté, au coin de la brasserie : la rue des Acacias
   if (RUE_FACE && x + dx > FIN_LILAS) dx = Math.min(0, dx);
   if (traverseTrottoir(x + dx, heros.y)) { x += dx; heros.x += dx; }
   else if (dx && Math.abs(dy) < Math.abs(dx) && contreLampadaire(x + dx - DEVANTURES[RESTAURANT], heros.y))

@@ -81,7 +81,14 @@ function caseLibre(p) {
   }
   return best;
 }
-function vue(a, b) {
+function vue(a, b, evite) {   // evite : {x, y, r} un disque à ne pas traverser (employé coincé, js/equipe.js)
+  if (evite) {   // le segment passe-t-il dans le disque ? (extrémités exclues : on peut en sortir / y arriver)
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+    if (l2 > 1) {
+      const t = Math.max(.08, Math.min(.92, ((evite.x - a.x) * dx + (evite.y - a.y) * dy) / l2));
+      if (Math.hypot(a.x + dx * t - evite.x, a.y + dy * t - evite.y) < evite.r) return false;
+    }
+  }
   let x = Math.floor(a.x / G), y = Math.floor(a.y / G);
   const finX = Math.floor(b.x / G), finY = Math.floor(b.y / G);
   const libreCase = (i, j) => i >= 0 && i < GW && j >= 0 && j < GH && GRILLE[j * GW + i];
@@ -107,8 +114,8 @@ function vue(a, b) {
   }
   return true;
 }
-function trajet(a, b, strict = false) {
-  if (vue(a, b)) return [{ x: b.x, y: b.y }];
+function trajet(a, b, strict = false, evite = null) {
+  if (vue(a, b, evite)) return [{ x: b.x, y: b.y }];
   const s = caseLibre(a), e = caseLibre(b); if (!s || !e) return strict ? null : [{ x: b.x, y: b.y }];
   const N = GW * GH, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), ferme = new Uint8Array(N);
   const si = s[1] * GW + s[0], ei = e[1] * GW + e[0]; g[si] = 0;
@@ -120,6 +127,7 @@ function trajet(a, b, strict = false) {
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= GW || nj >= GH) continue;
       const n = nj * GW + ni; if (!GRILLE[n] || ferme[n]) continue;
+      if (evite && n !== ei && n !== si && Math.hypot(ni * G + G / 2 - evite.x, nj * G + G / 2 - evite.y) < evite.r) continue;
       if (di && dj && (!GRILLE[cj * GW + ni] || !GRILLE[nj * GW + ci])) continue;
       const ng = g[c] + (di && dj ? 1.414 : 1); if (ng < g[n]) { g[n] = ng; from[n] = c; tas.push([ng + h(n), n]); }
     }
@@ -128,7 +136,7 @@ function trajet(a, b, strict = false) {
   const pts = []; for (let k = ei; k !== si && k >= 0; k = from[k]) pts.push({ x: (k % GW) * G + G / 2, y: (k / GW | 0) * G + G / 2 });
   pts.reverse();
   const lis = []; let cur = { x: a.x, y: a.y }, k = 0;   // lissage : on saute les points visibles en ligne droite
-  while (k < pts.length) { let j = pts.length - 1; while (j > k && !vue(cur, pts[j])) j--; lis.push(pts[j]); cur = pts[j]; k = j + 1; }
+  while (k < pts.length) { let j = pts.length - 1; while (j > k && !vue(cur, pts[j], evite)) j--; lis.push(pts[j]); cur = pts[j]; k = j + 1; }
   lis.push({ x: b.x, y: b.y });
   return lis;
 }

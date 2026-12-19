@@ -12,9 +12,9 @@ function dessineClientAssis(c, ms) {
     return;
   }
   const vues = ASSIS[c.nom];
-  if (!vues) return assisDepuisMarche(c, ms);
+  if (!vues || !vues[siege.vue]) return assisDepuisMarche(c, ms);   // assis dos seulement : ne pas montrer un dos de profil (19 déc.)
   if (!IMG.assis) return;
-  const images = vues[siege.vue] || vues.dos;
+  const images = vues[siege.vue];
   const mange = c.etat === 'mange';
   const [sx, sy, w, h, ax, ay] = images[mange && Math.floor(ms / 740 + x * .02) % 3 !== 0 ? 1 : 0];
   cx.save();
@@ -110,7 +110,7 @@ function dessineParisien([sx, sy, w, h, ax, ay], x, y, miroir = false, pas = 0, 
 }
 function perso(nom, x, y, ligne, col, echelle = 1) {
   const parisien = PARISIENS[nom];
-  if (parisien) {
+  if (parisien && !(META.persos[nom] && IMG[nom])) {   // planche 8 directions livrée (19 déc.) : elle prime sur l'atlas, l'assis reste à l'atlas
     const profil = ligne !== 0 && ligne !== 4;
     const pose = profil ? (col === 2 ? 'pas2' : 'pas1') : (ligne === 4 ? 'dos' : 'face');
     dessineParisien(parisien.debout[pose], x, y, ligne > 4, col && !profil ? 2 : 0, parisien.img && IMG[parisien.img]);
@@ -690,7 +690,8 @@ function calqueSalle(temps, lh, principale, jointure) {
   if (reserve) {
     L.push({ y: reserve.y + 3, f: () => {
       if (jeudi().phase === 'table') {
-        obj('quai-nino', reserve.x - 100, reserve.y - 36, 61);
+        if (IMG.nino) { ombre(reserve.x - 96, reserve.y + 2, 20); perso('nino', reserve.x - 96, reserve.y + 2, 0, 0); }   // Nino debout à la table du fond (19 déc. ; le pardessus garde sa pose assise dédiée)
+        else obj('quai-nino', reserve.x - 100, reserve.y - 36, 61);
         if (!enService(reserve.m)) obj('quai-pardessus-assis', reserve.x + 71, reserve.y - 10, 78);
       }
       texte('Réservé', reserve.x, reserve.y - 123, 21);
@@ -924,7 +925,7 @@ function dessineMonde(temps) {
   const zRue = vh / (TRANCHE.h + 60) * facteurVue;
   zoom = Math.exp(Math.log(zoomNormal * facteurVue) * (1 - dehors) + Math.log(zRue) * dehors);
   let k = zoom * dpr; const lw = vw / zoom, lh = vh / zoom, centre = pose || heros;
-  const limite = jointure ? (RUE_FACE ? COIN_LILAS + 40 + RUELLE.x1 : LARGEUR_QUARTIER) : largeurSalle();   // avec la rue de face, la rue des Lilas finit à l'angle (et sa rue de côté)
+  const limite = jointure ? (RUE_FACE ? LARGEUR_QUARTIER : LARGEUR_QUARTIER) : largeurSalle();   // la rue des Lilas va jusqu'à la brasserie d'angle (19 déc.)
   const vueSalle = RESTAURANT === 'trattoria' && planSalle && vw / vh < .8 && !pose;
   const rue = vueSalle ? Math.max(0, Math.min(1, (heros.y - 1470) / 370)) : 1;
   const cxSalle = largeurSalle() / 2;
@@ -1009,6 +1010,7 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
    Pizza prête au four (rouge et clignotante quand elle commence à brûler), client qui s'impatiente à table, file à la caisse sans caissier.
    Chaque pastille est une forme et une flèche vers la chose, pas seulement une couleur. Rien pendant le guidage, une pause, une pose ou dans la rue. */
 function ciblesHorsChamp() {
+  if (!REGLAGES.assistance) return [];   // option « Assistance » coupée (19 déc.)
   const cibles = [];
   for (const k of foursActifs()) {
     const q = FOURS[k].dedans.filter(q => q.t >= RECETTES[q.r].four).sort((a, b) => b.t - a.t)[0]; if (!q) continue;

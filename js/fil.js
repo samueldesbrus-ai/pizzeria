@@ -19,9 +19,9 @@ const estDimanche = (j = S.jour || 1) => dateDuJour(j).getDay() === 0;
 Object.assign(CARTES, {
   filEnveloppe: { sur: 'La première nuit', titre: 'Une enveloppe sans timbre', perso: 'marco',
     texte: 'En tirant le rideau, Marco trouve une enveloppe glissée sous la porte. Pas de timbre, pas de nom. Une ligne, en napolitain : « Tu es parti sans dire au revoir. » Il connaît cette écriture.' },
-  filPardessus: { sur: 'Avant l’ouverture', titre: 'Le monsieur en pardessus', perso: 'marco',
+  filPardessus: { sur: 'Avant l’ouverture', titre: 'Le monsieur en pardessus', perso: 'pardessus',
     texte: '« Joli, ton four. Celui de ton père était plus grand. » Il pose une pièce pour un café qu’on ne lui a pas servi. « On ne t’en veut pas, Marco. Pas encore. »' },
-  filPardessusQui: { sur: 'Avant l’ouverture', titre: '« Tu le sais très bien »', perso: 'marco',
+  filPardessusQui: { sur: 'Avant l’ouverture', titre: '« Tu le sais très bien »', perso: 'pardessus',
     texte: 'Il sourit, remet son chapeau et sort sans refermer la porte. Dans la rue, il ne se retourne pas. Marco reste longtemps devant le four froid.' },
 });
 function nuitFil() {   // appelé quand l'équipe est rentrée et que la rue s'endort (js/journee.js)
@@ -42,7 +42,7 @@ function matinFil() {   // appelé par nouveauJour ; rend une phrase pour l'anno
   if (estDimanche() && S.jour >= 7) { lettreMamma(); return ''; }
   if (f.enveloppe && !f.pardessus && !f.visiteur && S.jour >= JOUR_PARDESSUS && RESTAURANT === 'pizzeria' && !S.bouibouiVendu && TABLES.length) {
     f.visiteur = { jour: S.jour }; sauve();
-    IMG['quai-pardessus-assis'] || charge('quai-pardessus-assis');
+    IMG['quai-pardessus-assis'] || charge('quai-pardessus-assis'); IMG.pardessus || charge('pardessus');
     return 'Un monsieur en pardessus attend dans la salle. La porte était pourtant fermée à clé.';
   }
   return '';

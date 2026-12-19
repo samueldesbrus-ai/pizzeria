@@ -36,6 +36,7 @@ function objectif() {
 const alertesEl = document.getElementById('alertes'), SEUIL_ALERTE_RESERVE = 15;
 let alertesCle = null, alertesVu = 0;
 function alertesDuMoment() {
+  if (!REGLAGES.assistance) return [];   // option « Assistance » coupée (réglages de l'accueil, 19 déc.)
   if (!S.vus.encaisse || bilanEnCours || !momentDuJour()) return [];   // pas pendant l'apprentissage, ni le soir après 22 h
   const a = [];
   const utiles = [...new Set(carteActive().flatMap(k => Object.keys(COMPOSITION[k] || {})))];
@@ -75,12 +76,37 @@ function va(a, but, dt) {
     but = { x: (c[0] + .5) * G, y: (c[1] + .5) * G };
   }
   const k = Math.round(but.x) + ',' + Math.round(but.y);
+  // Employé coincé (19 déc.) : s'il n'avance plus, on recalcule par un autre chemin.
+  // a.bloc = fenêtre de progrès (runtime, jamais sauvegardé) ; seuil > contourne/faufile (1,2 + 0,8 s, js/acteurs.js).
+  const bloc = a.bloc ||= { t: 0, x: a.x, y: a.y, essais: 0, repos: 0, retry: 0 };
   if (a.cibleK !== k) {
+    const loin = !a.cibleK || Math.hypot(but.x - (bloc.butX ?? but.x), but.y - (bloc.butY ?? but.y)) > 90;
     a.cibleK = k;
     a.chemin = trajet(a, but, true);
+    if (loin) { bloc.t = 0; bloc.x = a.x; bloc.y = a.y; bloc.essais = 0; }
   }
-  if (!a.chemin) { a.bouge = false; return false; }
-  return suit(a, role(a).v * moralEquipe() * entrain(a), dt);   // entrain : le moral et les mots du patron (js/fiche.js)
+  bloc.butX = but.x; bloc.butY = but.y;
+  if (!a.chemin) {   // chemin annulé ou but injoignable : on réessaie, au lieu de rester planté pour toujours
+    a.bouge = false;
+    if ((bloc.retry -= dt) <= 0) { bloc.retry = 1; a.chemin = trajet(a, but, true); }
+    if (!a.chemin) return false;
+  }
+  const arrive = suit(a, role(a).v * moralEquipe() * entrain(a), dt);   // entrain : le moral et les mots du patron (js/fiche.js)
+  if (arrive || Math.hypot(but.x - a.x, but.y - a.y) < 26) { bloc.t = 0; bloc.x = a.x; bloc.y = a.y; bloc.essais = 0; return arrive; }
+  bloc.t += dt;
+  if (bloc.t >= 2.2) {
+    const avance = Math.hypot(a.x - bloc.x, a.y - bloc.y);
+    bloc.t = 0; bloc.x = a.x; bloc.y = a.y;
+    if (avance < 12 && (bloc.repos -= 2.2) <= 0) {
+      bloc.essais++;
+      const devant = a.chemin[0] || but, d = Math.hypot(devant.x - a.x, devant.y - a.y) || 1;
+      const evite = { x: a.x + (devant.x - a.x) / d * 46, y: a.y + (devant.y - a.y) / d * 46, r: [42, 66, 92][Math.min(bloc.essais - 1, 2)] };
+      const autre = trajet(a, but, true, evite);
+      if (autre) a.chemin = autre;   // sinon on garde l'ancien chemin : le faufilement reste le dernier recours
+      if (bloc.essais >= 3) { bloc.essais = 0; bloc.repos = 6; }
+    }
+  }
+  return arrive;
 }
 // pizzas de la recette k encore à prendre pour la serveuse a (n prêtes, moins celles qu'une collègue est déjà partie chercher)
 const pizzasLibres = (a, k, n) => n - equipe.filter(e => e !== a && metier(e) === 'serveuse' && !e.tient && e.client?.etat === 'attend' && e.client.commande === k).length;

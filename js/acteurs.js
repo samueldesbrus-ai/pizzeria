@@ -219,6 +219,8 @@ function personnagesPresents() {
   if (typeof passantsFace !== 'undefined' && rueFaceActive()) for (const p of [...passantsFace, ...badauds]) s.add(p.nom);
   if (typeof commercantsVisibles === 'function') for (const c of commercantsVisibles()) s.add(c.id);   // les commerçants de la rue A
   for (const n of [...s]) if (silhouetteDe(n)) s.add(silhouetteDe(n));   // un nouveau candidat sous la silhouette d'un habitant (js/candidats.js)
+  const JUMEAUX = { pois: 'yeye', yeye: 'pois', moustachu: 'monsieurEcharpe', monsieurEcharpe: 'moustachu', rousse: 'infirmiere', infirmiere: 'rousse' };
+  for (const n of [...s]) if (JUMEAUX[n]) s.add(JUMEAUX[n]);   // mêmes silhouettes sous deux noms (audit sprites 19 déc.) : jamais ensemble
   return s;
 }
 const vuAujourdhui = n => (S.vusDuJour || []).includes(n);

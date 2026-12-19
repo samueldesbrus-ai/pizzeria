@@ -51,7 +51,7 @@ async function jsonCritique(url) {   // réseau du téléphone capricieux : troi
   }
   Promise.all([charge('cabaret'), fetch('a/cabaret.json').then(r => r.json())])
     .then(([, cabaret]) => {
-      if (IMG.cabaret) { ATLAS_CABARET = cabaret; Object.assign(PARISIENS, cabaret.persos); }
+      if (IMG.cabaret) { ATLAS_CABARET = cabaret; Object.assign(PARISIENS, cabaret.persos); Object.keys(cabaret.persos).filter(n => META.persos[n]).forEach(n => charge(n)); }
     }).catch(() => {});
   await Promise.all(['fond-n1', 'accueil', 'assis', 'marco', 'marco-travail', 'n1-four', 'n1-four-allume', 'n1-four-fumee', 'four', 'four-allume', 'n4-four', 'n1-plan', 'n1-plan-pate', 'n1-plan-garnie',
     'n1-caisse', 'n1-table', 'pizza-brulee', 'case', 'sac-farine', 'porte-ouverte'].map(charge));
@@ -93,7 +93,8 @@ async function jsonCritique(url) {   // réseau du téléphone capricieux : troi
     acc.classList.remove('cache');
   }
   Promise.all([charge('clients-paris'), fetch('a/clients-paris.json').then(r => r.json())])
-    .then(([, paris]) => { if (IMG['clients-paris']) Object.assign(PARISIENS, paris); }).catch(() => {});
+    .then(([, paris]) => { if (IMG['clients-paris']) { Object.assign(PARISIENS, paris);
+      Object.keys(paris).filter(n => META.persos[n]).forEach(n => charge(n)); } }).catch(() => {});   // leurs planches 8 directions (19 déc.)
   Promise.all([...PERSOS_CLIENTS, 'giulia', 'enzo', 'rosa', 'toni', 'albert', 'enzo-travail', 'rosa-travail', 'toni-travail', 'albert-travail',
     'affiche', 'photo', 'plante', 'drapeau', 'ardoise', 'guirlande', 'fanions', 'tableau', 'comptoir', 'n3-plan', 'fond-n1b',
     'bb-table-ronde', 't-table4', 't-terrasse', 'bb-table-ronde-plateau', 't-table4-plateau', 't-table4-dossier', 't-terrasse-plateau', 't-jardiniere', 'reverbere', 'bb-banc',

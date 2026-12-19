@@ -14,7 +14,7 @@ const PIECES = {
     // La devanture repasse devant Marco, sauf l'ouverture de la porte, sous le linteau (store et enseigne restent devant lui).
     devant: [1118, 1432], ouverture: [452, 548, 1218],   // (y, puis x0, x1, haut de l'ouverture, dans la peinture)
     comptoir: [322, 472],                          // le comptoir repasse devant les jambes de Giuseppe
-    pnj: () => ({ nom: IMG.giuseppe ? 'giuseppe' : 'moustachu', x: 601, y: 401, titre: 'Giuseppe · l’épicerie' }),   // le vieux Giuseppe validé (a/giuseppe)
+    pnj: () => ({ nom: IMG.giuseppe ? 'giuseppe' : 'moustachu', x: giuseppeComptoir.x, y: 401, dir: giuseppeComptoir.dir, col: giuseppeComptoir.bouge ? cadre(giuseppeComptoir) : 0, titre: 'Giuseppe · l’épicerie' }),   // Giuseppe arpente derrière son comptoir (19 déc.)
     ouverte: () => !nuitDehors() && !(typeof soir !== 'undefined' && soir),
     fermee: 'Giuseppe baisse son rideau : à demain, Marco !',
     action: { txt: () => 'Faire les courses · Giuseppe', ici: (x, y) => y < 650 && x > 260 && x < 930, fait: () => ouvreBoutique('Giuseppe') },
@@ -33,6 +33,7 @@ const PIECES = {
     accueil: () => typeof gestionnaire === 'function' && gestionnaire() && typeof conseilGestionnaire === 'function' ? conseilGestionnaire() : null,
   },
 };
+const giuseppeComptoir = { nom: 'giuseppe', x: 601, pas: 0, dir: 0, sens: 1, pause: 0, bouge: false };
 let dansPiece = null;   // { id, retour: { x, y }, parole } quand Marco est dans une pièce
 let fondu = 0;          // le court fondu au noir en passant une porte
 
@@ -70,6 +71,15 @@ function majPieces(dt) {
   const p = pieceActuelle();
   if (!p) return;
   if (p.ouverte && !p.ouverte()) { sortDePiece(); annonce(p.fermee); return; }
+  if (dansPiece.id === 'giuseppe') {   // il va et vient derrière le comptoir, s'arrête face à Marco quand il approche
+    const g = giuseppeComptoir;
+    if (Math.abs(heros.x - g.x) < 190 && heros.y - Y_PIECE < 760) { g.bouge = false; g.dir = dirDe(heros.x - g.x, Math.max(heros.y - Y_PIECE - 401, 18)); }
+    else if (g.pause > 0) { g.pause -= dt; g.bouge = false; }
+    else {
+      g.x += g.sens * 52 * dt; avancePas(g, 52 * dt); g.dir = g.sens > 0 ? 2 : 6; g.bouge = true;
+      if (g.x < 520 || g.x > 690) { g.x = Math.max(520, Math.min(690, g.x)); g.sens *= -1; g.pause = 1.4 + Math.random() * 2; g.dir = 0; }
+    }
+  }
   const parole = dansPiece.parole, pnj = p.pnj();
   if (parole && pnj && cam.y < Y_PIECE + pnj.y - 150 && (parole.t += dt) > 4.5) dansPiece.parole = null;   // on parle quand on se voit
 }
@@ -85,7 +95,7 @@ function dessinePiece(temps) {
   cx.setTransform(z, 0, 0, z, -cam.x * z, -cam.y * z);
   cx.drawImage(im, 0, y0, L, Ht);
   if (pnj) {   // celui qui attend Marco (derrière le comptoir s'il y en a un : on le repeint par-dessus ses jambes)
-    ombre(pnj.x, y0 + pnj.y, 20); perso(pnj.nom, pnj.x, y0 + pnj.y, 0, 0);
+    ombre(pnj.x, y0 + pnj.y, 20); perso(pnj.nom, pnj.x, y0 + pnj.y, pnj.dir || 0, pnj.col || 0);
     if (p.comptoir) { const [a, b] = p.comptoir; cx.drawImage(im, 0, a, im.width, b - a, 0, y0 + a * k, L, (b - a) * k); }
     if (actionPiece()) texte(pnj.titre, pnj.x, y0 + pnj.y - 172, 19, '#4a2a18');
   }

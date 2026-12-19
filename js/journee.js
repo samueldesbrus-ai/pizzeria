@@ -57,7 +57,11 @@ function avanceJournee(dt) {
 function majSoir(dt) {
   if (heureService < 1439) heureService = Math.min(1439, heureService + dt * (soir?.etape === 'nuit' ? 1.5 : .5));
   if (!soir) {
-    if (S.bilanFait === journee().jour) { soir = { etape: 'nuit', t: 0 }; equipe = []; return; }   // partie rechargée après le bilan
+    if (S.bilanFait === journee().jour) {   // partie rechargée après (ou pendant) le bilan : comptes déjà réglés
+      const f = S.failliteAVenir; S.failliteAVenir = false;
+      if (f) for (const id of Array.isArray(f) ? f : [RESTAURANT]) if (faillite(id) === 'fin') break;
+      soir = { etape: 'nuit', t: 0 }; equipe = []; return;
+    }
     if (clients.length) return;   // on attend que les derniers clients soient partis
     const centre = heros.y < (RESTAURANT === 'trattoria' ? SEUIL_RUE - 40 : 1480) ? { x: heros.x, y: heros.y } : { x: PORTE.x, y: 1380 };
     const presents = equipe.filter(a => !a.rentre);   // Mado est déjà rentrée (js/candidats.js)

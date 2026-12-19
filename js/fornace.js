@@ -26,8 +26,8 @@ const CHANTIERS_FORNACE = {
 // demandées au Graphisme). Le décor choisi remplace a/trattoria-olive dès qu'il est fini (appliqueDecorFornace).
 const DECORS_FORNACE = {
   olive: { nom: 'Sauge et ocre', desc: 'les lambris verts lessivés, les murs repeints', prix: 80, rep: .25, img: 'trattoria-olive', pret: true },
-  terracotta: { nom: 'Terre cuite et bois sombre', desc: 'tomettes rouges, poutres et lambris de noyer', prix: 120, rep: .35, img: 'trattoria-terracotta' },
-  faience: { nom: 'Faïences de Naples', desc: 'carreaux bleus et blancs, murs à la chaux', prix: 150, rep: .45, img: 'trattoria-faience' },
+  terracotta: { nom: 'Terre cuite et bois sombre', desc: 'tomettes rouges, poutres et lambris de noyer', prix: 120, rep: .35, img: 'trattoria-terracotta', pret: true },   // image livrée 19 déc.
+  faience: { nom: 'Faïences de Naples', desc: 'carreaux bleus et blancs, murs à la chaux', prix: 150, rep: .45, img: 'trattoria-faience', pret: true },   // v2 livrée 19 déc.
 };
 // Les tables de Monsieur Bellini restent, ou on en change (modèles du jeu, MODELES_TABLE dans js/base.js)
 const MOBILIERS_FORNACE = {
@@ -63,7 +63,7 @@ const chantierEnCours = id => { const c = S.fornace?.chantiers?.[id]; return !!c
 const affluenceFornace = () => RESTAURANT === 'trattoria' && S.fornace?.ouverte === S.jour ? AFFLUENCE_INAUGURATION : 1;
 
 // Les portraits de Madame Lefèvre et de Pujol (des silhouettes d'habitants)
-const LEFEVRE = 'bourgeoise', PUJOL = 'ramoneur';
+const LEFEVRE = 'lefevre', PUJOL = 'pujol';   // leurs vraies planches (19 déc., outils/import_histoire.py)
 const chargePersosFornace = () => [LEFEVRE, PUJOL].forEach(n => IMG[n] || charge(n));
 if (quartierDebloque(sauveLue(CLE_MAISON))) chargePersosFornace();
 
@@ -227,7 +227,17 @@ function optionsChoix(table, cle) {   // les boutons d'une carte à choix ; ce q
 function carteDecor() {
   CARTES.fornaceDecor = { sur: 'Les travaux', titre: 'Le décor de la salle', perso: PUJOL,
     texte: 'Pujol étale des échantillons sur une table : « Le patron d’avant aimait le vert. Vous, qu’est-ce qui vous ressemble ? »\n'
-      + Object.values(DECORS_FORNACE).map(o => `${o.nom} : ${o.desc}.`).join('\n') };
+      + Object.values(DECORS_FORNACE).map(o => `${o.nom} : ${o.desc}.`).join('\n'),
+    contenu: el => {   // les trois salles en aperçu, avant de payer (19 déc.)
+      el.style.display = 'flex'; el.style.gap = '8px'; el.style.justifyContent = 'center';
+      for (const o of Object.values(DECORS_FORNACE)) {
+        const fig = document.createElement('figure'); fig.style.margin = '0'; fig.style.textAlign = 'center';
+        const im = document.createElement('img'); im.src = `a/${o.img}.webp?v=20261219b`; im.alt = o.nom;
+        im.style.width = '92px'; im.style.height = '124px'; im.style.objectFit = 'cover'; im.style.borderRadius = '6px'; im.style.border = '2px solid #4a2a18';
+        const cap = document.createElement('figcaption'); cap.textContent = o.nom; cap.style.fontSize = '12px';
+        fig.append(im, cap); el.appendChild(fig);
+      }
+    } };
   carte('fornaceDecor', [...optionsChoix(DECORS_FORNACE, (k, o) => {
     choisitChantier('salle', o.prix, o.rep, { decor: k });
     annonce(`${o.nom} : les peintres s’y mettent. Fini demain matin.`);
@@ -250,13 +260,15 @@ function appliqueMobilierFornace() {
   rebatir();
   sauve();
 }
-// Le décor choisi remplace la peinture de la salle (même plan que a/trattoria-olive)
+// Le décor choisi remplace la peinture de la salle (même plan que a/trattoria-olive).
+// unifieFacade (js/ruefront.js) compose le fond choisi avec la façade ; ici on ne fait que le déclarer et le charger,
+// sinon l'image brute écrasait la façade composée à chaque image.
+let decorFornaceActif = null;
 function appliqueDecorFornace() {
   const d = DECORS_FORNACE[S.fornace?.decor];
-  if (!d || d.img === 'trattoria-olive' || !d.pret || !chantierFini('salle')) return;
-  if (!IMG[d.img]) { charge(d.img); return; }
-  if (IMG['trattoria-olive'] === IMG[d.img]) return;
-  IMG['trattoria-olive'] = IMG[d.img];
+  if (!d || d.img === 'trattoria-olive' || !d.pret || !chantierFini('salle')) { decorFornaceActif = null; return; }
+  decorFornaceActif = d.img;
+  if (!IMG[d.img]) charge(d.img);
 }
 function carteEnseigne() {   // le joueur baptise sa trattoria
   let champ = null, style = null;

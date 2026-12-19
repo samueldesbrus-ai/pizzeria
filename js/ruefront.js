@@ -38,7 +38,13 @@ const decodeTranche = n => {
   if (window.createImageBitmap) createImageBitmap(im).then(b => { IMG[n] = b; }, () => {});
 };
 const chargeRueA = () => {
-  RUE_A.forEach((_, i) => { const n = 'rue-a' + (i + 1); if (!IMG[n]) charge(n).then(() => decodeTranche(n)); });
+  RUE_A.forEach((_, i) => { const n = 'rue-a' + (i + 1); if (!IMG[n]) charge(n).then(() => { decodeTranche(n);
+    // composer la façade Fornace d'avance, au repos : sinon le premier virage au coin fige une image
+    if (typeof S !== 'undefined' && IMG['trattoria-olive'] && RUE_A.every((_, k) => IMG['rue-a' + (k + 1)]))
+      (window.requestIdleCallback || setTimeout)(() => { try { unifieFacade(); } catch (e) {} });
+  }); });
+  if (!IMG['fornace-porte-close']) charge('fornace-porte-close').then(() => decodeTranche('fornace-porte-close'));   // la même tranche, porte fermée (19 déc.)
+  if (!IMG['angle-lilas']) charge('angle-lilas').then(() => decodeTranche('angle-lilas'));   // l'angle droit des Lilas, décodé d'avance (19 déc.)
   if (typeof PORTRAITS_RUE_A !== 'undefined') PORTRAITS_RUE_A.forEach(n => IMG[n] || charge(n));   // les commerçants de la rue A
 };
 if (RUE_FACE && (RESTAURANT === 'trattoria' || quartierDebloque(sauveLue(CLE_MAISON)))) chargeRueA();
@@ -49,14 +55,21 @@ const ORIGINAUX = {};
 let nomPeint = null;
 function unifieFacade() {
   // Le nom de la trattoria est peint sur le store de La Fornace ; la salle reçoit ce rez-de-chaussée à la place de sa façade verte.
+  // Avant le bail, la tranche « porte close » remplace la tranche ouverte (19 déc.) ; le décor de salle choisi
+  // (terracotta/faïence, js/fornace.js) sert de fond à la place de l'olive.
   const nom = S.enseigne?.nom || nomRestaurant();
-  if (nom === nomPeint) return;
-  nomPeint = nom;
+  const etape = typeof etapeFornace === 'function' ? etapeFornace() : 'ouverte';
+  const ferme = (etape === 'fermee' || etape === 'visite') && IMG['fornace-porte-close'];
+  const decor = (typeof decorFornaceActif !== 'undefined' && decorFornaceActif) || 'trattoria-olive';
+  if (decor !== 'trattoria-olive' && !IMG[decor]) { charge(decor); return; }
+  const clePeinte = nom + '|' + (ferme ? 'ferme' : 'ouvert') + '|' + decor;
+  if (clePeinte === nomPeint) return;
+  nomPeint = clePeinte;
   const cle = 'rue-a' + (FORNACE + 1);
   ORIGINAUX.tranche ||= IMG[cle]; ORIGINAUX.olive ||= IMG['trattoria-olive'];
   const t = document.createElement('canvas'); t.width = TRANCHE.l; t.height = TRANCHE.h;
   const gt = t.getContext('2d');
-  gt.drawImage(ORIGINAUX.tranche, 0, 0);
+  gt.drawImage(ferme ? IMG['fornace-porte-close'] : ORIGINAUX.tranche, 0, 0, TRANCHE.l, TRANCHE.h);
   const x0 = 1052, x1 = 1382, y0 = 518, y1 = 578;   // l'inscription « La Fornace » et ses lauriers, sur la toile rouge
   const bords = gt.getImageData(x0, y0, x1 - x0, y1 - y0).data, l = x1 - x0;
   for (let y = 0; y < y1 - y0; y++) {
@@ -90,7 +103,7 @@ function unifieFacade() {
   ga.restore();
   RDC.avant = avant;
   // la salle : son sol continue sous les vitres, un léger reflet, puis la maçonnerie de La Fornace
-  const fond = ORIGINAUX.olive, c = document.createElement('canvas');
+  const fond = decor === 'trattoria-olive' ? ORIGINAUX.olive : IMG[decor], c = document.createElement('canvas');
   c.width = fond.width; c.height = fond.height;
   const g = c.getContext('2d');
   g.drawImage(fond, 0, 0);
@@ -296,24 +309,32 @@ const COIN_LILAS = DEVANTURES.trattoria - 40;        // dans la rue des Lilas, l
 // Le chemin passe à gauche du réverbère du coin (pied à x 153-188, y 780 dans l'image) : avant le 17 déc., il le traversait
 // (retour de Samuel : « il fonce dans le lampadaire puis il ressort du lampadaire »).
 const RUELLE = { x0: 0, x1: 200, fuite: { x: 190, y: 668 }, pied: { x: 72, y: 838 } };   // la rue de côté sur la tranche du Café (coordonnées de l'image)
+const ANGLE_LILAS = { x: DEVANTURES.trattoria, l: 1422, h: 801 };   // tranche angle-lilas (1672x941) à l'échelle des boutiques des Lilas, après Giuseppe
 const COINS = {   // pour chaque rue : où Marco se place au coin (pied), le point de fuite de la rue de côté (fuite), et son ordonnée « d'horizon »
   trattoria: { pied: { x: origineTranche(0) + RUELLE.pied.x, y: imgY(RUELLE.pied.y) }, fuite: { x: origineTranche(0) + RUELLE.fuite.x, y: imgY(RUELLE.fuite.y) } },
-  pizzeria: { pied: { x: COIN_LILAS + 40 + (RUELLE.x1 - RUELLE.pied.x), y: SEUIL_RUE + 110 }, fuite: { x: COIN_LILAS + 40 + (RUELLE.x1 - RUELLE.fuite.x) + 6, y: SEUIL_RUE - (800 - RUELLE.fuite.y) } },
+  // au bout des Lilas : la porte d'angle de la brasserie, puis la rue de côté peinte à droite de la tranche
+  pizzeria: { pied: { x: ANGLE_LILAS.x + 1234, y: SEUIL_RUE + 110 }, fuite: { x: ANGLE_LILAS.x + 1362, y: SEUIL_RUE - 190 } },
 };
 const FIN_LILAS = COINS.pizzeria.pied.x + 10;        // Marco ne va pas plus loin à droite dans la rue des Lilas
 // Il ne rapetisse plus jusqu'à n'être qu'un point (« il disparaît en tout petit, ça fait bizarre ») : il s'arrête aux deux cinquièmes
 // de sa taille, et un fondu plus long enchaîne avec l'autre rue, où il repart de la même taille.
 const T_RUELLE = 1.1, T_FONDU = .6, LOIN = .42, ZOOM_RUELLE = 1.6;
 let virage = null, marcoCache = false;
-function dessineAngleLilas() {   // au bout droit de la rue des Lilas : la rue de côté, prise sur la tranche du Café et retournée (sans le Café)
-  const im = IMG['rue-a1'], x0 = COIN_LILAS + 40, l = RUELLE.x1 - RUELLE.x0;
-  if (!im) return;
-  cx.save(); cx.translate(x0 + l, 0); cx.scale(-1, 1);
-  cx.drawImage(im, RUELLE.x0, 0, l, TRANCHE.sol, 0, SEUIL_RUE - TRANCHE.sol, l, TRANCHE.sol);
-  cx.restore();
-  const ombre = cx.createLinearGradient(x0, 0, x0 + 40, 0);   // l'arête de la dernière façade
-  ombre.addColorStop(0, 'rgba(30,18,10,.35)'); ombre.addColorStop(1, 'rgba(30,18,10,0)');
-  cx.fillStyle = ombre; cx.fillRect(x0, SEUIL_RUE - TRANCHE.sol, 40, TRANCHE.sol);
+function dessineAngleLilas() {   // au bout droit de la rue des Lilas : la brasserie d'angle et sa rue de côté (19 déc., a/angle-lilas)
+  const im = IMG['angle-lilas'];
+  if (!im) {   // en attendant le chargement : l'ancienne ruelle retournée
+    const cafe = IMG['rue-a1'], x0 = COIN_LILAS + 40, l = RUELLE.x1 - RUELLE.x0;
+    if (!cafe) return;
+    cx.save(); cx.translate(x0 + l, 0); cx.scale(-1, 1);
+    cx.drawImage(cafe, RUELLE.x0, 0, l, TRANCHE.sol, 0, SEUIL_RUE - TRANCHE.sol, l, TRANCHE.sol);
+    cx.restore();
+    return;
+  }
+  // pied de façade aligné sur celui des Lilas : la tranche est posée pour que son trottoir rejoigne le pavage
+  cx.drawImage(im, ANGLE_LILAS.x, SEUIL_RUE - 681, ANGLE_LILAS.l, ANGLE_LILAS.h);
+  const ombre = cx.createLinearGradient(ANGLE_LILAS.x, 0, ANGLE_LILAS.x + 40, 0);   // l'arête de la façade de Giuseppe
+  ombre.addColorStop(0, 'rgba(30,18,10,.30)'); ombre.addColorStop(1, 'rgba(30,18,10,0)');
+  cx.fillStyle = ombre; cx.fillRect(ANGLE_LILAS.x, SEUIL_RUE - 681, 40, ANGLE_LILAS.h);
 }
 function auCoin(vers) {   // Marco prend la rue de côté ; vers = le restaurant de l'autre rue
   if (virage || (vers === 'trattoria' && !rueAPrete())) return false;

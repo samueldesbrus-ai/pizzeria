@@ -10,7 +10,7 @@ const nuitDehors = () => typeof soir !== 'undefined' && (soir?.etape === 'nuit' 
 const PIETONS_DE_NUIT = new Set(['agent']);
 
 const COMMERCES = [
-  { x: 1396, nom: 'La fleuriste', perso: 'dame', bonjour: [
+  { x: 1396, nom: 'La fleuriste', perso: 'rose', bonjour: [   // Madame Rose, sa vraie planche (19 déc.)
     ['Bonjour, Madame Rose !', 'Bonjour, Marco. Du basilic pour le service ?'],
     ['Elles sont belles, vos fleurs.', 'Tiens, prends un bouquet pour tes tables.'],
   ] },
@@ -30,7 +30,9 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     { nom: 'touriste', x: 2470, y: 2070, cible: 3540, v: 81 },
     { nom: 'agent', x: 2950, y: 1960, cible: 1910, v: 75 },
   ].map(p => ({ ...p, pas: 0, dir: 0, pause: 0, bouge: false }));
-  const voisins = COMMERCES.map(a => ({ ...a, y: 1886, tour: 0 }));
+  // Les commerçants vivent devant leur boutique : petite patrouille sur le trottoir, pause et regard quand Marco approche
+  // (19 déc. : Giuseppe et Madame Rose ont enfin une marche en 8 directions, ils ne glissent plus).
+  const voisins = COMMERCES.map(a => ({ ...a, y: 1886, tour: 0, x0: a.x, pas: 0, dir: 0, bouge: false, sens: 1, pause: 1 + Math.random() * 2 }));
   const chien = { x: 1100, y: 2055, dir: 1, reste: 3, pas: 0, sniff: false };
   const oiseaux = [{ x: 1920, y: 2070 }, { x: 1969, y: 2101 }, { x: 2005, y: 2045 }];
   let dialogue = null, temps = 0, panique = 0, prochainChien = 10;
@@ -43,6 +45,16 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
   }
   function maj(dt, marco) {
     temps += dt;
+    for (const v of voisins) {
+      if (nuitDehors() || dialogue?.voisin === v || Math.hypot(marco.x - v.x, marco.y - v.y) < 175) {
+        v.bouge = false;
+        if (Math.hypot(marco.x - v.x, marco.y - v.y) < 320) v.dir = dirDe(marco.x - v.x, Math.max(marco.y - v.y, 18));
+        continue;
+      }
+      if (v.pause > 0) { v.pause -= dt; v.bouge = false; continue; }
+      v.x += v.sens * 46 * dt; avancePas(v, 46 * dt, v.perso); v.dir = v.sens > 0 ? 2 : 6; v.bouge = true;
+      if (Math.abs(v.x - v.x0) > 56) { v.x = v.x0 + Math.sign(v.x - v.x0) * 56; v.sens *= -1; v.pause = 1.6 + Math.random() * 2.4; v.dir = 0; }
+    }
     if (dialogue && (dialogue.t += dt) > dialogue.duree) dialogue = null;
     if (dialogue?.voisin && Math.abs(marco.x - dialogue.voisin.x) > 250) dialogue = null;
     for (const p of pietons) {
@@ -78,7 +90,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
       dialogue = { lignes: [replique(['Pas de jambon pour toi, filou !', 'Toi, tu sens la mozzarella de loin.', 'Encore toi ? Tu n’as pas de maison ?', 'Va voir chez le boucher, mon vieux.'])], duree: 2.7, t: 0 };
       prochainChien = 21;
     }
-    const finChien = (RUE_FACE ? COIN_LILAS : LARGEUR_QUARTIER) - 140;   // avec la rue de face, la rue des Lilas s'arrête à l'angle
+    const finChien = LARGEUR_QUARTIER - 140;   // le chien va jusqu'à la brasserie d'angle
     chien.reste -= dt;
     if (chien.reste < 0) {
       chien.sniff = !chien.sniff;
@@ -132,7 +144,7 @@ function creerQuartier({ cx, img, perso, cadre, ombre, dirDe }) {
     const dejaLa = new Set(typeof clients !== 'undefined' ? clients.map(c => c.nom) : []);   // un piéton ne croise pas son sosie : s'il est client, il est chez nous
     const sprites = [...pietons.filter(p => (!nuit || PIETONS_DE_NUIT.has(p.nom)) && !dejaLa.has(p.nom)), ...(nuit ? [] : voisins)].filter(p => visible(p.x)).map(p => ({ x: p.x, y: p.y, f() {
       ombre(p.x, p.y, 21);
-      perso(p.perso || p.nom, p.x, p.y, p.dir || 0, p.bouge ? cadre(p) : 0);
+      perso(p.perso || p.nom, p.x, p.y, p.dir || 0, p.bouge ? cadre(p) : 0);   // voisins : patrouille ci-dessus (dir/cadre)
     } }));
     for (const [i, o] of oiseaux.entries()) {
       if (!visible(o.x) || nuit) continue;
@@ -171,7 +183,7 @@ const fleursFraiches = () => (S.fleurs || 0) >= (S.jour || 1);   // S.fleurs : l
 const estFleuriste = v => v?.nom === 'La fleuriste';
 function ouvreFleuriste() {
   const normal = INGREDIENTS.legumes.prix * BASILIC_ROSE.portions;
-  CARTES.fleuriste = { sur: 'La fleuriste · Madame Rose', titre: 'Du basilic ou des fleurs ?', perso: 'dame',
+  CARTES.fleuriste = { sur: 'La fleuriste · Madame Rose', titre: 'Du basilic ou des fleurs ?', perso: 'rose',
     texte: `« Le basilic de mon jardin : ${BASILIC_ROSE.portions} bottes pour ${francs(BASILIC_ROSE.prix)}, Giuseppe te les ferait ${francs(normal)}. Ou des bouquets pour tes tables : ils tiennent ${BOUQUETS_ROSE.jours} jours, et les clients aiment ça. »` };
   const achat = (prix, f) => () => { if (S.argent < prix) return; S.argent -= prix; S.fleuriste = { jour: S.jour }; f(); son('caisse', .35); sauve(); };
   const choix = [];
