@@ -118,6 +118,7 @@ function rendCarnet() {
         const borne = document.createElement('small'); borne.className = 'bornes-prix';   // l'écart permis, en francs (retour de Samuel, 13 déc. : « 20 % » ne se comprenait pas)
         borne.textContent = ` entre ${francs(rec.prix - ecartMax(k) * PAS_PRIX)} et ${francs(rec.prix + ecartMax(k) * PAS_PRIX)}`; r.append(borne);
         t.appendChild(r);
+        const effet = document.createElement('small'); effet.className = 'effet-prix'; effet.textContent = consequencePrix(k); t.appendChild(effet);
         }
       }
       d.appendChild(b); liste.appendChild(d);

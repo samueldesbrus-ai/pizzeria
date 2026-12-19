@@ -1162,7 +1162,7 @@ def t_sauvegarde(nav):
     une sauvegarde abîmée, ancien format toujours lu, anciens codes MMC1 acceptés, ?neuf sans effet sur le jeu en ligne."""
     j = Partie(nav, '?direct&neuf')
     j.ferme_cartes()
-    j.js("S.argent = 77; sauve()"); j.p.wait_for_timeout(50); j.js("S.argent = 88; sauve()")
+    j.js("S.argent = 77; sauve(); S.argent = 88; sauve(); sansSauvegarde = true")   # plus de sauvegarde automatique : la .bak reste celle à 77
     env = j.js("JSON.parse(localStorage.getItem(cleRestaurant(RESTAURANT)))")
     assert env['v'] == 2 and env['data']['argent'] == 88 and env['checksum'], env.keys()
     assert j.js("deballeSauve(localStorage.getItem(cleRestaurant(RESTAURANT) + '.bak')).argent") == 77
@@ -1258,6 +1258,31 @@ def t_reglages(nav):
     j.p.wait_for_function("typeof S !== 'undefined' && S && PARTIE === 2", timeout=20000); j.p.wait_for_timeout(500)
     assert abs(j.js("S.argent") - 123) < .01, j.js("S.argent")
     assert j.js("REGLAGES.son === false"), 'le réglage suit le rechargement'
+    j.fin()
+
+
+def t_prix_bord(nav):
+    """Repris de la branche de Muse (19 déc.) : le prix d'une pizza dit en francs et en conséquences dans le Carnet ;
+    pastilles au bord de l'écran pour une pizza prête au four, un client pressé ou la file, quand ils sont hors champ."""
+    j = Partie(nav, '?direct&neuf&tout')
+    j.ferme_cartes()
+    j.js("S.vus = {...S.vus, encaisse: 1, petri: 1, pate: 1, enfourne: 1, sortie: 1, servi: 1}; S.ouverture = 'fini'")
+    j.js("ongletCarnet = 'carte'; ouvreCarnet()"); j.p.wait_for_timeout(300)
+    t = j.js("document.querySelector('#carnet .effet-prix')?.textContent || ''")
+    assert 'Marge' in t and 'normalement' in t, t
+    j.js("changePrix('margherita', 1); rendCarnet()"); j.p.wait_for_timeout(200)
+    t = j.js("document.querySelector('#carnet .effet-prix').textContent")
+    assert '+ 0,50' in t and 'sur 10 clients' in t and 'de moins sur 100' in t, t
+    j.capture('prix-carnet')
+    j.js("fermeCarnet()")
+    # Marco en bas de la salle, une pizza prête au four (hors champ) et un client pressé
+    j.js("() => { heros.x = 540; heros.y = 1500; FOUR.dedans = [{ r: 'margherita', t: RECETTES.margherita.four + R.brule * .7 }]; }")
+    j.p.wait_for_timeout(700)
+    assert j.js("ciblesHorsChamp().some(c => c.pizza && c.urgent)"), j.js("ciblesHorsChamp()")
+    assert j.js("pastillesVues") >= 1, ('pas de pastille', j.js("[cam.y, zoom, vh]"))
+    j.capture('bord-pastille')
+    j.js("() => { heros.x = 300; heros.y = 560; }"); j.p.wait_for_timeout(900)
+    assert j.js("pastillesVues") == 0 or not j.js("ciblesHorsChamp().some(c => c.pizza)"), 'le four est à l\'écran : plus de pastille'
     j.fin()
 
 

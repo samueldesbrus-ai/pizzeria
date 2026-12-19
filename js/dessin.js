@@ -984,6 +984,7 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
   dessinePluie(temps);
   dessineNeige(temps);   // l'hiver (js/saisons.js)
   if (virage) return;   // au coin de rue, les bulles attendent que la nouvelle rue soit en place
+  dessineIndicateursBord(temps);
   const paroleRue = jointure && heros.y >= SEUIL_RUE ? quartier.parole(positionRue()) : null;
   if (paroleRue) bulleDialogue(paroleRue.phrase, paroleRue.x - offset, paroleRue.y);
   else if (clientEnMagie()) {
@@ -1001,5 +1002,41 @@ function dessineSurcouche(temps) {   // ce qui se dessine à l'échelle de l'éc
   if (doigt.id !== null && !pose) {
     cx.fillStyle = 'rgba(251,241,222,.25)'; cx.strokeStyle = 'rgba(74,42,24,.5)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(doigt.ox, doigt.oy, 55, 0, Math.PI * 2); cx.fill(); cx.stroke();
     cx.fillStyle = 'rgba(251,241,222,.85)'; cx.beginPath(); cx.arc(doigt.ox + IN.x * 55, doigt.oy + IN.y * 55, 24, 0, Math.PI * 2); cx.fill(); cx.stroke();
+  }
+}
+
+/* Pastilles au bord de l'écran (repris de la branche de Muse, 19 déc.) : ce qui réclame Marco hors du champ.
+   Pizza prête au four (rouge et clignotante quand elle commence à brûler), client qui s'impatiente à table, file à la caisse sans caissier.
+   Chaque pastille est une forme et une flèche vers la chose, pas seulement une couleur. Rien pendant le guidage, une pause, une pose ou dans la rue. */
+function ciblesHorsChamp() {
+  const cibles = [];
+  for (const k of foursActifs()) {
+    const q = FOURS[k].dedans.filter(q => q.t >= RECETTES[q.r].four).sort((a, b) => b.t - a.t)[0]; if (!q) continue;
+    const brule = q.t - RECETTES[q.r].four > R.brule * .5;
+    if (brule || !S.pizzaiolo) cibles.push({ x: FOURS[k].x, y: FOURS[k].y - 120, pizza: q.r, urgent: brule });
+  }
+  const presse = clients.filter(c => c.etat === 'attend' && c.place && c.attente > R.patienceTable * .65).sort((a, b) => b.attente - a.attente)[0];
+  if (presse) cibles.push({ x: presse.place.table.x, y: presse.place.table.y - 90, signe: '!', urgent: presse.attente > R.patienceTable * .85 });
+  if (FILE[0]?.etat === 'file' && !CAISSE.par && !equipe.some(e => metier(e) === 'caissier')) cibles.push({ x: CAISSE.x, y: CAISSE.y - 100, signe: 'F' });
+  return cibles;
+}
+let pastillesVues = 0;   // combien de pastilles à la dernière image (tests)
+function dessineIndicateursBord(temps) {
+  pastillesVues = 0;
+  if (enPause || pose || !S.vus.encaisse || heros.y >= SEUIL_RUE || (typeof rueFaceActive === 'function' && rueFaceActive())) return;
+  for (const c of ciblesHorsChamp()) {
+    const sx = (c.x - cam.x) * zoom, sy = (c.y - cam.y) * zoom;
+    if (sx > 20 && sx < vw - 20 && sy > 90 && sy < vh - 20) continue;   // déjà à l'écran
+    pastillesVues++;
+    const ex = Math.max(28, Math.min(vw - 28, sx)), ey = Math.max(110, Math.min(vh - 130, sy));
+    const ang = Math.atan2(sy - ey, sx - ex), rouge = c.urgent && Math.floor(temps / 280) % 2;
+    cx.save();
+    cx.fillStyle = rouge ? '#b8362a' : '#fbf1de'; cx.strokeStyle = '#4a2a18'; cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(ex + Math.cos(ang) * 27, ey + Math.sin(ang) * 27);
+    cx.lineTo(ex + Math.cos(ang + .5) * 17, ey + Math.sin(ang + .5) * 17); cx.lineTo(ex + Math.cos(ang - .5) * 17, ey + Math.sin(ang - .5) * 17); cx.closePath(); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.arc(ex, ey, 18, 0, Math.PI * 2); cx.fill(); cx.stroke();
+    if (c.pizza) pizzaIcone(cx, ex, ey, 12, c.pizza);
+    else { cx.fillStyle = rouge ? '#fff' : '#4a2a18'; cx.font = 'bold 19px Georgia, serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(c.signe, ex, ey + 1); }
+    cx.restore();
   }
 }

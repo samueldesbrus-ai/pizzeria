@@ -28,6 +28,23 @@ function effetPrix() {
   return Math.max(.7, Math.min(1.3, 1 - 1.5 * (r - 1)));
 }
 const attraitPrix = k => (RECETTES[k].prix / prixDe(k)) ** 3;   // une pizza plus chère qu'ailleurs se choisit moins
+// Ce que change un prix, dit en francs et en mots (repris de la branche de Muse, 19 déc.) : la marge par pizza,
+// combien de clients la choisissent encore (sur 10 qui l'auraient prise au prix conseillé), et l'effet de toute la carte sur la salle.
+function consequencePrix(k) {
+  const rec = RECETTES[k], prix = prixDe(k), marge = prix - coutMatiere(k), ecart = prix - rec.prix;
+  const lignes = [`Marge : ${francs(Math.max(0, marge))} par pizza` + (ecart ? ` (${ecart > 0 ? '+' : '−'} ${francs(Math.abs(ecart))})` : '') + '.'];
+  if (ecart) {
+    const sur10 = Math.round(attraitPrix(k) * 10);
+    lignes.push(ecart > 0 ? `Plus chère qu’ailleurs : sur 10 clients qui l’auraient prise, ${Math.min(9, sur10)} la prennent encore.`
+      : `Moins chère qu’ailleurs : elle attire plus (${Math.max(11, sur10)} clients au lieu de 10).`);
+  }
+  const salle = effetPrix();
+  if (Math.abs(salle - 1) >= .01) {
+    const n = Math.round(Math.abs(salle - 1) * 100);
+    lignes.push(salle < 1 ? `Avec toute la carte, la salle se remplit moins : ${n} clients de moins sur 100.` : `Avec toute la carte, la salle se remplit mieux : ${n} clients de plus sur 100.`);
+  } else if (!ecart) lignes.push('Au prix conseillé, la salle se remplit normalement.');
+  return lignes.join(' ');
+}
 
 // ---------------- la mode et les prix qui bougent ----------------
 const hache = n => Math.abs(Math.sin(n * 91.345 + 7.77) * 15731.743) % 1;
